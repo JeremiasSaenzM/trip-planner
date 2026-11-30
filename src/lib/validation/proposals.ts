@@ -6,6 +6,10 @@ import { changeReason, id } from "./shared";
 // validated by src/lib/proposals/schema.ts -- these only cover the
 // buttons around it.
 
+// The trip /import's banner named when the paste was submitted -- the
+// batch attaches to it, never to a trip the server picks by itself.
+export const submitProposalPasteInput = z.object({ tripId: id });
+
 export const approveProposalInput = z.object({ itemId: id });
 
 // cascade: also reject every pending item that depends on this one.

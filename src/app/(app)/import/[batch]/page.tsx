@@ -16,11 +16,6 @@ export const metadata: Metadata = { title: "Review proposals" };
 export default function BatchPage({ params }: PageProps<"/import/[batch]">) {
   return (
     <div className="space-y-4">
-      <p className="text-sm">
-        <Link href="/import" className="underline">
-          ← Import research
-        </Link>
-      </p>
       <h1 className="text-2xl font-semibold tracking-tight">Review proposals</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <BatchScreen params={params} />
@@ -98,10 +93,23 @@ async function BatchScreen({ params }: { params: PageProps<"/import/[batch]">["p
     return review ? `item ${position + 1} (${OP_LABELS[review.item.op].toLowerCase()})` : `item ${position + 1}`;
   };
 
+  // Fixed when the batch was pasted: every approval below writes to this
+  // trip, so it's named here too, at the moment of approving.
+  const batchTrip = trips.find((trip) => trip.id === batch.tripId);
+
   return (
     <div className="space-y-6">
+      <p className="text-sm">
+        {/* Back to /import with this batch's trip still chosen. */}
+        <Link href={`/import?trip=${batch.tripId}`} className="underline">
+          ← Import research
+        </Link>
+      </p>
       <div className="space-y-1">
         <p className="font-medium">{batch.note ?? "Untitled batch"}</p>
+        <p data-testid="batch-trip" className="text-sm">
+          Attached to <strong>{batchTrip?.name ?? "a trip that no longer exists"}</strong>
+        </p>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           Pasted {batch.createdAt.slice(0, 10)} · {reviews.length} items · {pendingCount} pending
         </p>

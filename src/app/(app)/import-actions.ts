@@ -14,6 +14,7 @@ import {
   approveProposalInput,
   closeProposalBatchInput,
   rejectProposalInput,
+  submitProposalPasteInput,
 } from "@/lib/validation/proposals";
 
 import {
@@ -23,7 +24,6 @@ import {
   type ProposalPasteActionState,
 } from "./form-action-state";
 import { firstIssueMessage } from "./server-action-helpers";
-import { sortTrips } from "./trip-order";
 
 // Server Actions behind /import (see import-ui.tsx). Nothing here writes
 // plan data itself: approving calls approve_proposal(), which runs the
@@ -37,7 +37,7 @@ function revalidateAll() {
   revalidatePath("/", "layout");
 }
 
-async function loadRows(): Promise<ReviewRows & { tripId: string | null }> {
+async function loadRows(): Promise<ReviewRows> {
   const [
     trips,
     sources,
@@ -70,7 +70,6 @@ async function loadRows(): Promise<ReviewRows & { tripId: string | null }> {
     dataSource.getAccommodationOptions(),
   ]);
   return {
-    tripId: sortTrips(trips)[0]?.id ?? null,
     trips,
     sources,
     events,
@@ -98,13 +97,24 @@ export async function submitProposalPaste(
   _previous: ProposalPasteActionState,
   formData: FormData,
 ): Promise<ProposalPasteActionState> {
+  const target = submitProposalPasteInput.safeParse({ tripId: formData.get("tripId") });
+  if (!target.success) return { status: "error", problems: [firstIssueMessage(target.error)] };
+
   const text = String(formData.get("text") ?? "");
   const parsed = parseProposalPaste(text);
   if (!parsed.ok) return { status: "error", problems: parsed.problems };
 
+  // The trip the page named, checked against the traveller's own trips
+  // (RLS already limits getTrips() to them). Never a fallback to some
+  // other trip: if it's gone, nothing is saved and the page says so.
   const rows = await loadRows();
-  if (!rows.tripId) return { status: "error", problems: ["Start a trip first (on Overview)."] };
-  const tripId = rows.tripId;
+  const tripId = target.data.tripId;
+  if (!rows.trips.some((trip) => trip.id === tripId)) {
+    return {
+      status: "error",
+      problems: ["The trip this batch was meant for no longer exists. Reload the page and pick a trip again."],
+    };
+  }
 
   const problems = parsed.items.flatMap((item) => {
     const label = `Item ${item.position + 1} (${item.op})`;
