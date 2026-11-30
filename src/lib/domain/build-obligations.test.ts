@@ -5,6 +5,7 @@ import { rollUpBudgetByScenario, type BudgetLineForRollup } from "./roll-up-budg
 import {
   buildObligations,
   paymentAmountIsFixed,
+  paymentAmountsByBasis,
   type BudgetLineForObligations,
   type PaymentForObligations,
 } from "./build-obligations";
@@ -611,4 +612,134 @@ describe("buildObligations: a line fully covered by its payment has no unallocat
       expect(result.obligations.filter((o) => o.origin.kind === "unallocated")).toEqual([]);
     });
   }
+});
+
+// The Payments page and the savings plan both read a payment's amount
+// through paymentAmountsByBasis(). Before it existed, the Payments page
+// showed payments.total_amount as stored -- the Target figure -- at every
+// basis.
+describe("paymentAmountsByBasis: one rule for a payment's amount at a basis", () => {
+  const planned = { status: "planned", informationState: "estimate" } as const;
+
+  it("reports a placeholder's line minimum at Minimum and its conservative at Conservative", () => {
+    // The production case: line 60 / 120 / 200, payment stored at 120.
+    const amounts = paymentAmountsByBasis(planned, 120, { amountMin: 60, amountTarget: 120, amountConservative: 200 });
+    expect(amounts.minimum).toBeCloseTo(60);
+    expect(amounts.target).toBe(120);
+    expect(amounts.conservative).toBeCloseTo(200);
+  });
+
+  it("does the same for a line whose target and conservative are equal", () => {
+    // The other production case: line 25,000 / 83,000 / 83,000 (CRC).
+    const amounts = paymentAmountsByBasis(planned, 83000, {
+      amountMin: 25000,
+      amountTarget: 83000,
+      amountConservative: 83000,
+    });
+    expect(amounts.minimum).toBeCloseTo(25000);
+    expect(amounts.target).toBe(83000);
+    expect(amounts.conservative).toBeCloseTo(83000);
+  });
+
+  it("keeps a placeholder's share of its line when it covers only part of it", () => {
+    const amounts = paymentAmountsByBasis(planned, 30, { amountMin: 50, amountTarget: 100, amountConservative: 200 });
+    expect(amounts.minimum).toBeCloseTo(15);
+    expect(amounts.conservative).toBeCloseTo(60);
+  });
+
+  it("reports a paid payment's own amount at every basis", () => {
+    const amounts = paymentAmountsByBasis({ status: "paid", informationState: "estimate" }, 120, {
+      amountMin: 60,
+      amountTarget: 120,
+      amountConservative: 200,
+    });
+    expect(amounts).toEqual({ minimum: 120, target: 120, conservative: 120 });
+  });
+
+  it("reports a committed or confirmed payment's own amount at every basis", () => {
+    const line = { amountMin: 60, amountTarget: 120, amountConservative: 200 };
+    expect(paymentAmountsByBasis({ status: "committed", informationState: "estimate" }, 110, line)).toEqual({
+      minimum: 110,
+      target: 110,
+      conservative: 110,
+    });
+    expect(paymentAmountsByBasis({ status: "planned", informationState: "confirmed" }, 110, line)).toEqual({
+      minimum: 110,
+      target: 110,
+      conservative: 110,
+    });
+  });
+
+  it("leaves the amount as recorded when its line isn't available or has no target", () => {
+    expect(paymentAmountsByBasis(planned, 120, undefined)).toEqual({ minimum: 120, target: 120, conservative: 120 });
+    expect(paymentAmountsByBasis(planned, 120, { amountMin: 0, amountTarget: 0, amountConservative: 0 })).toEqual({
+      minimum: 120,
+      target: 120,
+      conservative: 120,
+    });
+  });
+});
+
+// The identity every savings figure rests on: with nothing paid and no
+// payment fixed, a scenario's obligations add up to its budget lines at
+// whichever basis is selected -- not to the lines' targets at every basis.
+describe("buildObligations: the savings total is the budget at the selected basis", () => {
+  const line = (id: string, min: number, target: number, conservative: number): BudgetLineForObligations => ({
+    id,
+    description: id,
+    amountMin: min,
+    amountTarget: target,
+    amountConservative: conservative,
+    currency: "USD",
+  });
+  const placeholder = (id: string, budgetLineId: string, totalAmount: number): PaymentForObligations => ({
+    id,
+    budgetLineId,
+    description: id,
+    totalAmount,
+    paidAmount: 0,
+    currency: "USD",
+    dueDate: "2027-03-01",
+    status: "planned",
+    informationState: "estimate",
+  });
+
+  it("adds up to the sum of the lines at Minimum, Target and Conservative", () => {
+    const budgetLines = [
+      line("insurance", 60, 120, 200), // fully covered by a placeholder stored at target
+      line("insurance-2", 25000, 83000, 83000), // likewise, target equal to conservative
+      line("hotel", 100, 150, 300), // a placeholder covering only part of it
+      line("food", 10, 20, 40), // no payment at all
+    ];
+    const payments = [
+      placeholder("P-insurance", "insurance", 120),
+      placeholder("P-insurance-2", "insurance-2", 83000),
+      placeholder("P-hotel-deposit", "hotel", 50),
+    ];
+
+    const result = buildObligations({
+      payments,
+      allTripPayments: payments,
+      budgetLines,
+      savingsEntries: [],
+      rates: [],
+      departureDate: DEPARTURE,
+      departureDateConfirmed: true,
+      incomeCadence: TRAVELLER_INCOME_CADENCE,
+      asOfDate: "2027-01-01",
+    });
+    if (result.status !== "ready") throw new Error("expected ready");
+
+    const obligations = result.obligations;
+    const sum = (pick: (o: (typeof obligations)[number]) => number) =>
+      obligations.reduce((total, o) => total + pick(o), 0);
+    const linesAt = (pick: (l: BudgetLineForObligations) => number) =>
+      budgetLines.reduce((total, l) => total + pick(l), 0);
+
+    expect(sum((o) => o.amountMinimumUsd)).toBeCloseTo(linesAt((l) => l.amountMin));
+    expect(sum((o) => o.amountTargetUsd)).toBeCloseTo(linesAt((l) => l.amountTarget));
+    expect(sum((o) => o.amountConservativeUsd)).toBeCloseTo(linesAt((l) => l.amountConservative));
+    // And Minimum really is smaller: not the target total under another name.
+    expect(sum((o) => o.amountMinimumUsd)).toBeLessThan(sum((o) => o.amountTargetUsd));
+  });
 });

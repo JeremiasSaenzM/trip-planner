@@ -47,6 +47,39 @@ export type BudgetLineForObligations = {
   currency: string;
 };
 
+/**
+ * A payment amount at every basis, in the payment's own currency: the
+ * one place the fixed-versus-placeholder rule (paymentAmountIsFixed())
+ * turns a stored figure into a figure at a basis. Every reader of a
+ * payment's amount -- the savings plan below and the Payments page --
+ * goes through this, never payments.total_amount directly: on a
+ * placeholder that column is the TARGET figure, whatever basis is
+ * selected.
+ *
+ * amount is the figure to scale -- the payment's total, or its unpaid
+ * remainder. A placeholder scales by its line's own min/target and
+ * conservative/target ratios, so it reports its line's minimum at
+ * Minimum and its conservative at Conservative when it covers the whole
+ * line, and keeps its share of the line when several payments split it
+ * (a 30% deposit stays 30% at every basis). A fixed payment -- or one
+ * whose line isn't available, or has a zero target to take a ratio of
+ * -- is the same amount at every basis.
+ */
+export function paymentAmountsByBasis(
+  payment: Pick<PaymentForObligations, "status" | "informationState">,
+  amount: number,
+  line: Pick<BudgetLineForObligations, "amountMin" | "amountTarget" | "amountConservative"> | undefined,
+): Record<Basis, number> {
+  if (paymentAmountIsFixed(payment) || !line || line.amountTarget <= 0) {
+    return { minimum: amount, target: amount, conservative: amount };
+  }
+  return {
+    minimum: amount * (line.amountMin / line.amountTarget),
+    target: amount,
+    conservative: amount * (line.amountConservative / line.amountTarget),
+  };
+}
+
 // Structurally a superset of calculate-required-savings's Obligation, so
 // the caller can pass result.obligations straight into
 // calculateRequiredSavings() without mapping -- same pattern as
@@ -258,20 +291,10 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
   const obligations: BuiltObligation[] = [];
   const linesById = new Map(input.budgetLines.map((line) => [line.id, line]));
 
-  // An amount of this payment, per basis, in its own currency. A
-  // placeholder scales by its line's ratios; a fixed payment -- or one
-  // whose line isn't in this scenario's set, or has a zero target to
-  // take a ratio of -- stays as recorded.
+  // An amount of this payment, per basis -- paymentAmountsByBasis(),
+  // against its line in this scenario's set.
   function amountsByBasis(payment: PaymentForObligations, amount: number): Record<Basis, number> {
-    const line = linesById.get(payment.budgetLineId);
-    if (paymentAmountIsFixed(payment) || !line || line.amountTarget <= 0) {
-      return { minimum: amount, target: amount, conservative: amount };
-    }
-    return {
-      minimum: amount * (line.amountMin / line.amountTarget),
-      target: amount,
-      conservative: amount * (line.amountConservative / line.amountTarget),
-    };
+    return paymentAmountsByBasis(payment, amount, linesById.get(payment.budgetLineId));
   }
 
   function toUsdByBasis(amounts: Record<Basis, number>, currency: string, description: string) {
