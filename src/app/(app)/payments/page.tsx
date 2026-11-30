@@ -3,8 +3,10 @@ import { Suspense } from "react";
 
 import { getCurrentUser } from "@/lib/auth";
 import type { BudgetLine, Payment, Source } from "@/lib/data/types";
+import { paymentAmountIsFixed, paymentAmountsByBasis } from "@/lib/domain/build-obligations";
+import type { Basis } from "@/lib/domain/types";
 
-import { DashboardControls, TripSwitcher } from "../dashboard-controls";
+import { BASIS_LABELS, DashboardControls, TripSwitcher } from "../dashboard-controls";
 import { loadDashboardData } from "../dashboard-data";
 import { Card, EmptyState, noDepartureReason } from "../dashboard-ui";
 import { formatAmount, formatDate } from "../format";
@@ -76,7 +78,7 @@ async function PaymentsScreen({ searchParams }: { searchParams: PageProps<"/paym
   const duringTrip =
     departureDate === null ? [] : payments.filter((p) => p.dueDate !== null && p.dueDate >= departureDate);
 
-  const groupProps = { asOfDate, budgetLines, tripPayments, sources };
+  const groupProps = { asOfDate, budgetLines, tripPayments, sources, basis: data.basis };
 
   return (
     <div className="space-y-6">
@@ -117,6 +119,7 @@ function PaymentGroup({
   budgetLines,
   tripPayments,
   sources,
+  basis,
 }: {
   title: string;
   payments: Payment[];
@@ -124,6 +127,7 @@ function PaymentGroup({
   budgetLines: BudgetLine[];
   tripPayments: Payment[];
   sources: Source[];
+  basis: Basis;
 }) {
   if (payments.length === 0) return null;
 
@@ -141,6 +145,7 @@ function PaymentGroup({
             budgetLines={budgetLines}
             tripPayments={tripPayments}
             sources={sources}
+            basis={basis}
           />
         ))}
       </div>
@@ -154,20 +159,30 @@ function PaymentRow({
   budgetLines,
   tripPayments,
   sources,
+  basis,
 }: {
   payment: Payment;
   asOfDate: string;
   budgetLines: BudgetLine[];
   tripPayments: Payment[];
   sources: Source[];
+  basis: Basis;
 }) {
-  const dueLater = payment.totalAmount - payment.paidAmount;
   const cancellationSoon =
     payment.cancellationDeadline !== null &&
     payment.cancellationDeadline >= asOfDate &&
     payment.cancellationDeadline <= addDays(asOfDate, 30);
 
   const budgetLine = budgetLines.find((line) => line.id === payment.budgetLineId);
+
+  // At the selected basis, through the same function the savings plan
+  // uses (paymentAmountsByBasis()) -- never total_amount as stored, which
+  // on a placeholder is the Target figure. "Due later" scales the unpaid
+  // remainder the same way buildObligations() does, so this row and the
+  // payment's obligation in the savings plan show the same amount.
+  const fixed = paymentAmountIsFixed(payment);
+  const total = paymentAmountsByBasis(payment, payment.totalAmount, budgetLine)[basis];
+  const dueLater = paymentAmountsByBasis(payment, payment.totalAmount - payment.paidAmount, budgetLine)[basis];
   const otherPaymentsOnBudgetLine = tripPayments.filter(
     (other) => other.budgetLineId === payment.budgetLineId && other.id !== payment.id,
   ).length;
@@ -183,7 +198,17 @@ function PaymentRow({
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="font-medium">{formatAmount(payment.totalAmount, payment.currency)}</p>
+          <p data-testid="payment-amount" className="font-medium">
+            {formatAmount(total, payment.currency)}
+          </p>
+          {/* Said, not left to be inferred: this figure changes with the
+              basis toggle until the payment is booked or its amount
+              confirmed. */}
+          {!fixed && (
+            <p data-testid="payment-amount-placeholder" className="text-xs text-zinc-500 dark:text-zinc-400">
+              Estimate, follows its budget line ({BASIS_LABELS[basis]})
+            </p>
+          )}
           {dueLater > 0 && (
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               {formatAmount(dueLater, payment.currency)} due later
