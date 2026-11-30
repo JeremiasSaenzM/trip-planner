@@ -16,6 +16,10 @@ import { DEFAULT_SAVINGS_VIEW, type SavingsView } from "./savings-view";
 //
 // "savings" (savings-view.ts, which pair of savings charts is shown) is
 // the first key added since this warning was written.
+//
+// "trip" also decides which trip a batch pasted on /import attaches to
+// (import/page.tsx): dropping it here would silently send research to
+// whichever trip sorts first -- the bug that page's trip switcher fixed.
 const CARRIED_KEYS = ["trip", "scenario", "basis", "savings"] as const;
 
 export function dashboardQuery(searchParams: { get(key: string): string | null }): string {

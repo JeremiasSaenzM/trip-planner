@@ -130,7 +130,15 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
     <div className="space-y-6">
       {pendingProposals > 0 && (
         <Caveat>
-          <Link href="/import" className="font-medium underline">
+          <Link
+            href={dashboardHref("/import", {
+              trip: data.trip.id,
+              scenario: data.scenario.id,
+              basis: data.basis,
+              savings: data.savingsView,
+            })}
+            className="font-medium underline"
+          >
             {pendingProposals} research proposal{pendingProposals === 1 ? "" : "s"} waiting for review
           </Link>
           {" "}-- nothing from them is in these figures until you approve it.

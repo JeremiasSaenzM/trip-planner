@@ -4,14 +4,16 @@ import { Suspense } from "react";
 
 import { getCurrentUser } from "@/lib/auth";
 
+import { dashboardQuery } from "../dashboard-query";
+
 export const metadata: Metadata = { title: "Export my data" };
 
-export default function ExportPage() {
+export default function ExportPage({ searchParams }: PageProps<"/export">) {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Export my data</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
-        <ExportScreen />
+        <ExportScreen searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -22,8 +24,17 @@ export default function ExportPage() {
 // (Phase 7 backlog) -- a plain <a> to the download route, no client JS
 // needed, since the browser already knows how to save a response with
 // a Content-Disposition: attachment header.
-async function ExportScreen() {
+async function ExportScreen({ searchParams }: { searchParams: PageProps<"/export">["searchParams"] }) {
   await getCurrentUser();
+  // Carries the dashboard's selection on to /import, so the trip you
+  // were looking at is the one a pasted batch attaches to there.
+  const params = await searchParams;
+  const importQuery = dashboardQuery({
+    get: (key) => {
+      const value = params[key];
+      return typeof value === "string" ? value : null;
+    },
+  });
 
   return (
     <div className="space-y-4">
@@ -49,7 +60,7 @@ async function ExportScreen() {
           Paste proposed changes from a research session and approve them one by one. Nothing is written until
           you approve it.
         </p>
-        <Link href="/import" className="inline-block text-sm font-medium underline">
+        <Link href={`/import${importQuery}`} className="inline-block text-sm font-medium underline">
           Import research
         </Link>
       </div>

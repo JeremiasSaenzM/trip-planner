@@ -10,12 +10,16 @@ import {
 import { buttonClass, FormError, inputClass, labelClass, secondaryButtonClass } from "./form-styles";
 import { approveAllReady, approveProposal, closeProposalBatch, rejectProposal, submitProposalPaste } from "./import-actions";
 
-export function PasteProposalsForm() {
+// tripId is the trip /import's banner names: submitted with the paste,
+// so the batch attaches to the trip that was on screen, never to one
+// the server picks on its own.
+export function PasteProposalsForm({ tripId }: { tripId: string }) {
   const [state, formAction, pending] = useActionState(submitProposalPaste, initialProposalPasteActionState);
   const formId = useId();
 
   return (
     <form action={formAction} className="space-y-2.5">
+      <input type="hidden" name="tripId" value={tripId} />
       <div className="space-y-1.5">
         <label htmlFor={`${formId}-text`} className={labelClass}>
           Proposals to review

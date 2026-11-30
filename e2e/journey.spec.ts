@@ -1349,8 +1349,10 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.goto("/scenarios");
     await expect(scenarioCard(page, "Olympics 2028")).toHaveCount(0);
     await page.goto("/");
+    // The notice carries the dashboard's selection, so /import opens on
+    // the trip you were looking at.
     await page.getByRole("link", { name: "13 research proposals waiting for review" }).click();
-    await expect(page).toHaveURL("/import");
+    await expect(page).toHaveURL(/\/import\?trip=[0-9a-f-]{36}&scenario=/);
     await page.getByRole("link", { name: "Olympics research session" }).click();
     await expect(page).toHaveURL(batchUrl);
   });
@@ -1638,13 +1640,11 @@ test("the full first-run journey, starting from a signed-out, empty account", as
       ],
     };
 
-    // This batch attaches to whichever trip sortTrips() puts first --
-    // Thornmere 2029, the only one with a departure date -- not
-    // whichever trip was created most recently, which import/page.tsx's
-    // own banner is what lets you check before pasting.
+    // With no ?trip=, /import falls back to whichever trip sortTrips()
+    // puts first -- Thornmere 2029, the only one with a departure date --
+    // and its banner says so before anything is pasted.
     await page.goto("/import");
-    await expect(page.getByText("This batch will be attached to")).toBeVisible();
-    await expect(page.getByText("Thornmere 2029").first()).toBeVisible();
+    await expect(page.getByTestId("import-trip")).toContainText("Thornmere 2029");
 
     await page.getByLabel("Proposals to review").fill(JSON.stringify(batch, null, 2));
     await page.getByRole("button", { name: "Review proposals", exact: true }).click();
@@ -1669,5 +1669,41 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(
       page.locator("div.rounded-xl").filter({ hasText: "Thornmere 2029" }).getByText("Confirmed"),
     ).toBeVisible();
+  });
+
+  // The production bug this guards: a create_scenario meant for a newer,
+  // undated trip landed on the first-sorted one, because /import had no
+  // way to pick another. Pick the second trip on /import itself, and the
+  // scenario has to end up there -- and nowhere on Thornmere 2029.
+  await test.step("a batch attaches to the trip picked on /import, not the first-sorted one", async () => {
+    await page.goto("/import");
+    await expect(page.getByTestId("import-trip")).toContainText("Thornmere 2029");
+
+    await page.getByRole("link", { name: "Second trip, renamed", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/import\\?trip=${secondTripId}`));
+    await expect(page.getByTestId("import-trip")).toContainText("Second trip, renamed");
+
+    const batch = {
+      format: "trip-planner-proposals",
+      version: 1,
+      note: "Research for the second trip",
+      items: [{ op: "create_scenario", reason: "First idea for the second trip", data: { name: "Picked-trip scenario" } }],
+    };
+    await page.getByLabel("Proposals to review").fill(JSON.stringify(batch, null, 2));
+    await page.getByRole("button", { name: "Review proposals", exact: true }).click();
+    await expect(page).toHaveURL(/\/import\/[0-9a-f-]{36}$/);
+    await expect(page.getByTestId("batch-trip")).toContainText("Second trip, renamed");
+
+    await page.getByRole("button", { name: /Approve all ready/ }).click();
+    await expect(proposalCard(page, 1).getByText("Approved -- written to your plan.")).toBeVisible();
+
+    const after = await (await page.request.get("/export/download")).json();
+    const created = after.data.scenarios.find((s: { name: string }) => s.name === "Picked-trip scenario");
+    expect(created.tripId).toBe(secondTripId);
+
+    // The back link keeps the batch's trip chosen.
+    await page.getByRole("link", { name: "← Import research" }).click();
+    await expect(page).toHaveURL(new RegExp(`/import\\?trip=${secondTripId}`));
+    await expect(page.getByTestId("import-trip")).toContainText("Second trip, renamed");
   });
 });
