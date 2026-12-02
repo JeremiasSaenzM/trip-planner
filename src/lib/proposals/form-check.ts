@@ -130,6 +130,7 @@ export function currentFields(op: UpdateOp, targetId: string, rows: CurrentRows)
         ? {
             description: row.description,
             totalAmount: row.totalAmount,
+            share: row.share,
             currency: row.currency,
             dueDate: row.dueDate,
             cancellationDeadline: row.cancellationDeadline,
@@ -476,7 +477,8 @@ function checkUpdate(
         updatePaymentDetailsInput.safeParse({
           paymentId: id,
           description: merged.description,
-          totalAmount: merged.totalAmount,
+          totalAmount: absent(merged.totalAmount),
+          share: absent(merged.share),
           currency: merged.currency,
           dueDate: absent(merged.dueDate),
           cancellationDeadline: absent(merged.cancellationDeadline),

@@ -5,6 +5,13 @@ import type { PaymentStatus, PaymentTiming, Refundability } from "@/lib/data/typ
 import { budgetCategory } from "./budget-lines";
 import { changeReason, checkConfirmedNeedsSource, currencyCode, id, infoState } from "./shared";
 
+// A share of a budget line: more than none of it, at most all of it --
+// payments_share_range. The forms ask for a percentage and divide by 100.
+export const paymentShare = z
+  .number()
+  .gt(0, "A share must be more than 0%")
+  .max(1, "A share can't be more than 100% of its budget line");
+
 const paymentStatus = z.enum(["planned", "committed", "paid", "cancelled"] satisfies [
   PaymentStatus,
   ...PaymentStatus[],
@@ -27,10 +34,14 @@ export const refundability = z.enum([
 ] satisfies [Refundability, ...Refundability[]]);
 
 // Mirrors create_payment: either budgetLineId (attach to a line you
-// already have) or category (let the RPC create a new, auto_created
-// one) -- never neither, or the RPC itself would have to reject it,
-// one request too late. No reason: a fresh payment and (maybe) a fresh
-// budget line are both plain inserts.
+// already have, with the share of it this payment covers) or category
+// plus an amount (let the RPC create a new, auto_created line of that
+// figure, which the payment then covers all of) -- never neither, or
+// the RPC itself would have to reject it, one request too late. A new
+// payment is always a placeholder, so it never takes an amount against
+// an existing line: that would be a figure copied from one basis. No
+// reason: a fresh payment and (maybe) a fresh budget line are both plain
+// inserts.
 export const createPaymentInput = z
   .object({
     tripId: id,
@@ -39,19 +50,40 @@ export const createPaymentInput = z
     category: budgetCategory.optional(),
     description: z.string().trim().min(1, "Describe this payment"),
     currency: currencyCode,
-    totalAmount: z.number().positive(),
+    totalAmount: z.number().positive().optional(),
+    share: paymentShare.optional(),
     refundability,
     cancellationDeadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a YYYY-MM-DD date").optional(),
     timingType: paymentTiming,
     dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a YYYY-MM-DD date").optional(),
   })
   .superRefine((value, ctx) => {
-    if (!value.budgetLineId && !value.category) {
+    if (value.budgetLineId) {
+      if (value.share === undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["share"],
+          message: "Say what share of the budget line this payment covers.",
+        });
+      }
+      if (value.totalAmount !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["totalAmount"],
+          message: "A payment on an existing budget line takes a share of it, not an amount.",
+        });
+      }
+      return;
+    }
+    if (!value.category) {
       ctx.addIssue({
         code: "custom",
         path: ["category"],
         message: "Pick a budget category, or choose an existing budget line instead.",
       });
+    }
+    if (value.totalAmount === undefined) {
+      ctx.addIssue({ code: "custom", path: ["totalAmount"], message: "Enter the new budget line's amount." });
     }
   });
 
@@ -72,10 +104,15 @@ export const recordPaymentInput = z.object({
 
 // Status changes (including "cancelled") always go through the RPC that
 // sets app.change_reason, so a reason is always required here -- there's
-// no insert-exempt case for a status update.
+// no insert-exempt case for a status update. totalAmount / share are
+// the figure the payment moves to when the new status changes which one
+// it stores; update_payment_status() says which is missing, since only
+// it knows the row's current state.
 export const updatePaymentStatusInput = z.object({
   paymentId: id,
   status: paymentStatus,
+  totalAmount: z.number().positive().optional(),
+  share: paymentShare.optional(),
   reason: changeReason,
 });
 
@@ -86,7 +123,10 @@ export const updatePaymentDetailsInput = z
   .object({
     paymentId: id,
     description: z.string().trim().min(1),
-    totalAmount: z.number().nonnegative(),
+    // Whichever the payment stores after this edit is used and the other
+    // ignored (update_payment_details()).
+    totalAmount: z.number().nonnegative().optional(),
+    share: paymentShare.optional(),
     currency: currencyCode,
     dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     cancellationDeadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),

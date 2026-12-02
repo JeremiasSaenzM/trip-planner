@@ -143,7 +143,13 @@ export type Payment = {
   budgetLineId: string;
   scenarioId: string | null;
   description: string;
-  totalAmount: number;
+  /** The real amount -- set only on a fixed payment (committed, paid, or
+   * a confirmed amount). See paymentAmountIsFixed(). */
+  totalAmount: number | null;
+  /** The fraction of its budget line a placeholder covers -- set only on
+   * a planned payment whose amount isn't confirmed. Exactly one of
+   * totalAmount and share is set (payments_share_or_total). */
+  share: number | null;
   paidAmount: number;
   currency: string;
   dueDate: string | null;
@@ -516,7 +522,11 @@ export type CreatePaymentWrite = {
   category?: BudgetCategory;
   description: string;
   currency: string;
-  totalAmount: number;
+  /** Only when creating a new budget line (no budgetLineId): its figure. */
+  totalAmount?: number;
+  /** Only when attaching to an existing budget line: how much of it this
+   * payment covers (1 is all of it). */
+  share?: number;
   refundability: Refundability;
   cancellationDeadline?: string;
   timingType: PaymentTiming;
@@ -527,12 +537,21 @@ export type RecordPaymentWrite = { paymentId: string; amount: number; reason: st
 export type UpdatePaymentStatusWrite = {
   paymentId: string;
   status: PaymentStatus;
+  /** The real amount, when the new status makes a placeholder fixed
+   * (committed): what it was booked at. Never derived from a basis. */
+  totalAmount?: number;
+  /** The share of its line, when the new status makes a fixed payment a
+   * placeholder again (back to planned). */
+  share?: number;
   reason: string;
 };
 export type UpdatePaymentDetailsWrite = {
   paymentId: string;
   description: string;
-  totalAmount: number;
+  /** Used when the payment is fixed after this edit; ignored otherwise. */
+  totalAmount?: number;
+  /** Used when the payment is a placeholder after this edit; ignored otherwise. */
+  share?: number;
   currency: string;
   dueDate?: string;
   cancellationDeadline?: string;

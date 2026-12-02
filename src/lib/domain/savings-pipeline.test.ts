@@ -31,25 +31,48 @@ const RATES: FxRate[] = ["planning_base", "planning_conservative", "observed"].f
   { currency: "EUR", rateKind: rateKind as FxRate["rateKind"], rateToUsd: rateKind === "planning_conservative" ? 1.15 : 1.08, rateDate: "2026-10-01" },
 ]);
 
+// The figure each payment's own line (L-<id>) is built from below: a
+// placeholder stores a share of its line, not an amount, so the amount
+// lives here instead.
+const AMOUNTS = new Map<string, number>();
+
+// A placeholder (planned estimate) covers all of its line, share 1. A
+// committed, paid or cancelled one stores its real amount instead
+// (payments_share_only_while_placeholder).
 function payment(
   id: string,
   description: string,
-  totalAmount: number,
+  amount: number,
   currency: string,
   dueDate: string | null,
   overrides: Partial<PaymentForObligations> = {},
 ): PaymentForObligations {
+  AMOUNTS.set(id, amount);
+  const fixed = overrides.status !== undefined && overrides.status !== "planned";
   return {
     id,
     budgetLineId: `L-${id}`,
     description,
-    totalAmount,
+    totalAmount: fixed ? amount : null,
+    share: fixed ? null : 1,
     paidAmount: 0,
     currency,
     dueDate,
     status: "planned",
     informationState: "estimate",
     ...overrides,
+  };
+}
+
+function lineFor(p: PaymentForObligations): BudgetLineForObligations {
+  const amount = AMOUNTS.get(p.id)!;
+  return {
+    id: p.budgetLineId,
+    description: p.description,
+    amountMin: amount,
+    amountTarget: amount,
+    amountConservative: amount,
+    currency: p.currency,
   };
 }
 
@@ -68,14 +91,7 @@ const PAYMENTS: PaymentForObligations[] = [
 // One line per payment, each fully covered -- plus one with nothing
 // booked against it yet, so the plan also carries an unallocated remainder.
 const BUDGET_LINES: BudgetLineForObligations[] = [
-  ...PAYMENTS.map((p) => ({
-    id: p.budgetLineId,
-    description: p.description,
-    amountMin: p.totalAmount,
-    amountTarget: p.totalAmount,
-    amountConservative: p.totalAmount,
-    currency: p.currency,
-  })),
+  ...PAYMENTS.map(lineFor),
   { id: "L-food", description: "Food", amountMin: 300, amountTarget: 400, amountConservative: 550, currency: "USD" },
 ];
 
@@ -114,7 +130,7 @@ function runPipeline(departureDate: string) {
 }
 
 // Payments the plan must fund: not cancelled, with something still unpaid.
-const FUNDABLE_PAYMENT_IDS = PAYMENTS.filter((p) => p.status !== "cancelled" && p.totalAmount > p.paidAmount)
+const FUNDABLE_PAYMENT_IDS = PAYMENTS.filter((p) => p.status !== "cancelled" && AMOUNTS.get(p.id)! > p.paidAmount)
   .map((p) => p.id)
   .sort();
 
@@ -412,14 +428,7 @@ describe("saving deadlines snap back to the last income date (month-end income)"
     const result = buildObligations({
       payments,
       allTripPayments: payments,
-      budgetLines: payments.map((p) => ({
-        id: p.budgetLineId,
-        description: p.description,
-        amountMin: p.totalAmount,
-        amountTarget: p.totalAmount,
-        amountConservative: p.totalAmount,
-        currency: p.currency,
-      })),
+      budgetLines: payments.map(lineFor),
       savingsEntries: savedUsd > 0 ? [{ amountUsd: savedUsd, recordedOn: asOfDate }] : [],
       rates: RATES,
       departureDate: TRIP_DEPARTURE,

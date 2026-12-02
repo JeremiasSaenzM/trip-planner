@@ -319,7 +319,9 @@ function mapPaymentRow(row: Record<string, unknown>): Payment {
     budgetLineId: row.budget_line_id as string,
     scenarioId: row.scenario_id as string | null,
     description: row.description as string,
-    totalAmount: row.total_amount as number,
+    // Exactly one of the two is set (payments_share_or_total).
+    totalAmount: row.total_amount === null ? null : Number(row.total_amount),
+    share: row.share === null ? null : Number(row.share),
     paidAmount: row.paid_amount as number,
     currency: row.currency as string,
     dueDate: row.due_date as string | null,
@@ -728,7 +730,8 @@ export const realDataSource: DataSource = {
       p_category: input.category ?? null,
       p_description: input.description,
       p_currency: input.currency,
-      p_total_amount: input.totalAmount,
+      p_total_amount: input.totalAmount ?? null,
+      p_share: input.share ?? null,
       p_refundability: input.refundability,
       p_cancellation_deadline: input.cancellationDeadline ?? null,
       p_timing_type: input.timingType,
@@ -756,6 +759,8 @@ export const realDataSource: DataSource = {
     const { data, error } = await supabase.rpc("update_payment_status", {
       p_payment_id: input.paymentId,
       p_status: input.status,
+      p_total_amount: input.totalAmount ?? null,
+      p_share: input.share ?? null,
       p_reason: input.reason,
     });
     if (error) throw error;
@@ -768,7 +773,8 @@ export const realDataSource: DataSource = {
     const { data, error } = await supabase.rpc("update_payment_details", {
       p_payment_id: input.paymentId,
       p_description: input.description,
-      p_total_amount: input.totalAmount,
+      p_total_amount: input.totalAmount ?? null,
+      p_share: input.share ?? null,
       p_currency: input.currency,
       p_due_date: input.dueDate ?? null,
       p_cancellation_deadline: input.cancellationDeadline ?? null,

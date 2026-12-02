@@ -154,10 +154,10 @@ insert into budget_lines (
    null, 'C', 'Shared lodging', 50, 50, 50, 'USD', 'estimate');
 
 insert into payments (
-  id, budget_line_id, scenario_id, description, total_amount, currency, refundability
+  id, budget_line_id, scenario_id, description, share, currency, refundability
 ) values (
   'a1000000-0000-0000-0000-000000000032', 'a1000000-0000-0000-0000-000000000022',
-  'a1000000-0000-0000-0000-000000000013', 'Lodging deposit', 50, 'USD', 'refundable'
+  'a1000000-0000-0000-0000-000000000013', 'Lodging deposit', 1, 'USD', 'refundable'
 );
 
 insert into flight_options (
