@@ -72,9 +72,20 @@ describe("recordPaymentInput", () => {
     const result = recordPaymentInput.safeParse({
       paymentId: "11111111-1111-4111-8111-111111111111",
       amount: 100,
+      settles: false,
       reason: "First deposit paid",
     });
     expect(result.success).toBe(true);
+  });
+
+  it("needs to be told whether the payment is settled -- it's never assumed", () => {
+    expect(
+      recordPaymentInput.safeParse({
+        paymentId: "11111111-1111-4111-8111-111111111111",
+        amount: 100,
+        reason: "Paid",
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects a zero amount and a missing reason", () => {

@@ -499,3 +499,103 @@ describe("saving deadlines snap back to the last income date (month-end income)"
     expect(short.shortfallNow).toBeCloseTo(40, 6);
   });
 });
+
+// The live case: "Travel insurance, 10-15 February", 25,000 / 28,750 /
+// 35,000, one placeholder payment covering all of it. The traveller sits
+// at Minimum, sees 25,000, pays 25,000 and records it as settling the
+// payment. record_payment(p_settles => true) leaves the row exactly as
+// below: paid, its real amount what was paid, no share.
+describe("recording a full payment against a placeholder", () => {
+  const LINE: BudgetLineForObligations = {
+    id: "L-insurance",
+    description: "Travel insurance",
+    amountMin: 25000,
+    amountTarget: 28750,
+    amountConservative: 35000,
+    currency: "USD",
+  };
+  const PLANNED: PaymentForObligations = {
+    id: "insurance",
+    budgetLineId: LINE.id,
+    description: "Travel insurance",
+    totalAmount: null,
+    share: 1,
+    paidAmount: 0,
+    currency: "USD",
+    dueDate: "2027-02-10",
+    status: "planned",
+    informationState: "estimate",
+  };
+  const SETTLED: PaymentForObligations = { ...PLANNED, status: "paid", totalAmount: 25000, share: null, paidAmount: 25000 };
+  // The last month-end income before the payment's own due date.
+  const PAYMENT_POT = "2027-01-31";
+
+  function pots(payment: PaymentForObligations, basis: (typeof BASES)[number]) {
+    const result = buildObligations({
+      payments: [payment],
+      allTripPayments: [payment],
+      budgetLines: [LINE],
+      savingsEntries: [{ amountUsd: 30000, recordedOn: "2026-09-01" }],
+      rates: RATES,
+      departureDate: TRIP_DEPARTURE,
+      departureDateConfirmed: true,
+      incomeCadence: TRAVELLER_INCOME_CADENCE,
+      asOfDate: AS_OF,
+    });
+    if (result.status !== "ready") throw new Error("expected ready");
+    return { result, pots: buildDeadlinePots({ ...potInputs(result), basis }) };
+  }
+
+  it("had the line's own figure in that deadline's pot at each basis before", () => {
+    const expected = { minimum: 25000, target: 28750, conservative: 35000 };
+    for (const basis of BASES) {
+      const pot = pots(PLANNED, basis).pots.find((p) => p.dueDate === PAYMENT_POT);
+      expect(pot?.amountUsd).toBeCloseTo(expected[basis], 6);
+    }
+  });
+
+  it("clears that deadline's pot to zero at all three bases", () => {
+    for (const basis of BASES) {
+      const { pots: after } = pots(SETTLED, basis);
+      const amountThere = after.filter((p) => p.dueDate === PAYMENT_POT).reduce((sum, p) => sum + p.amountUsd, 0);
+      expect(amountThere, basis).toBe(0);
+      expect(after.flatMap((p) => p.items).some((item) => item.timing !== "unallocated"), basis).toBe(false);
+    }
+  });
+
+  // Recorded WITHOUT "this settles the payment": record_payment(p_settles
+  // => false) only adds to paid_amount -- still planned, still share 1,
+  // still following its line.
+  it("leaves 15,000 / 18,750 / 25,000 in its pot after a 10,000 deposit that doesn't settle it", () => {
+    const deposit: PaymentForObligations = { ...PLANNED, paidAmount: 10000 };
+    const expected = { minimum: 15000, target: 18750, conservative: 25000 };
+    for (const basis of BASES) {
+      const { result, pots: after } = pots(deposit, basis);
+      expect(after.find((p) => p.dueDate === PAYMENT_POT)?.amountUsd, basis).toBeCloseTo(expected[basis], 6);
+      // Fully covered by its share-1 payment: nothing parked at departure.
+      expect(after.flatMap((p) => p.items).some((item) => item.timing === "unallocated"), basis).toBe(false);
+      expect(result.availableUsd).toBe(20000);
+    }
+  });
+
+  it("takes the money that left the account out of what's available", () => {
+    expect(pots(PLANNED, "target").result.availableUsd).toBe(30000);
+    expect(pots(SETTLED, "target").result.availableUsd).toBe(5000);
+  });
+
+  // Not inferred as done: the line still says 28,750 at Target and
+  // 35,000 at Conservative, and only the traveller knows whether
+  // anything more will be spent on it. Until the line is closed
+  // (information_state 'historical'), the part no payment covers stays
+  // in the plan at departure -- and is $0 at Minimum, where the line is
+  // exactly what was paid.
+  it("leaves the line's uncovered part at departure until the line itself is closed", () => {
+    const remainderAt = (basis: (typeof BASES)[number]) =>
+      pots(SETTLED, basis)
+        .pots.flatMap((p) => p.items)
+        .find((item) => item.timing === "unallocated")?.amountUsd ?? 0;
+    expect(remainderAt("minimum")).toBe(0);
+    expect(remainderAt("target")).toBeCloseTo(3750, 6);
+    expect(remainderAt("conservative")).toBeCloseTo(10000, 6);
+  });
+});

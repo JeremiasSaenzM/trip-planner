@@ -533,7 +533,15 @@ export type CreatePaymentWrite = {
   dueDate?: string;
 };
 export type DeletePaymentWrite = { paymentId: string; reason: string };
-export type RecordPaymentWrite = { paymentId: string; amount: number; reason: string };
+export type RecordPaymentWrite = {
+  paymentId: string;
+  /** What left the account this time, in the payment's currency. */
+  amount: number;
+  /** The traveller says this payment is done: it freezes at everything
+   * paid so far and becomes "paid". False for a part-payment. */
+  settles: boolean;
+  reason: string;
+};
 export type UpdatePaymentStatusWrite = {
   paymentId: string;
   status: PaymentStatus;

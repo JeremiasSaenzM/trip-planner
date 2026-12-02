@@ -14,7 +14,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(44);
+select plan(54);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
@@ -143,7 +143,7 @@ select throws_like(
 );
 
 select throws_like(
-  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, '') $$,
+  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, false, '') $$,
   '%reason is required%',
   'record_payment rejects a blank reason'
 );
@@ -155,7 +155,7 @@ select is(
 );
 
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, 'pgTAP: partial payment') $$,
+  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, false, 'pgTAP: partial payment') $$,
   'record_payment succeeds with a real reason'
 );
 
@@ -189,7 +189,7 @@ select results_eq(
 );
 
 select throws_like(
-  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 1000, 'pgTAP: too much') $$,
+  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 1000, false, 'pgTAP: too much') $$,
   '%payments_paid_not_over_total%',
   'record_payment still enforces paid_amount <= total_amount on a fixed payment'
 );
@@ -257,6 +257,85 @@ select throws_like(
   'a placeholder can''t take a currency other than its line''s'
 );
 
+-- Settling (20261202100000_record_payment_settles.sql). "Paid" is
+-- reachable only by recording what was actually paid.
+select throws_like(
+  $$ select update_payment_status(current_setting('pgtap.target_payment')::uuid, 'paid', 500, null, 'pgTAP: just mark it') $$,
+  '%record what was actually paid%',
+  'a payment can''t be marked paid by a status change'
+);
+
+-- The existing-line deposit: a placeholder, 0.3 of a 25,000 / 28,750 /
+-- 35,000 CRC line (8,625 at Target). 7,500 is what actually left the
+-- account, in two goes.
+select lives_ok(
+  $$ select record_payment(
+       (select id from payments where description = 'pgTAP existing-line deposit'), 5000, false, 'pgTAP: first instalment'
+     ) $$,
+  'a part-payment on a placeholder is recorded'
+);
+
+select results_eq(
+  $$ select status::text, paid_amount, share, total_amount from payments where description = 'pgTAP existing-line deposit' $$,
+  $$ values ('planned'::text, 5000::numeric, 0.3::numeric, null::numeric) $$,
+  'a part-payment changes nothing but what was paid: still planned, still a share -- done is never inferred'
+);
+
+select lives_ok(
+  $$ select record_payment(
+       (select id from payments where description = 'pgTAP existing-line deposit'), 2500, true, 'pgTAP: paid the rest'
+     ) $$,
+  'recording a payment that settles it succeeds'
+);
+
+select results_eq(
+  $$ select status::text, paid_amount, total_amount, share from payments where description = 'pgTAP existing-line deposit' $$,
+  $$ values ('paid'::text, 7500::numeric, 7500::numeric, null::numeric) $$,
+  'settling freezes it at what was actually paid (7,500), not the share it was storing (8,625 at Target)'
+);
+
+select throws_like(
+  $$ select record_payment(
+       (select id from payments where description = 'pgTAP existing-line deposit'), 1, false, 'pgTAP: again'
+     ) $$,
+  '%already settled%',
+  'a settled payment takes no further recordings'
+);
+
+-- A fixed payment settled for less than it was booked at freezes at what
+-- was paid too, not at its booked amount.
+select set_config(
+  'pgtap.booked_payment',
+  (create_payment(
+    'f0000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000002', null, 'H',
+    'pgTAP booked insurance', 'CRC', 28750, null, 'refundable', null, 'due_on_date', '2029-02-10'
+  )).id::text,
+  true
+);
+
+select lives_ok(
+  $$ select update_payment_status(current_setting('pgtap.booked_payment')::uuid, 'committed', 28750, null, 'pgTAP: booked') $$,
+  'booked at 28,750'
+);
+
+select lives_ok(
+  $$ select record_payment(current_setting('pgtap.booked_payment')::uuid, 25000, true, 'pgTAP: paid 25,000, settled') $$,
+  'settled with 25,000'
+);
+
+select results_eq(
+  $$ select status::text, paid_amount, total_amount from payments where id = current_setting('pgtap.booked_payment')::uuid $$,
+  $$ values ('paid'::text, 25000::numeric, 25000::numeric) $$,
+  'settling freezes it at the 25,000 paid, not the 28,750 it was booked at'
+);
+
+select throws_like(
+  $$ insert into payments (budget_line_id, description, total_amount, paid_amount, currency, status)
+     values ('f0000000-0000-0000-0000-000000000003', 'pgTAP half paid', 100, 50, 'CRC', 'paid') $$,
+  '%payments_paid_is_settled%',
+  'a paid payment always has paid exactly its amount'
+);
+
 -- A second account can't touch it either.
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
 
@@ -289,9 +368,10 @@ select lives_ok(
 );
 
 select is(
-  (select count(*) from budget_lines where trip_id = 'f0000000-0000-0000-0000-000000000001')::int,
-  1,
-  'the auto_created budget line was deleted along with its only payment, leaving just the pre-existing one'
+  (select count(*) from budget_lines
+   where trip_id = 'f0000000-0000-0000-0000-000000000001' and description = 'pgTAP record/update/delete target')::int,
+  0,
+  'the auto_created budget line was deleted along with its only payment'
 );
 
 select lives_ok(
@@ -314,9 +394,9 @@ select ok(has_function_privilege('authenticated',
 select ok(not has_function_privilege('anon',
   'create_payment(uuid, uuid, uuid, budget_category, text, text, numeric, numeric, refundability, date, payment_timing, date)', 'EXECUTE'),
   'anon cannot execute create_payment');
-select ok(has_function_privilege('authenticated', 'record_payment(uuid, numeric, text)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'record_payment(uuid, numeric, boolean, text)', 'EXECUTE'),
   'authenticated can execute record_payment');
-select ok(not has_function_privilege('anon', 'record_payment(uuid, numeric, text)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'record_payment(uuid, numeric, boolean, text)', 'EXECUTE'),
   'anon cannot execute record_payment');
 select ok(has_function_privilege('authenticated', 'update_payment_status(uuid, payment_status, numeric, numeric, text)', 'EXECUTE'),
   'authenticated can execute update_payment_status');

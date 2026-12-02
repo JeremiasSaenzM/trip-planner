@@ -266,9 +266,12 @@ export function PaymentRowActions({
 
   return (
     <div className="mt-2 flex flex-wrap gap-3 text-sm">
-      <button type="button" onClick={() => startMode("record")} className="text-zinc-600 underline dark:text-zinc-400">
-        Record payment
-      </button>
+      {/* A settled payment has nothing left to record. */}
+      {payment.status !== "paid" && (
+        <button type="button" onClick={() => startMode("record")} className="text-zinc-600 underline dark:text-zinc-400">
+          Record payment
+        </button>
+      )}
       <button type="button" onClick={() => startMode("status")} className="text-zinc-600 underline dark:text-zinc-400">
         Change status
       </button>
@@ -321,6 +324,16 @@ function RecordPaymentForm({
           className={inputClass}
         />
       </div>
+      {/* Unchecked by default: the app never assumes a payment is done.
+          Checked, the payment becomes this real figure at every basis --
+          what was actually paid, whatever the plan said. */}
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="settles" className="mt-0.5" />
+        <span>
+          This settles the payment -- nothing more is owed on it. It becomes paid, at what was actually paid
+          {payment.paidAmount > 0 ? ` (${formatAmount(payment.paidAmount, payment.currency)} so far plus this)` : ""}.
+        </span>
+      </label>
       <div className="space-y-1.5">
         <label htmlFor={`${formId}-reason`} className={labelClass}>
           Reason for this change
@@ -375,12 +388,22 @@ function ChangeStatusForm({ payment, onDone }: { payment: Payment; onDone: () =>
           onChange={(event) => setTargetStatus(event.target.value as Payment["status"])}
           className={inputClass}
         >
-          {Object.entries(STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
+          {/* "Paid" only through Record payment, which asks what was
+              actually paid -- offered here only to keep a paid payment's
+              current status selectable. */}
+          {Object.entries(STATUS_LABELS)
+            .filter(([value]) => value !== "paid" || payment.status === "paid")
+            .map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
         </select>
+        {payment.status !== "paid" && (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            To mark it paid, use Record payment: it asks what was actually paid.
+          </p>
+        )}
       </div>
       {needsAmount && (
         <div className="space-y-1.5">

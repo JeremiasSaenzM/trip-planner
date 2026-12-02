@@ -68,6 +68,8 @@ export async function recordPayment(_previous: FormActionState, formData: FormDa
   const parsed = recordPaymentInput.safeParse({
     paymentId: formData.get("paymentId"),
     amount: Number(formData.get("amount")),
+    // An unchecked checkbox sends nothing at all.
+    settles: formData.get("settles") === "on",
     reason: formData.get("reason"),
   });
   if (!parsed.success) return { status: "error", message: firstIssueMessage(parsed.error) };

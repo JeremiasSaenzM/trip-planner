@@ -101,6 +101,7 @@ describe("demoDataSource writes", () => {
       demoDataSource.recordPayment({
         paymentId: "80000000-0000-0000-0000-000000000001",
         amount: 50,
+        settles: false,
         reason: "Test",
       }),
     ).rejects.toThrow(/disabled in demo mode/);
