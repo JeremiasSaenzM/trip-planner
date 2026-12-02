@@ -92,13 +92,17 @@ export const deletePaymentInput = z.object({
   reason: changeReason,
 });
 
-// "Record a payment" adds to paid_amount -- it's how a partial payment
-// gets entered, not a status flip. payments_paid_not_over_total (paid
-// <= total) is already enforced by the DB; this schema only rules out
-// the shapes that can never be valid (zero/negative).
+// "Record a payment" adds to paid_amount. settles is the traveller
+// saying the payment is done: record_payment() then freezes it at
+// everything paid so far and marks it paid -- the only way a payment
+// becomes "paid". Without it, it's a part-payment and nothing about
+// the payment's status is inferred. payments_paid_not_over_total
+// (paid <= total, on a fixed payment) is enforced by the DB; this
+// schema only rules out the shapes that can never be valid.
 export const recordPaymentInput = z.object({
   paymentId: id,
   amount: z.number().positive(),
+  settles: z.boolean(),
   reason: changeReason,
 });
 

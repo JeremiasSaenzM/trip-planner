@@ -747,6 +747,7 @@ export const realDataSource: DataSource = {
     const { data, error } = await supabase.rpc("record_payment", {
       p_payment_id: input.paymentId,
       p_amount: input.amount,
+      p_settles: input.settles,
       p_reason: input.reason,
     });
     if (error) throw error;
