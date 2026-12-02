@@ -296,6 +296,7 @@ export async function loadDashboardData(params: {
     scenarioId: scenario.id,
     asOfDate,
     budgetLines: scenarioBudgetLines,
+    payments: tripPayments,
     rates,
   });
 

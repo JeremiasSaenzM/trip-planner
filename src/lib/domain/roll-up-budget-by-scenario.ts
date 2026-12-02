@@ -1,3 +1,5 @@
+import { lineIsClosed, type PaymentForObligations } from "./build-obligations";
+import { calculateLineActualCost } from "./calculate-line-actual-cost";
 import { convertToUsd, type FxRate } from "./convert-to-usd";
 import type { BudgetCategory, InfoState, RateKind } from "./types";
 
@@ -13,6 +15,7 @@ const ALL_INFO_STATES: InfoState[] = [
 ];
 
 export type BudgetLineForRollup = {
+  id: string;
   tripId: string;
   scenarioId: string | null;
   category: BudgetCategory;
@@ -28,6 +31,10 @@ export type RollUpBudgetByScenarioInput = {
   scenarioId: string;
   asOfDate: string;
   budgetLines: BudgetLineForRollup[];
+  /** Trip-wide, like buildObligations()' allTripPayments: what a closed
+   * line actually cost is what was paid against it, whichever scenario
+   * the payment was recorded under. */
+  payments: Pick<PaymentForObligations, "budgetLineId" | "paidAmount" | "currency">[];
   rates: FxRate[];
 };
 
@@ -52,6 +59,14 @@ export type RollUpBudgetByScenarioResult = {
  * USD totals. min/target convert at the planning_base rate,
  * conservative at planning_conservative, matching the planning-vs-
  * financial-safety-test split in CLAUDE.md.
+ *
+ * A closed line (lineIsClosed()) counts at what it actually cost
+ * (calculateLineActualCost()) at all three bases -- converted at the
+ * observed rate, as money already paid is everywhere else -- not at its
+ * planned spread. Its planned figures stay stored for comparing plan
+ * with reality; they just stop feeding the range, so the gap between
+ * minimum and conservative closes as real prices replace guesses
+ * instead of staying as wide on departure day as a year out.
  */
 export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): RollUpBudgetByScenarioResult {
   const totals: CategoryTotals = { min: 0, target: 0, conservative: 0 };
@@ -70,6 +85,33 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
 
   for (const line of includedLines) {
     statesPresent[line.informationState] += 1;
+
+    if (lineIsClosed(line)) {
+      let actualUsd = 0;
+      let missing = false;
+      for (const cost of calculateLineActualCost(line.id, input.payments)) {
+        const converted = convertToUsd({
+          amount: cost.amount,
+          currency: cost.currency,
+          rateKind: "observed",
+          rates: input.rates,
+          asOfDate: input.asOfDate,
+        });
+        if (converted === null) {
+          missingRates.push({ category: line.category, currency: cost.currency, rateKind: "observed" });
+          missing = true;
+        } else {
+          actualUsd += converted.amountUsd;
+        }
+      }
+      if (!missing) {
+        for (const basis of ["min", "target", "conservative"] as const) {
+          totals[basis] += actualUsd;
+          byCategory[line.category][basis] += actualUsd;
+        }
+      }
+      continue;
+    }
 
     const minUsd = convertToUsd({
       amount: line.amountMin,

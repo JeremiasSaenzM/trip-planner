@@ -2,7 +2,9 @@
 
 import { useActionState, useEffect, useId, useState } from "react";
 
-import type { BudgetLine, Source } from "@/lib/data/types";
+import type { BudgetLine, Payment, Source } from "@/lib/data/types";
+import { lineIsClosed } from "@/lib/domain/build-obligations";
+import { calculateLineActualCost, type ActualCost } from "@/lib/domain/calculate-line-actual-cost";
 import type { Confidence, InfoState, QuantityUnit } from "@/lib/domain/types";
 
 import { createBudgetLine, deleteBudgetLine, updateBudgetLine } from "./budget-line-actions";
@@ -262,7 +264,17 @@ export function AddBudgetLineForm({
   );
 }
 
-export function BudgetLineList({ budgetLines, sources }: { budgetLines: BudgetLine[]; sources: Source[] }) {
+export function BudgetLineList({
+  budgetLines,
+  payments,
+  sources,
+}: {
+  budgetLines: BudgetLine[];
+  /** Every payment of the trip -- what each line actually cost is
+   * computed from them (calculateLineActualCost()), never stored. */
+  payments: Payment[];
+  sources: Source[];
+}) {
   if (budgetLines.length === 0) {
     return <p className="text-sm text-zinc-500 dark:text-zinc-400">No budget lines yet.</p>;
   }
@@ -272,14 +284,28 @@ export function BudgetLineList({ budgetLines, sources }: { budgetLines: BudgetLi
   return (
     <div className="space-y-2">
       {sorted.map((line) => (
-        <BudgetLineRow key={line.id} line={line} sources={sources} />
+        <BudgetLineRow
+          key={line.id}
+          line={line}
+          actualCost={calculateLineActualCost(line.id, payments)}
+          sources={sources}
+        />
       ))}
     </div>
   );
 }
 
-function BudgetLineRow({ line, sources }: { line: BudgetLine; sources: Source[] }) {
+function BudgetLineRow({
+  line,
+  actualCost,
+  sources,
+}: {
+  line: BudgetLine;
+  actualCost: ActualCost[];
+  sources: Source[];
+}) {
   const source = line.sourceId ? sources.find((candidate) => candidate.id === line.sourceId) : null;
+  const closed = lineIsClosed(line);
 
   return (
     <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
@@ -294,8 +320,14 @@ function BudgetLineRow({ line, sources }: { line: BudgetLine; sources: Source[] 
             {source ? ` · ${source.provider} (${formatDate(source.observedOn)})` : ""}
             {line.autoCreated ? " · Auto-created from a payment" : ""}
           </p>
+          {closed && (
+            <p data-testid="budget-line-closed" className="text-xs text-zinc-500 dark:text-zinc-400">
+              Closed: out of the savings plan at every basis. Its figures stay as what was planned.
+            </p>
+          )}
         </div>
         <div className="shrink-0 text-right text-sm">
+          {closed && <p className="text-xs text-zinc-500 dark:text-zinc-400">Planned</p>}
           <p>{formatAmount(line.amountTarget, line.currency)}</p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             {formatAmount(line.amountMin, line.currency)}–{formatAmount(line.amountConservative, line.currency)}
@@ -304,6 +336,11 @@ function BudgetLineRow({ line, sources }: { line: BudgetLine; sources: Source[] 
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               {formatUnitAmount(line.amountTarget, line.currency, line.quantity, QUANTITY_UNIT_LABELS[line.quantityUnit])}
               {` × ${line.quantity}`}
+            </p>
+          )}
+          {actualCost.length > 0 && (
+            <p data-testid="budget-line-actual-cost" className="text-xs text-zinc-500 dark:text-zinc-400">
+              Paid {actualCost.map((cost) => formatAmount(cost.amount, cost.currency)).join(" + ")}
             </p>
           )}
         </div>
@@ -491,6 +528,14 @@ function EditBudgetLineForm({
             </option>
           ))}
         </select>
+        {/* Closing is said, not left for the person to discover: it's the
+            one state that changes what the savings plan counts. */}
+        {informationState === "historical" && (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Historical closes this line: nothing more is saved for it at any basis, including any payment on it
+            not yet made. Its figures above stay as what was planned.
+          </p>
+        )}
       </div>
 
       <div className="space-y-1.5">

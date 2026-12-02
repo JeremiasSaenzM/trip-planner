@@ -15,8 +15,10 @@ const ratesMissingGbpConservative: FxRate[] = rates.filter(
   (rate) => !(rate.currency === "GBP" && rate.rateKind === "planning_conservative"),
 );
 
+let nextLineId = 0;
 function line(overrides: Partial<BudgetLineForRollup>): BudgetLineForRollup {
   return {
+    id: `line-${++nextLineId}`,
     tripId: "trip-1",
     scenarioId: "scenario-1",
     category: "A",
@@ -35,6 +37,7 @@ describe("rollUpBudgetByScenario", () => {
       tripId: "trip-1",
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
+      payments: [],
       rates,
       budgetLines: [
         line({ category: "A", amountMin: 100, amountTarget: 100, amountConservative: 100, currency: "USD" }),
@@ -52,6 +55,7 @@ describe("rollUpBudgetByScenario", () => {
       tripId: "trip-1",
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
+      payments: [],
       rates: ratesMissingGbpConservative,
       budgetLines: [line({ category: "B", amountMin: 100, amountTarget: 100, amountConservative: 100, currency: "GBP" })],
     });
@@ -69,6 +73,7 @@ describe("rollUpBudgetByScenario", () => {
       tripId: "trip-1",
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
+      payments: [],
       rates,
       budgetLines: [line({ scenarioId: null, amountMin: 50, amountTarget: 50, amountConservative: 50 })],
     });
@@ -80,6 +85,7 @@ describe("rollUpBudgetByScenario", () => {
       tripId: "trip-1",
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
+      payments: [],
       rates,
       budgetLines: [line({ tripId: "trip-2", scenarioId: null, amountMin: 50, amountTarget: 50, amountConservative: 50 })],
     });
@@ -91,6 +97,7 @@ describe("rollUpBudgetByScenario", () => {
       tripId: "trip-1",
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
+      payments: [],
       rates,
       budgetLines: [line({ scenarioId: "scenario-2" })],
     });
@@ -102,6 +109,7 @@ describe("rollUpBudgetByScenario", () => {
       tripId: "trip-1",
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
+      payments: [],
       rates,
       budgetLines: [line({ informationState: "confirmed" }), line({ informationState: "estimate" })],
     });
@@ -115,6 +123,7 @@ describe("rollUpBudgetByScenario", () => {
       tripId: "trip-1",
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
+      payments: [],
       rates,
       budgetLines: [],
     });
@@ -130,6 +139,7 @@ describe("rollUpBudgetByScenario at the minimum basis", () => {
       tripId: "trip-1",
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
+      payments: [],
       rates,
       budgetLines: [
         line({ category: "B", amountMin: 80, amountTarget: 100, amountConservative: 120, currency: "GBP" }),
@@ -141,5 +151,55 @@ describe("rollUpBudgetByScenario at the minimum basis", () => {
     expect(result.byCategory.B.min).toBeCloseTo(104, 5);
     expect(result.byCategory.C.min).toBe(50);
     expect(result.totals.min).toBeLessThan(result.totals.target);
+  });
+});
+
+describe("rollUpBudgetByScenario: a closed (historical) line counts at what it actually cost", () => {
+  const observed: FxRate[] = [{ currency: "EUR", rateKind: "observed", rateToUsd: 1.2, rateDate: "2026-10-01" }];
+
+  it("uses the real total paid at all three bases, converted at the observed rate", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates: observed,
+      budgetLines: [
+        line({ id: "closed", amountMin: 80, amountTarget: 100, amountConservative: 150, currency: "EUR", informationState: "historical" }),
+      ],
+      payments: [
+        { budgetLineId: "closed", paidAmount: 60, currency: "EUR" },
+        { budgetLineId: "closed", paidAmount: 30, currency: "EUR" },
+      ],
+    });
+    expect(result.totals.min).toBeCloseTo(108, 6);
+    expect(result.totals.target).toBeCloseTo(108, 6);
+    expect(result.totals.conservative).toBeCloseTo(108, 6);
+    expect(result.byCategory.A.conservative).toBeCloseTo(108, 6);
+    expect(result.missingRates).toEqual([]);
+  });
+
+  it("counts zero for a closed line nothing was ever paid against", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates,
+      budgetLines: [line({ informationState: "historical" })],
+      payments: [],
+    });
+    expect(result.totals).toEqual({ min: 0, target: 0, conservative: 0 });
+  });
+
+  it("reports a missing observed rate instead of dropping the line silently", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates,
+      budgetLines: [line({ id: "closed", category: "C", currency: "GBP", informationState: "historical" })],
+      payments: [{ budgetLineId: "closed", paidAmount: 50, currency: "GBP" }],
+    });
+    expect(result.missingRates).toEqual([{ category: "C", currency: "GBP", rateKind: "observed" }]);
+    expect(result.complete).toBe(false);
   });
 });

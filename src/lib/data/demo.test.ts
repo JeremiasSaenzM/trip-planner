@@ -16,13 +16,18 @@ afterEach(() => {
 describe("demo fixtures through the domain layer", () => {
   it("roll up cleanly, with every currency covered by a rate", async () => {
     const source = demoDataSource;
-    const [lines, rates] = await Promise.all([source.getBudgetLines(), source.getFxRates()]);
+    const [lines, rates, payments] = await Promise.all([
+      source.getBudgetLines(),
+      source.getFxRates(),
+      source.getPayments(),
+    ]);
 
     const result = rollUpBudgetByScenario({
       tripId: "20000000-0000-0000-0000-000000000001",
       scenarioId: "50000000-0000-0000-0000-000000000001",
       asOfDate: "2026-10-10",
       budgetLines: lines,
+      payments,
       rates,
     });
 
