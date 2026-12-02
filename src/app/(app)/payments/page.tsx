@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import type { BudgetLine, Payment, Source } from "@/lib/data/types";
 import {
+  lineIsClosed,
   paymentAmountIsFixed,
   paymentAmountsByBasis,
   paymentRemaindersByBasis,
@@ -186,7 +187,10 @@ function PaymentRow({
   // counts for this payment, so this row and the savings plan agree.
   const fixed = paymentAmountIsFixed(payment);
   const total = paymentAmountsByBasis(payment, budgetLine)[basis];
-  const dueLater = paymentRemaindersByBasis(payment, budgetLine)[basis];
+  // On a closed line nothing more is saved for (buildObligations()
+  // leaves it out), so nothing is shown as due later either.
+  const lineClosed = budgetLine !== undefined && lineIsClosed(budgetLine);
+  const dueLater = lineClosed ? 0 : paymentRemaindersByBasis(payment, budgetLine)[basis];
   const otherPaymentsOnBudgetLine = tripPayments.filter(
     (other) => other.budgetLineId === payment.budgetLineId && other.id !== payment.id,
   ).length;
@@ -211,6 +215,11 @@ function PaymentRow({
           {!fixed && (
             <p data-testid="payment-amount-placeholder" className="text-xs text-zinc-500 dark:text-zinc-400">
               Estimate, follows its budget line ({BASIS_LABELS[basis]})
+            </p>
+          )}
+          {lineClosed && (
+            <p data-testid="payment-line-closed" className="text-xs text-zinc-500 dark:text-zinc-400">
+              Its budget line is closed: not in the savings plan
             </p>
           )}
           {dueLater > 0 && (

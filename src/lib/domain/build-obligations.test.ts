@@ -4,6 +4,7 @@ import { calculateRequiredSavings } from "./calculate-required-savings";
 import { rollUpBudgetByScenario, type BudgetLineForRollup } from "./roll-up-budget-by-scenario";
 import {
   buildObligations,
+  lineIsClosed,
   paymentAmountIsFixed,
   paymentAmountsByBasis,
   paymentRemaindersByBasis,
@@ -36,7 +37,7 @@ describe("buildObligations", () => {
     const result = buildObligations({
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD" }],
+      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD", informationState: "estimate" }],
       savingsEntries: [],
       rates: [],
       departureDate: DEPARTURE,
@@ -69,7 +70,7 @@ describe("buildObligations", () => {
       payments,
       allTripPayments: payments,
       budgetLines: [
-        { id: "L1", description: "Registration", amountMin: 300, amountTarget: 300, amountConservative: 300, currency: "USD" },
+        { id: "L1", description: "Registration", amountMin: 300, amountTarget: 300, amountConservative: 300, currency: "USD", informationState: "estimate" },
       ],
       savingsEntries: [{ amountUsd: 1000, recordedOn: "2027-01-01" }],
       rates: [],
@@ -102,7 +103,7 @@ describe("buildObligations", () => {
       payments,
       allTripPayments: payments,
       budgetLines: [
-        { id: "L1", description: "Final balance", amountMin: 400, amountTarget: 400, amountConservative: 400, currency: "USD" },
+        { id: "L1", description: "Final balance", amountMin: 400, amountTarget: 400, amountConservative: 400, currency: "USD", informationState: "estimate" },
       ],
       savingsEntries: [],
       rates: [],
@@ -147,8 +148,8 @@ describe("buildObligations", () => {
       payments,
       allTripPayments: payments,
       budgetLines: [
-        { id: "L1", description: "Flight", amountMin: 600, amountTarget: 600, amountConservative: 600, currency: "GBP" },
-        { id: "L2", description: "Hotel", amountMin: 400, amountTarget: 400, amountConservative: 500, currency: "EUR" },
+        { id: "L1", description: "Flight", amountMin: 600, amountTarget: 600, amountConservative: 600, currency: "GBP", informationState: "estimate" },
+        { id: "L2", description: "Hotel", amountMin: 400, amountTarget: 400, amountConservative: 500, currency: "EUR", informationState: "estimate" },
       ],
       savingsEntries: [],
       rates,
@@ -237,7 +238,7 @@ describe("buildObligations", () => {
     const result = buildObligations({
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 800, amountTarget: 800, amountConservative: 800, currency: "USD" }],
+      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 800, amountTarget: 800, amountConservative: 800, currency: "USD", informationState: "estimate" }],
       savingsEntries: [],
       rates: [],
       departureDate: DEPARTURE,
@@ -280,8 +281,8 @@ describe("buildObligations", () => {
       { currency: "GBP", rateToUsd: 1.35, rateDate: "2027-01-01", rateKind: "planning_conservative" as const },
     ];
     const budgetLines: BudgetLineForObligations[] = [
-      { id: "L1", description: "Flight", amountMin: 600, amountTarget: 600, amountConservative: 650, currency: "USD" },
-      { id: "L2", description: "Hotel", amountMin: 400, amountTarget: 400, amountConservative: 450, currency: "GBP" },
+      { id: "L1", description: "Flight", amountMin: 600, amountTarget: 600, amountConservative: 650, currency: "USD", informationState: "estimate" },
+      { id: "L2", description: "Hotel", amountMin: 400, amountTarget: 400, amountConservative: 450, currency: "GBP", informationState: "estimate" },
     ];
     const payments: PaymentForObligations[] = [
       {
@@ -313,11 +314,13 @@ describe("buildObligations", () => {
 
     const rollup = rollUpBudgetByScenario({
       tripId: "T1",
+      payments: [],
       scenarioId: "S1",
       asOfDate: "2027-01-15",
       rates,
       budgetLines: budgetLines.map(
         (line): BudgetLineForRollup => ({
+          id: line.id,
           tripId: "T1",
           scenarioId: "S1",
           category: "B",
@@ -362,7 +365,7 @@ describe("buildObligations", () => {
     const result = buildObligations({
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD" }],
+      budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD", informationState: "estimate" }],
       savingsEntries: [{ amountUsd: 1000, recordedOn: "2027-01-01" }],
       rates: [],
       departureDate: DEPARTURE,
@@ -395,7 +398,7 @@ describe("buildObligations at the minimum basis", () => {
       ...base,
       payments: [],
       allTripPayments: [],
-      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 500, currency: "EUR" }],
+      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 500, currency: "EUR", informationState: "estimate" }],
       rates,
     });
     if (result.status !== "ready") throw new Error("expected ready");
@@ -414,7 +417,7 @@ describe("buildObligations at the minimum basis", () => {
       ...base,
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 600, amountConservative: 700, currency: "EUR" }],
+      budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 600, amountConservative: 700, currency: "EUR", informationState: "estimate" }],
       rates,
     });
     if (result.status !== "ready") throw new Error("expected ready");
@@ -431,7 +434,7 @@ describe("buildObligations at the minimum basis", () => {
       ...base,
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 500, currency: "USD" }],
+      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 500, currency: "USD", informationState: "estimate" }],
       rates: [],
     });
     if (result.status !== "ready") throw new Error("expected ready");
@@ -442,8 +445,8 @@ describe("buildObligations at the minimum basis", () => {
 
   it("satisfies (sum of obligations) - availableUsd === (scenario total) - (total savings) at the minimum too", () => {
     const budgetLines: BudgetLineForObligations[] = [
-      { id: "L1", description: "Flight", amountMin: 500, amountTarget: 600, amountConservative: 650, currency: "USD" },
-      { id: "L2", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 450, currency: "EUR" },
+      { id: "L1", description: "Flight", amountMin: 500, amountTarget: 600, amountConservative: 650, currency: "USD", informationState: "estimate" },
+      { id: "L2", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 450, currency: "EUR", informationState: "estimate" },
     ];
     // Under the line's minimum, so its remainder isn't clamped at zero.
     const payments: PaymentForObligations[] = [
@@ -456,11 +459,13 @@ describe("buildObligations at the minimum basis", () => {
 
     const rollup = rollUpBudgetByScenario({
       tripId: "T1",
+      payments: [],
       scenarioId: "S1",
       asOfDate: base.asOfDate,
       rates,
       budgetLines: budgetLines.map(
         (line): BudgetLineForRollup => ({
+          id: line.id,
           tripId: "T1",
           scenarioId: "S1",
           category: "B",
@@ -507,6 +512,7 @@ describe("buildObligations: a planned estimate payment moves with its budget lin
     amountTarget: 400,
     amountConservative: 500,
     currency: "EUR",
+    informationState: "estimate",
   };
   const planned: PaymentForObligations = {
     id: "P1",
@@ -579,9 +585,9 @@ describe("buildObligations: a line fully covered by its payment has no unallocat
   // of a few billionths of a cent behind -- shown as "$0.00". A share of 1
   // can't do that, but the guard stays.
   const cases: { line: BudgetLineForObligations; currency: string }[] = [
-    { line: { id: "L1", description: "Coach to the event", amountMin: 31, amountTarget: 39, amountConservative: 52, currency: "USD" }, currency: "USD" },
-    { line: { id: "L1", description: "Rail to the event", amountMin: 15, amountTarget: 22, amountConservative: 29, currency: "GBP" }, currency: "GBP" },
-    { line: { id: "L1", description: "Museum passes", amountMin: 29, amountTarget: 67, amountConservative: 80, currency: "EUR" }, currency: "EUR" },
+    { line: { id: "L1", description: "Coach to the event", amountMin: 31, amountTarget: 39, amountConservative: 52, currency: "USD", informationState: "estimate" }, currency: "USD" },
+    { line: { id: "L1", description: "Rail to the event", amountMin: 15, amountTarget: 22, amountConservative: 29, currency: "GBP", informationState: "estimate" }, currency: "GBP" },
+    { line: { id: "L1", description: "Museum passes", amountMin: 29, amountTarget: 67, amountConservative: 80, currency: "EUR", informationState: "estimate" }, currency: "EUR" },
   ];
   const rates = ["GBP", "EUR"].flatMap((currency) => [
     { currency, rateToUsd: 1.27, rateDate: "2027-01-01", rateKind: "planning_base" as const },
@@ -726,6 +732,7 @@ describe("buildObligations: the savings total is the budget at the selected basi
     amountTarget: target,
     amountConservative: conservative,
     currency: "USD",
+    informationState: "estimate",
   });
   const placeholder = (id: string, budgetLineId: string, share: number): PaymentForObligations => ({
     id,
@@ -777,5 +784,152 @@ describe("buildObligations: the savings total is the budget at the selected basi
     expect(sum((o) => o.amountConservativeUsd)).toBeCloseTo(linesAt((l) => l.amountConservative));
     // And Minimum really is smaller: not the target total under another name.
     expect(sum((o) => o.amountMinimumUsd)).toBeLessThan(sum((o) => o.amountTargetUsd));
+  });
+});
+
+// The traveller closes a line by setting its information state to
+// 'historical'. Never inferred from its payments.
+describe("buildObligations: a closed (historical) budget line leaves the savings plan", () => {
+  const insurance: BudgetLineForObligations = {
+    id: "L-insurance",
+    description: "Travel insurance",
+    amountMin: 25000,
+    amountTarget: 28750,
+    amountConservative: 35000,
+    currency: "USD",
+    informationState: "historical",
+  };
+  const food: BudgetLineForObligations = {
+    id: "L-food",
+    description: "Food",
+    amountMin: 300,
+    amountTarget: 400,
+    amountConservative: 550,
+    currency: "USD",
+    informationState: "estimate",
+  };
+  // Paid 25,000 and settled; a second, still-planned payment against the
+  // same line that the traveller never made, and won't.
+  const paid: PaymentForObligations = {
+    id: "P-paid",
+    budgetLineId: insurance.id,
+    description: "Insurance premium",
+    totalAmount: 25000,
+    share: null,
+    paidAmount: 25000,
+    currency: "USD",
+    dueDate: "2027-02-10",
+    status: "paid",
+    informationState: "estimate",
+  };
+  const neverMade: PaymentForObligations = {
+    id: "P-never",
+    budgetLineId: insurance.id,
+    description: "Insurance add-on",
+    totalAmount: null,
+    share: 0.2,
+    paidAmount: 0,
+    currency: "USD",
+    dueDate: "2027-03-10",
+    status: "planned",
+    informationState: "estimate",
+  };
+
+  function run(lines: BudgetLineForObligations[]) {
+    const payments = [paid, neverMade];
+    const result = buildObligations({
+      payments,
+      allTripPayments: payments,
+      budgetLines: lines,
+      savingsEntries: [{ amountUsd: 30000, recordedOn: "2026-12-01" }],
+      rates: [],
+      departureDate: DEPARTURE,
+      departureDateConfirmed: true,
+      incomeCadence: TRAVELLER_INCOME_CADENCE,
+      asOfDate: "2027-01-01",
+    });
+    if (result.status !== "ready") throw new Error("expected ready");
+    return result;
+  }
+
+  it("contributes nothing at any basis: not its payments, and not its uncovered remainder", () => {
+    const { obligations } = run([insurance]);
+    expect(obligations).toEqual([]);
+  });
+
+  it("while open, the same line still has its unpaid payment and its uncovered part in the plan", () => {
+    const { obligations } = run([{ ...insurance, informationState: "estimate" }]);
+    expect(obligations.map((o) => o.origin.kind).sort()).toEqual(["payment", "unallocated"]);
+  });
+
+  it("leaves every other line's obligations as they were", () => {
+    const { obligations } = run([insurance, food]);
+    expect(obligations).toHaveLength(1);
+    expect(obligations[0]).toMatchObject({
+      origin: { kind: "unallocated", budgetLineId: "L-food" },
+      amountMinimumUsd: 300,
+      amountTargetUsd: 400,
+      amountConservativeUsd: 550,
+    });
+  });
+
+  it("still counts the money paid against it as gone from what's available", () => {
+    expect(run([insurance]).availableUsd).toBe(5000);
+  });
+
+  it("does not change its planned figures: they stay as the record of what was planned", () => {
+    const before = { ...insurance };
+    run([insurance]);
+    expect(insurance).toEqual(before);
+  });
+
+  // The cost range: a closed line counts at what it actually cost at all
+  // three bases, so the gap between minimum and conservative closes as
+  // real prices replace guesses.
+  function rollupOf(lines: BudgetLineForObligations[]) {
+    return rollUpBudgetByScenario({
+      tripId: "T1",
+      payments: [paid, neverMade],
+      scenarioId: "S1",
+      asOfDate: "2027-01-01",
+      rates: [],
+      budgetLines: lines.map((line) => ({ ...line, tripId: "T1", scenarioId: "S1", category: "H" as const })),
+    });
+  }
+
+  it("counts in the cost range at what was actually paid, at all three bases", () => {
+    expect(rollupOf([insurance]).totals).toEqual({ min: 25000, target: 25000, conservative: 25000 });
+  });
+
+  it("counted at its planned spread while it was open", () => {
+    expect(rollupOf([{ ...insurance, informationState: "estimate" }]).totals).toEqual({
+      min: 25000,
+      target: 28750,
+      conservative: 35000,
+    });
+  });
+
+  // The identity every savings figure rests on still holds with a closed
+  // line: what's left to save plus what's already gone equals the cost
+  // range, at every basis.
+  it("keeps (sum of obligations) - availableUsd === (cost range) - (savings) at every basis", () => {
+    const result = run([insurance, food]);
+    const rollup = rollupOf([insurance, food]);
+    const savings = 30000;
+    const sum = (pick: (o: (typeof result.obligations)[number]) => number) =>
+      result.obligations.reduce((total, o) => total + pick(o), 0);
+    expect(sum((o) => o.amountMinimumUsd) - result.availableUsd).toBeCloseTo(rollup.totals.min - savings, 6);
+    expect(sum((o) => o.amountTargetUsd) - result.availableUsd).toBeCloseTo(rollup.totals.target - savings, 6);
+    expect(sum((o) => o.amountConservativeUsd) - result.availableUsd).toBeCloseTo(
+      rollup.totals.conservative - savings,
+      6,
+    );
+  });
+
+  it("is closed only by its information state -- never inferred from its payments being paid", () => {
+    expect(lineIsClosed(insurance)).toBe(true);
+    for (const state of ["confirmed", "estimate", "assumption", "decision", "pending", "conflicting"] as const) {
+      expect(lineIsClosed({ informationState: state }), state).toBe(false);
+    }
   });
 });

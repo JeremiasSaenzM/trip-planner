@@ -53,7 +53,28 @@ export type BudgetLineForObligations = {
   amountTarget: number;
   amountConservative: number;
   currency: string;
+  /** 'historical' closes the line: the traveller says it's in the past,
+   * so it leaves the savings plan (lineIsClosed()). */
+  informationState: InfoState;
 };
+
+/**
+ * Whether the traveller has closed a budget line -- marked it
+ * 'historical', the information state that already means "this is in
+ * the past". A closed line contributes no future obligation at any
+ * basis: not its payments' unpaid remainders, and not the part of it no
+ * payment covers. Its three planned figures are left exactly as they
+ * were, as the record of what was planned (lineActualCost() says what
+ * it really cost).
+ *
+ * Never inferred: "no unpaid payments remain" can't tell a payment not
+ * created yet from one that never will be, and only the traveller knows
+ * which. So closing is always his explicit act, never this function's
+ * conclusion.
+ */
+export function lineIsClosed(line: Pick<BudgetLineForObligations, "informationState">): boolean {
+  return line.informationState === "historical";
+}
 
 /**
  * A payment's amount at every basis: the one place the fixed-versus-
@@ -316,7 +337,15 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
   const departureDate = input.departureDate;
   const departureSaveBy = lastIncomeDateOnOrBefore(departureDate, input.incomeCadence);
 
-  const activePayments = input.payments.filter((payment) => payment.status !== "cancelled");
+  // A closed line (lineIsClosed()) is left out of the plan entirely: its
+  // payments build no obligation and its uncovered part isn't charged
+  // anywhere. Money already paid against it still left the account, so
+  // it still counts in availableUsd above.
+  const closedLineIds = new Set(input.budgetLines.filter(lineIsClosed).map((line) => line.id));
+  const openLines = input.budgetLines.filter((line) => !closedLineIds.has(line.id));
+  const activePayments = input.payments.filter(
+    (payment) => payment.status !== "cancelled" && !closedLineIds.has(payment.budgetLineId),
+  );
   const obligations: BuiltObligation[] = [];
   const linesById = new Map(input.budgetLines.map((line) => [line.id, line]));
 
@@ -362,7 +391,7 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     });
   }
 
-  for (const line of input.budgetLines) {
+  for (const line of openLines) {
     const linkedPayments = activePayments.filter((payment) => payment.budgetLineId === line.id);
 
     // What the line's payments already cover, at each basis -- their
