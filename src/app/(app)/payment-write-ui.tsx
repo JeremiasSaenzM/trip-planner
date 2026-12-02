@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useId, useState } from "react";
 
 import type { BudgetLine, Payment, Source } from "@/lib/data/types";
+import { paymentAmountIsFixed } from "@/lib/domain/build-obligations";
 import type { InfoState } from "@/lib/domain/types";
 
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "./category-labels";
@@ -35,6 +36,7 @@ export function AddPaymentForm({
 }) {
   const [state, formAction, pending] = useActionState(createPayment, initialFormActionState);
   const [budgetLineId, setBudgetLineId] = useState("");
+  const selectedLine = budgetLines.find((line) => line.id === budgetLineId);
 
   return (
     <form action={formAction} className="space-y-3">
@@ -85,35 +87,64 @@ export function AddPaymentForm({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      {/* A new payment is a placeholder until it's booked or its amount
+          confirmed: on an existing line it covers a share of that line
+          and follows it at every basis, so it asks for the share, never
+          an amount copied from one basis. Only a new line needs a figure. */}
+      {selectedLine ? (
         <div className="space-y-1.5">
-          <label htmlFor="payment-amount" className={labelClass}>
-            Amount
+          <input type="hidden" name="currency" value={selectedLine.currency} />
+          <label htmlFor="payment-share" className={labelClass}>
+            Share of this budget line (%)
           </label>
           <input
-            id="payment-amount"
-            name="totalAmount"
+            id="payment-share"
+            name="sharePercent"
             type="number"
-            step="0.01"
-            min="0.01"
+            step="any"
+            min="0.0001"
+            max="100"
             required
             className={inputClass}
           />
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            100 covers the whole line ({formatAmount(selectedLine.amountMin, selectedLine.currency)} /{" "}
+            {formatAmount(selectedLine.amountTarget, selectedLine.currency)} /{" "}
+            {formatAmount(selectedLine.amountConservative, selectedLine.currency)}); 30 is a 30% deposit. It
+            follows the line until you record what was actually booked or paid.
+          </p>
         </div>
-        <div className="space-y-1.5">
-          <label htmlFor="payment-currency" className={labelClass}>
-            Currency
-          </label>
-          <input
-            id="payment-currency"
-            name="currency"
-            required
-            defaultValue="USD"
-            placeholder="USD"
-            className={inputClass}
-          />
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label htmlFor="payment-amount" className={labelClass}>
+              Amount
+            </label>
+            <input
+              id="payment-amount"
+              name="totalAmount"
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              className={inputClass}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="payment-currency" className={labelClass}>
+              Currency
+            </label>
+            <input
+              id="payment-currency"
+              name="currency"
+              required
+              defaultValue="USD"
+              placeholder="USD"
+              className={inputClass}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
@@ -167,14 +198,31 @@ export function AddPaymentForm({
 
 type RowMode = "view" | "record" | "status" | "edit" | "delete";
 
+// A stored share as the percentage the forms show (0.333333 -> 33.3333),
+// without floating-point tails like 30.000000000000004.
+function roundPercent(percent: number): number {
+  return Math.round(percent * 10000) / 10000;
+}
+
+// What the row shows at the basis on screen -- computed by the page
+// through the same domain functions as the savings plan, so a form never
+// offers a figure from a basis the person isn't looking at.
+export type PaymentAtBasis = {
+  basisLabel: string;
+  amount: number;
+  dueLater: number;
+};
+
 export function PaymentRowActions({
   payment,
-  budgetLineAutoCreated,
+  budgetLine,
+  atBasis,
   otherPaymentsOnBudgetLine,
   sources,
 }: {
   payment: Payment;
-  budgetLineAutoCreated: boolean;
+  budgetLine: BudgetLine | undefined;
+  atBasis: PaymentAtBasis;
   otherPaymentsOnBudgetLine: number;
   sources: Source[];
 }) {
@@ -187,20 +235,29 @@ export function PaymentRowActions({
   }
 
   if (mode === "record") {
-    return <RecordPaymentForm key={attempt} payment={payment} onDone={() => setMode("view")} />;
+    return <RecordPaymentForm key={attempt} payment={payment} atBasis={atBasis} onDone={() => setMode("view")} />;
   }
   if (mode === "status") {
     return <ChangeStatusForm key={attempt} payment={payment} onDone={() => setMode("view")} />;
   }
   if (mode === "edit") {
-    return <EditPaymentForm key={attempt} payment={payment} sources={sources} onDone={() => setMode("view")} />;
+    return (
+      <EditPaymentForm
+        key={attempt}
+        payment={payment}
+        budgetLine={budgetLine}
+        sources={sources}
+        onDone={() => setMode("view")}
+      />
+    );
   }
   if (mode === "delete") {
     return (
       <DeletePaymentForm
         key={attempt}
         payment={payment}
-        budgetLineAutoCreated={budgetLineAutoCreated}
+        atBasis={atBasis}
+        budgetLineAutoCreated={budgetLine?.autoCreated ?? false}
         otherPaymentsOnBudgetLine={otherPaymentsOnBudgetLine}
         onDone={() => setMode("view")}
       />
@@ -225,7 +282,15 @@ export function PaymentRowActions({
   );
 }
 
-function RecordPaymentForm({ payment, onDone }: { payment: Payment; onDone: () => void }) {
+function RecordPaymentForm({
+  payment,
+  atBasis,
+  onDone,
+}: {
+  payment: Payment;
+  atBasis: PaymentAtBasis;
+  onDone: () => void;
+}) {
   const [state, formAction, pending] = useActionState(recordPayment, initialFormActionState);
   const formId = useId();
 
@@ -233,13 +298,14 @@ function RecordPaymentForm({ payment, onDone }: { payment: Payment; onDone: () =
     if (state.status === "success") onDone();
   }, [state, onDone]);
 
-  const dueLater = payment.totalAmount - payment.paidAmount;
-
   return (
     <form action={formAction} className="mt-2 space-y-2.5">
       <input type="hidden" name="paymentId" value={payment.id} />
+      {/* The row's own figure at the basis on screen, never the stored
+          one. The amount field stays empty: what was paid is whatever
+          left the account, which only the traveller knows. */}
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        {formatAmount(dueLater, payment.currency)} still due.
+        {formatAmount(atBasis.dueLater, payment.currency)} still due at {atBasis.basisLabel}.
       </p>
       <div className="space-y-1.5">
         <label htmlFor={`${formId}-amount`} className={labelClass}>
@@ -288,6 +354,13 @@ function ChangeStatusForm({ payment, onDone }: { payment: Payment; onDone: () =>
     if (state.status === "success") onDone();
   }, [state, onDone]);
 
+  // Moving between "follows its line" and "a real figure" needs the
+  // figure it moves to (update_payment_status()), and neither is ever
+  // filled in from the other -- both fields start empty.
+  const fixedAfter = paymentAmountIsFixed({ status: targetStatus, informationState: payment.informationState });
+  const needsAmount = targetStatus !== "cancelled" && fixedAfter && payment.totalAmount === null;
+  const needsShare = targetStatus !== "cancelled" && !fixedAfter && payment.share === null;
+
   return (
     <form action={formAction} className="mt-2 space-y-2.5">
       <input type="hidden" name="paymentId" value={payment.id} />
@@ -309,6 +382,45 @@ function ChangeStatusForm({ payment, onDone }: { payment: Payment; onDone: () =>
           ))}
         </select>
       </div>
+      {needsAmount && (
+        <div className="space-y-1.5">
+          <label htmlFor={`${formId}-totalAmount`} className={labelClass}>
+            Amount it was booked at ({payment.currency})
+          </label>
+          <input
+            id={`${formId}-totalAmount`}
+            name="totalAmount"
+            type="number"
+            step="0.01"
+            min="0.01"
+            required
+            className={inputClass}
+          />
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            From here on it&apos;s this figure at every basis, no longer following its budget line.
+          </p>
+        </div>
+      )}
+      {needsShare && (
+        <div className="space-y-1.5">
+          <label htmlFor={`${formId}-share`} className={labelClass}>
+            Share of its budget line (%)
+          </label>
+          <input
+            id={`${formId}-share`}
+            name="sharePercent"
+            type="number"
+            step="any"
+            min="0.0001"
+            max="100"
+            required
+            className={inputClass}
+          />
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Planned again, it follows its budget line: 100 is all of it.
+          </p>
+        </div>
+      )}
       <div className="space-y-1.5">
         <label htmlFor={`${formId}-reason`} className={labelClass}>
           Reason for this change
@@ -335,10 +447,12 @@ function ChangeStatusForm({ payment, onDone }: { payment: Payment; onDone: () =>
 
 function EditPaymentForm({
   payment,
+  budgetLine,
   sources,
   onDone,
 }: {
   payment: Payment;
+  budgetLine: BudgetLine | undefined;
   sources: Source[];
   onDone: () => void;
 }) {
@@ -350,6 +464,7 @@ function EditPaymentForm({
   const [datesState, setDatesState] = useState<InfoState>(payment.datesState);
   const [datesSourceChoice, setDatesSourceChoice] = useState(payment.datesSourceId ?? "");
   const [clientError, setClientError] = useState<string | null>(null);
+  const fixedAfter = paymentAmountIsFixed({ status: payment.status, informationState });
 
   useEffect(() => {
     if (state.status === "success") onDone();
@@ -384,35 +499,61 @@ function EditPaymentForm({
           className={inputClass}
         />
       </div>
-      <div className="grid grid-cols-2 gap-2.5">
+      {/* Which figure the payment stores after this edit depends on the
+          information state chosen below: a real amount once confirmed (or
+          already booked), a share of its line otherwise. Each field starts
+          at what the row stores, or empty when it stores the other one --
+          never a figure derived from a basis. */}
+      {fixedAfter ? (
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="space-y-1.5">
+            <label htmlFor={`${formId}-totalAmount`} className={labelClass}>
+              New total amount
+            </label>
+            <input
+              id={`${formId}-totalAmount`}
+              name="totalAmount"
+              type="number"
+              step="0.01"
+              min="0"
+              required
+              defaultValue={payment.totalAmount ?? ""}
+              className={inputClass}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor={`${formId}-currency`} className={labelClass}>
+              New currency
+            </label>
+            <input
+              id={`${formId}-currency`}
+              name="currency"
+              required
+              defaultValue={payment.currency}
+              className={inputClass}
+            />
+          </div>
+        </div>
+      ) : (
         <div className="space-y-1.5">
-          <label htmlFor={`${formId}-totalAmount`} className={labelClass}>
-            New total amount
+          {/* A share of a line is in the line's currency. */}
+          <input type="hidden" name="currency" value={budgetLine?.currency ?? payment.currency} />
+          <label htmlFor={`${formId}-share`} className={labelClass}>
+            New share of its budget line (%)
           </label>
           <input
-            id={`${formId}-totalAmount`}
-            name="totalAmount"
+            id={`${formId}-share`}
+            name="sharePercent"
             type="number"
-            step="0.01"
-            min="0"
+            step="any"
+            min="0.0001"
+            max="100"
             required
-            defaultValue={payment.totalAmount}
+            defaultValue={payment.share === null ? "" : roundPercent(payment.share * 100)}
             className={inputClass}
           />
         </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${formId}-currency`} className={labelClass}>
-            New currency
-          </label>
-          <input
-            id={`${formId}-currency`}
-            name="currency"
-            required
-            defaultValue={payment.currency}
-            className={inputClass}
-          />
-        </div>
-      </div>
+      )}
       <div className="grid grid-cols-2 gap-2.5">
         <div className="space-y-1.5">
           <label htmlFor={`${formId}-refundability`} className={labelClass}>
@@ -556,11 +697,13 @@ function EditPaymentForm({
 
 function DeletePaymentForm({
   payment,
+  atBasis,
   budgetLineAutoCreated,
   otherPaymentsOnBudgetLine,
   onDone,
 }: {
   payment: Payment;
+  atBasis: PaymentAtBasis;
   budgetLineAutoCreated: boolean;
   otherPaymentsOnBudgetLine: number;
   onDone: () => void;
@@ -577,7 +720,7 @@ function DeletePaymentForm({
     <form action={formAction} className="mt-2 space-y-2.5">
       <input type="hidden" name="paymentId" value={payment.id} />
       <p className="text-sm">
-        Delete {formatAmount(payment.totalAmount, payment.currency)} ({payment.description})?{" "}
+        Delete {formatAmount(atBasis.amount, payment.currency)} ({payment.description})?{" "}
         {budgetLineNote}
       </p>
       <div className="space-y-1.5">

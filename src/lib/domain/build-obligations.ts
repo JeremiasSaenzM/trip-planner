@@ -7,7 +7,13 @@ export type PaymentForObligations = {
   id: string;
   budgetLineId: string;
   description: string;
-  totalAmount: number;
+  /** The real amount, for a fixed payment (paymentAmountIsFixed()) --
+   * null on a placeholder, which stores share instead. */
+  totalAmount: number | null;
+  /** The fraction of its budget line a placeholder covers (1 is all of
+   * it, 0.3 a 30% deposit) -- null on a fixed payment. */
+  share: number | null;
+  /** What has actually left an account so far, in currency. */
   paidAmount: number;
   currency: string;
   /** YYYY-MM-DD, or null -- a payment with no due date yet. */
@@ -28,10 +34,12 @@ export type PaymentForObligations = {
  *     fact (a confirmed room rate, a quoted fare), even before booking.
  * Everything else -- in practice "planned" with an estimate, assumption,
  * pending, decision, historical or conflicting amount -- is a
- * placeholder, usually copying its line's target. It scales with the
- * line: minimum and conservative by the line's own min/target and
- * conservative/target ratios. Recording a real booking (status
- * committed/paid) or confirming the amount is what stops it scaling.
+ * placeholder: it stores a share of its line, not an amount, and is that
+ * share of the line's own figure at each basis. Recording a real booking
+ * (status committed/paid) or confirming the amount is what stops it
+ * moving. The database stores exactly this split
+ * (payments_share_only_while_placeholder): total_amount on a fixed
+ * payment, share on a placeholder.
  * ("cancelled" never reaches here: cancelled payments build no obligation.)
  */
 export function paymentAmountIsFixed(payment: Pick<PaymentForObligations, "status" | "informationState">): boolean {
@@ -48,35 +56,56 @@ export type BudgetLineForObligations = {
 };
 
 /**
- * A payment amount at every basis, in the payment's own currency: the
- * one place the fixed-versus-placeholder rule (paymentAmountIsFixed())
- * turns a stored figure into a figure at a basis. Every reader of a
- * payment's amount -- the savings plan below and the Payments page --
- * goes through this, never payments.total_amount directly: on a
- * placeholder that column is the TARGET figure, whatever basis is
- * selected.
+ * A payment's amount at every basis: the one place the fixed-versus-
+ * placeholder rule (paymentAmountIsFixed()) turns what's stored into a
+ * figure at a basis. Every reader of a payment's amount -- the savings
+ * plan below and the Payments page -- goes through this.
  *
- * amount is the figure to scale -- the payment's total, or its unpaid
- * remainder. A placeholder scales by its line's own min/target and
- * conservative/target ratios, so it reports its line's minimum at
- * Minimum and its conservative at Conservative when it covers the whole
- * line, and keeps its share of the line when several payments split it
- * (a 30% deposit stays 30% at every basis). A fixed payment -- or one
- * whose line isn't available, or has a zero target to take a ratio of
- * -- is the same amount at every basis.
+ *   - Fixed: its own totalAmount, the same at every basis, in the
+ *     payment's currency. Money promised or gone doesn't have a range.
+ *   - Placeholder: its line's figure at each basis times its share. A
+ *     share of a line is in the line's currency, which is also the
+ *     payment's own: create_payment and update_payment_details keep the
+ *     two equal for a placeholder. A payment covering the whole
+ *     line (share 1) reports the line's own minimum/target/conservative,
+ *     and two payments of 0.3 and 0.7 together are always exactly the
+ *     line. Nothing is copied, so changing the line moves the payment.
+ *
+ * With no line to take a share of (not in the set the caller passed),
+ * a placeholder has no figure: zero at every basis, rather than a guess.
  */
 export function paymentAmountsByBasis(
-  payment: Pick<PaymentForObligations, "status" | "informationState">,
-  amount: number,
+  payment: Pick<PaymentForObligations, "status" | "informationState" | "totalAmount" | "share">,
   line: Pick<BudgetLineForObligations, "amountMin" | "amountTarget" | "amountConservative"> | undefined,
 ): Record<Basis, number> {
-  if (paymentAmountIsFixed(payment) || !line || line.amountTarget <= 0) {
+  if (paymentAmountIsFixed(payment) || payment.share === null) {
+    const amount = payment.totalAmount ?? 0;
     return { minimum: amount, target: amount, conservative: amount };
   }
+  if (!line) return { minimum: 0, target: 0, conservative: 0 };
   return {
-    minimum: amount * (line.amountMin / line.amountTarget),
-    target: amount,
-    conservative: amount * (line.amountConservative / line.amountTarget),
+    minimum: line.amountMin * payment.share,
+    target: line.amountTarget * payment.share,
+    conservative: line.amountConservative * payment.share,
+  };
+}
+
+/**
+ * What's still to pay on a payment at every basis: its amount there
+ * (paymentAmountsByBasis()) less what has actually been paid, never
+ * below zero. The paid part is subtracted after the basis is applied,
+ * not scaled with it -- 10,000 paid is 10,000 at every basis. A payment
+ * whose paid amount reaches its amount owes nothing at that basis.
+ */
+export function paymentRemaindersByBasis(
+  payment: Pick<PaymentForObligations, "status" | "informationState" | "totalAmount" | "share" | "paidAmount">,
+  line: Pick<BudgetLineForObligations, "amountMin" | "amountTarget" | "amountConservative"> | undefined,
+): Record<Basis, number> {
+  const amounts = paymentAmountsByBasis(payment, line);
+  return {
+    minimum: Math.max(0, amounts.minimum - payment.paidAmount),
+    target: Math.max(0, amounts.target - payment.paidAmount),
+    conservative: Math.max(0, amounts.conservative - payment.paidAmount),
   };
 }
 
@@ -291,11 +320,6 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
   const obligations: BuiltObligation[] = [];
   const linesById = new Map(input.budgetLines.map((line) => [line.id, line]));
 
-  // An amount of this payment, per basis -- paymentAmountsByBasis(),
-  // against its line in this scenario's set.
-  function amountsByBasis(payment: PaymentForObligations, amount: number): Record<Basis, number> {
-    return paymentAmountsByBasis(payment, amount, linesById.get(payment.budgetLineId));
-  }
 
   function toUsdByBasis(amounts: Record<Basis, number>, currency: string, description: string) {
     const minimum = toUsd(amounts.minimum, currency, "planning_base", description);
@@ -306,10 +330,11 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
   }
 
   for (const payment of activePayments) {
-    const remainder = payment.totalAmount - payment.paidAmount;
-    if (remainder <= 0) continue;
+    // Against its line in this scenario's set. A payment paid in full
+    // (at every basis) owes nothing and builds no obligation at all.
+    const originalAmounts = paymentRemaindersByBasis(payment, linesById.get(payment.budgetLineId));
+    if (originalAmounts.minimum <= 0 && originalAmounts.target <= 0 && originalAmounts.conservative <= 0) continue;
 
-    const originalAmounts = amountsByBasis(payment, remainder);
     const usd = toUsdByBasis(originalAmounts, payment.currency, payment.description);
     if (usd === null) continue;
 
@@ -345,7 +370,11 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     // obligations above, so the line isn't counted twice at any basis.
     const linked = { minimum: 0, target: 0, conservative: 0 };
     for (const payment of linkedPayments) {
-      const usd = toUsdByBasis(amountsByBasis(payment, payment.totalAmount), payment.currency, payment.description);
+      const usd = toUsdByBasis(
+        paymentAmountsByBasis(payment, linesById.get(payment.budgetLineId)),
+        payment.currency,
+        payment.description,
+      );
       if (usd === null) continue;
       linked.minimum += usd.minimum;
       linked.target += usd.target;

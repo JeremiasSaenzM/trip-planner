@@ -23,12 +23,30 @@ describe("createPaymentInput", () => {
     expect(result.success).toBe(true);
   });
 
-  it("accepts an existing budget line, with no category", () => {
-    const result = createPaymentInput.safeParse({
-      ...BASE,
-      budgetLineId: "22222222-2222-4222-8222-222222222222",
-    });
+  const LINE_ID = "22222222-2222-4222-8222-222222222222";
+  const { totalAmount: _amount, ...ON_A_LINE } = BASE;
+
+  it("accepts an existing budget line with a share of it, and no category", () => {
+    const result = createPaymentInput.safeParse({ ...ON_A_LINE, budgetLineId: LINE_ID, share: 0.3 });
     expect(result.success).toBe(true);
+  });
+
+  it("refuses an amount against an existing budget line -- it would be a figure from one basis", () => {
+    expect(createPaymentInput.safeParse({ ...BASE, budgetLineId: LINE_ID, share: 1 }).success).toBe(false);
+  });
+
+  it("needs a share when attaching to an existing budget line", () => {
+    expect(createPaymentInput.safeParse({ ...ON_A_LINE, budgetLineId: LINE_ID }).success).toBe(false);
+  });
+
+  it("keeps a share within (0, 1]", () => {
+    expect(createPaymentInput.safeParse({ ...ON_A_LINE, budgetLineId: LINE_ID, share: 0 }).success).toBe(false);
+    expect(createPaymentInput.safeParse({ ...ON_A_LINE, budgetLineId: LINE_ID, share: 1.2 }).success).toBe(false);
+    expect(createPaymentInput.safeParse({ ...ON_A_LINE, budgetLineId: LINE_ID, share: 1 }).success).toBe(true);
+  });
+
+  it("needs an amount when creating a new budget line", () => {
+    expect(createPaymentInput.safeParse({ ...ON_A_LINE, category: "C" }).success).toBe(false);
   });
 
   it("rejects neither a category nor a budget line", () => {

@@ -133,28 +133,28 @@ insert into budget_lines (
 
 insert into payments (
   id, owner_id, budget_line_id, scenario_id, description,
-  total_amount, paid_amount, currency, due_date, cancellation_deadline,
+  total_amount, share, paid_amount, currency, due_date, cancellation_deadline,
   dates_state, dates_source_id, timing_type, status, information_state,
   source_id, refundability
 ) values
   ('80000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
    '70000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001',
-   'Registration fee payment', 220, 220, 'EUR', null, null,
+   'Registration fee payment', 220, null, 220, 'EUR', null, null,
    'pending', null, 'paid_now', 'paid', 'confirmed',
    '30000000-0000-0000-0000-000000000001', 'non_refundable'),
   ('80000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001',
    '70000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000001',
-   'Flight booking', 750, 0, 'EUR', '2031-01-01', null,
+   'Flight booking', 750, null, 0, 'EUR', '2031-01-01', null,
    'estimate', null, 'due_on_date', 'committed', 'estimate',
    null, 'partially_refundable'),
   ('80000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001',
    '70000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000001',
-   'Hotel deposit', 500, 100, 'EUR', '2031-02-01', '2031-01-15',
+   'Hotel deposit', 500, null, 100, 'EUR', '2031-02-01', '2031-01-15',
    'confirmed', '30000000-0000-0000-0000-000000000002', 'pay_before_arrival', 'committed', 'confirmed',
    '30000000-0000-0000-0000-000000000002', 'refundable'),
   ('80000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000001',
    '70000000-0000-0000-0000-000000000008', '50000000-0000-0000-0000-000000000001',
-   'Insurance premium', 45, 0, 'EUR', null, null,
+   'Insurance premium', null, 1, 0, 'EUR', null, null,
    'pending', null, 'optional', 'planned', 'estimate',
    null, 'unknown');
 

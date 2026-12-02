@@ -83,6 +83,7 @@ const FIELD_LABELS: Record<string, string> = {
   quantityUnit: "Per",
   budgetLine: "Budget line",
   totalAmount: "Total amount",
+  share: "Share of budget line",
   refundability: "Refundability",
   cancellationDeadline: "Cancellation deadline",
   timingType: "Timing",

@@ -257,6 +257,11 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     const row = paymentRow(page, "Accommodation deposit");
     await row.getByRole("button", { name: "Change status", exact: true }).click();
     await row.getByLabel("New status").selectOption("committed");
+    // A planned payment stores a share of its line, not an amount, so
+    // committing it asks what it was actually booked at -- empty, never
+    // pre-filled from a basis.
+    await expect(row.getByLabel("Amount it was booked at (USD)")).toHaveValue("");
+    await row.getByLabel("Amount it was booked at (USD)").fill("200");
     await row.getByLabel("Reason for this change").fill("Committing the deposit");
     await row.getByRole("button", { name: "Save", exact: true }).click();
 

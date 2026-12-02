@@ -39,14 +39,14 @@ insert into budget_lines (
 -- Payment 08: a scenario-specific payment on the *shared* line 06 --
 -- the case a budget-line-only cascade would miss. Payment 09: on the
 -- same shared line but with no scenario_id of its own -- must survive.
-insert into payments (id, owner_id, budget_line_id, scenario_id, description, total_amount, currency) values
+insert into payments (id, owner_id, budget_line_id, scenario_id, description, share, currency) values
   ('c2000000-0000-0000-0000-000000000007', '10000000-0000-0000-0000-000000000001',
-   'c2000000-0000-0000-0000-000000000004', null, 'pgTAP payment via budget line', 10, 'USD'),
+   'c2000000-0000-0000-0000-000000000004', null, 'pgTAP payment via budget line', 1, 'USD'),
   ('c2000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000001',
    'c2000000-0000-0000-0000-000000000006', 'c2000000-0000-0000-0000-000000000002',
-   'pgTAP payment via scenario_id on a shared line', 20, 'USD'),
+   'pgTAP payment via scenario_id on a shared line', 0.5, 'USD'),
   ('c2000000-0000-0000-0000-000000000009', '10000000-0000-0000-0000-000000000001',
-   'c2000000-0000-0000-0000-000000000006', null, 'pgTAP untouched shared-line payment', 30, 'USD');
+   'c2000000-0000-0000-0000-000000000006', null, 'pgTAP untouched shared-line payment', 0.5, 'USD');
 
 insert into locations (id, owner_id, name) values
   ('c2000000-0000-0000-0000-00000000001a', '10000000-0000-0000-0000-000000000001', 'Testville'),

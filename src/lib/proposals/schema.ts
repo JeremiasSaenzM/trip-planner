@@ -7,7 +7,7 @@ import { flightBaggage, flightOptionStatus } from "@/lib/validation/flight-optio
 import { airportCode, countryCode, flightDirection, isoInstant } from "@/lib/validation/flight-segments";
 import { rateKind } from "@/lib/validation/fx-rates";
 import { movementMode } from "@/lib/validation/movements";
-import { paymentTiming, refundability } from "@/lib/validation/payments";
+import { paymentShare, paymentTiming, refundability } from "@/lib/validation/payments";
 import { ianaTimezone } from "@/lib/validation/locations";
 import { confidence, currencyCode, httpUrl, id, infoState } from "@/lib/validation/shared";
 import { stayKind } from "@/lib/validation/stays";
@@ -221,7 +221,12 @@ export const CREATE_DATA = {
     category: budgetCategory.optional(),
     description: name,
     currency: currencyCode,
-    totalAmount: money,
+    // Exactly one, checked by createPaymentInput (form-check.ts):
+    // totalAmount only when creating a new line (no budgetLine) -- its
+    // figure; share when attaching to an existing line -- the fraction of
+    // it this payment covers (1 is all of it, 0.3 a 30% deposit).
+    totalAmount: money.optional(),
+    share: paymentShare.optional(),
     refundability,
     cancellationDeadline: isoDate.optional(),
     timingType: paymentTiming,
@@ -369,7 +374,10 @@ export const UPDATE_CHANGES = {
   update_payment: z
     .strictObject({
       description: change(name).optional(),
-      totalAmount: change(money).optional(),
+      // A payment stores one or the other (payments_share_or_total), so
+      // whichever it doesn't store is null in a change's "from".
+      totalAmount: change(money.nullable()).optional(),
+      share: change(paymentShare.nullable()).optional(),
       currency: change(currencyCode).optional(),
       dueDate: change(isoDate.nullable()).optional(),
       cancellationDeadline: change(isoDate.nullable()).optional(),

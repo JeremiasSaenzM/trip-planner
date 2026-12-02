@@ -13,7 +13,7 @@ import {
 } from "@/lib/validation/payments";
 
 import { initialFormActionState, type FormActionState } from "./form-action-state";
-import { firstIssueMessage, optionalText } from "./server-action-helpers";
+import { firstIssueMessage, optionalNumber, optionalText } from "./server-action-helpers";
 import { resolveSourceId } from "./source-actions";
 
 // Server Actions behind /payments (see payment-write-ui.tsx). Creating a
@@ -25,6 +25,13 @@ import { resolveSourceId } from "./source-actions";
 //
 // Every action revalidates both "/" and "/payments": a payment write
 // changes what both the Overview charts/figures and this screen show.
+// The forms ask for a share as a percentage of the budget line ("30" for
+// a 30% deposit); the database stores the fraction (0.3).
+function sharePercentToShare(value: FormDataEntryValue | null): number | undefined {
+  const percent = optionalNumber(value);
+  return percent === undefined ? undefined : percent / 100;
+}
+
 function revalidateBoth() {
   revalidatePath("/payments");
   revalidatePath("/");
@@ -38,7 +45,8 @@ export async function createPayment(_previous: FormActionState, formData: FormDa
     category: optionalText(formData.get("category")),
     description: formData.get("description"),
     currency: formData.get("currency"),
-    totalAmount: Number(formData.get("totalAmount")),
+    totalAmount: optionalNumber(formData.get("totalAmount")),
+    share: sharePercentToShare(formData.get("sharePercent")),
     refundability: formData.get("refundability"),
     cancellationDeadline: optionalText(formData.get("cancellationDeadline")),
     timingType: formData.get("timingType"),
@@ -78,6 +86,8 @@ export async function updatePaymentStatus(_previous: FormActionState, formData: 
   const parsed = updatePaymentStatusInput.safeParse({
     paymentId: formData.get("paymentId"),
     status: formData.get("status"),
+    totalAmount: optionalNumber(formData.get("totalAmount")),
+    share: sharePercentToShare(formData.get("sharePercent")),
     reason: formData.get("reason"),
   });
   if (!parsed.success) return { status: "error", message: firstIssueMessage(parsed.error) };
@@ -107,7 +117,8 @@ export async function updatePaymentDetails(_previous: FormActionState, formData:
   const parsed = updatePaymentDetailsInput.safeParse({
     paymentId: formData.get("paymentId"),
     description: formData.get("description"),
-    totalAmount: Number(formData.get("totalAmount")),
+    totalAmount: optionalNumber(formData.get("totalAmount")),
+    share: sharePercentToShare(formData.get("sharePercent")),
     currency: formData.get("currency"),
     dueDate: optionalText(formData.get("dueDate")),
     cancellationDeadline: optionalText(formData.get("cancellationDeadline")),

@@ -3,7 +3,11 @@ import { Suspense } from "react";
 
 import { getCurrentUser } from "@/lib/auth";
 import type { BudgetLine, Payment, Source } from "@/lib/data/types";
-import { paymentAmountIsFixed, paymentAmountsByBasis } from "@/lib/domain/build-obligations";
+import {
+  paymentAmountIsFixed,
+  paymentAmountsByBasis,
+  paymentRemaindersByBasis,
+} from "@/lib/domain/build-obligations";
 import type { Basis } from "@/lib/domain/types";
 
 import { BASIS_LABELS, DashboardControls, TripSwitcher } from "../dashboard-controls";
@@ -175,14 +179,14 @@ function PaymentRow({
 
   const budgetLine = budgetLines.find((line) => line.id === payment.budgetLineId);
 
-  // At the selected basis, through the same function the savings plan
-  // uses (paymentAmountsByBasis()) -- never total_amount as stored, which
-  // on a placeholder is the Target figure. "Due later" scales the unpaid
-  // remainder the same way buildObligations() does, so this row and the
-  // payment's obligation in the savings plan show the same amount.
+  // At the selected basis, through the same functions the savings plan
+  // uses (paymentAmountsByBasis(), paymentRemaindersByBasis()) -- a
+  // placeholder stores a share of its line, not an amount, so there is
+  // no stored figure to show. "Due later" is what buildObligations()
+  // counts for this payment, so this row and the savings plan agree.
   const fixed = paymentAmountIsFixed(payment);
-  const total = paymentAmountsByBasis(payment, payment.totalAmount, budgetLine)[basis];
-  const dueLater = paymentAmountsByBasis(payment, payment.totalAmount - payment.paidAmount, budgetLine)[basis];
+  const total = paymentAmountsByBasis(payment, budgetLine)[basis];
+  const dueLater = paymentRemaindersByBasis(payment, budgetLine)[basis];
   const otherPaymentsOnBudgetLine = tripPayments.filter(
     (other) => other.budgetLineId === payment.budgetLineId && other.id !== payment.id,
   ).length;
@@ -235,7 +239,8 @@ function PaymentRow({
       </div>
       <PaymentRowActions
         payment={payment}
-        budgetLineAutoCreated={budgetLine?.autoCreated ?? false}
+        budgetLine={budgetLine}
+        atBasis={{ basisLabel: BASIS_LABELS[basis], amount: total, dueLater }}
         otherPaymentsOnBudgetLine={otherPaymentsOnBudgetLine}
         sources={sources}
       />

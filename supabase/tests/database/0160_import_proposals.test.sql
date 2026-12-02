@@ -484,7 +484,7 @@ select lives_ok(
             "amountMin": 1, "amountTarget": 1, "amountConservative": 1, "currency": "EUR", "informationState": "estimate"}}},
          {"position": 2, "ref": "b2-pay", "op": "create_payment", "reason": "pgTAP", "dependsOn": [1],
           "payload": {"data": {"budgetLine": {"item": 1}, "description": "Doomed payment", "currency": "EUR",
-            "totalAmount": 1, "refundability": "refundable", "timingType": "unknown"}}}
+            "share": 1, "refundability": "refundable", "timingType": "unknown"}}}
        ]'::jsonb) $$,
   'a second batch with a dependency chain is saved'
 );

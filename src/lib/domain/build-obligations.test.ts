@@ -6,6 +6,7 @@ import {
   buildObligations,
   paymentAmountIsFixed,
   paymentAmountsByBasis,
+  paymentRemaindersByBasis,
   type BudgetLineForObligations,
   type PaymentForObligations,
 } from "./build-obligations";
@@ -23,7 +24,7 @@ describe("buildObligations", () => {
         id: "P1",
         budgetLineId: "L1",
         description: "Hotel payment",
-        totalAmount: 500,
+        totalAmount: 500, share: null,
         paidAmount: 0,
         currency: "USD",
         dueDate: "2027-06-01",
@@ -55,7 +56,7 @@ describe("buildObligations", () => {
         id: "P2",
         budgetLineId: "L1",
         description: "Registration",
-        totalAmount: 300,
+        totalAmount: 300, share: null,
         paidAmount: 200,
         currency: "USD",
         dueDate: "2027-02-01",
@@ -88,7 +89,7 @@ describe("buildObligations", () => {
         id: "P3",
         budgetLineId: "L1",
         description: "Final balance",
-        totalAmount: 400,
+        totalAmount: 400, share: null,
         paidAmount: 0,
         currency: "USD",
         dueDate: null,
@@ -133,7 +134,7 @@ describe("buildObligations", () => {
         id: "P4",
         budgetLineId: "L1",
         description: "Flight",
-        totalAmount: 600,
+        totalAmount: 600, share: null,
         paidAmount: 0,
         currency: "GBP",
         dueDate: "2027-03-01",
@@ -198,7 +199,7 @@ describe("buildObligations", () => {
           id: "P5",
           budgetLineId: "L1",
           description: "Deposit",
-          totalAmount: 300,
+          totalAmount: 300, share: null,
           paidAmount: 100,
           currency: "USD",
           dueDate: null,
@@ -224,7 +225,7 @@ describe("buildObligations", () => {
         id: "P6",
         budgetLineId: "L1",
         description: "Hotel balance (pay at property)",
-        totalAmount: 800,
+        totalAmount: 800, share: null,
         paidAmount: 0,
         currency: "USD",
         dueDate: "2027-08-10", // after departure (2027-07-05): a balance paid at checkout
@@ -287,7 +288,7 @@ describe("buildObligations", () => {
         id: "P7",
         budgetLineId: "L1",
         description: "Flight deposit",
-        totalAmount: 600,
+        totalAmount: 600, share: null,
         paidAmount: 200,
         currency: "USD",
         dueDate: "2027-03-01",
@@ -349,7 +350,7 @@ describe("buildObligations", () => {
         id: "P8",
         budgetLineId: "L1",
         description: "Cancelled flight",
-        totalAmount: 500,
+        totalAmount: 500, share: null,
         paidAmount: 150,
         currency: "USD",
         dueDate: "2027-03-01",
@@ -407,7 +408,7 @@ describe("buildObligations at the minimum basis", () => {
 
   it("counts a payment at its real remaining amount: a quote, not a projection", () => {
     const payments: PaymentForObligations[] = [
-      { id: "P9", budgetLineId: "L1", description: "Flight", totalAmount: 600, paidAmount: 100, currency: "EUR", dueDate: "2027-03-01", status: "committed", informationState: "estimate" },
+      { id: "P9", budgetLineId: "L1", description: "Flight", totalAmount: 600, share: null, paidAmount: 100, currency: "EUR", dueDate: "2027-03-01", status: "committed", informationState: "estimate" },
     ];
     const result = buildObligations({
       ...base,
@@ -424,7 +425,7 @@ describe("buildObligations at the minimum basis", () => {
 
   it("never goes below zero when a line's payments already exceed its minimum, while target still has a remainder", () => {
     const payments: PaymentForObligations[] = [
-      { id: "P10", budgetLineId: "L1", description: "Deposit", totalAmount: 350, paidAmount: 0, currency: "USD", dueDate: "2027-03-01", status: "committed", informationState: "estimate" },
+      { id: "P10", budgetLineId: "L1", description: "Deposit", totalAmount: 350, share: null, paidAmount: 0, currency: "USD", dueDate: "2027-03-01", status: "committed", informationState: "estimate" },
     ];
     const result = buildObligations({
       ...base,
@@ -446,7 +447,7 @@ describe("buildObligations at the minimum basis", () => {
     ];
     // Under the line's minimum, so its remainder isn't clamped at zero.
     const payments: PaymentForObligations[] = [
-      { id: "P11", budgetLineId: "L1", description: "Flight deposit", totalAmount: 450, paidAmount: 200, currency: "USD", dueDate: "2027-03-01", status: "committed", informationState: "estimate" },
+      { id: "P11", budgetLineId: "L1", description: "Flight deposit", totalAmount: 450, share: null, paidAmount: 200, currency: "USD", dueDate: "2027-03-01", status: "committed", informationState: "estimate" },
     ];
     const savingsEntries = [{ amountUsd: 1000, recordedOn: "2027-01-01" }];
 
@@ -511,7 +512,8 @@ describe("buildObligations: a planned estimate payment moves with its budget lin
     id: "P1",
     budgetLineId: "L1",
     description: "Hotel booking",
-    totalAmount: 400,
+    totalAmount: null,
+    share: 1,
     paidAmount: 0,
     currency: "EUR",
     dueDate: "2027-05-01",
@@ -550,30 +552,32 @@ describe("buildObligations: a planned estimate payment moves with its budget lin
     expect(obligations[0].amountConservativeUsd).toBeCloseTo(500 * 1.2, 6);
   });
 
-  it("scales a part-paid placeholder's remainder by the same ratios", () => {
+  it("subtracts what's been paid from its amount at each basis, without scaling the paid part", () => {
+    // 100 that left an account is 100 at every basis -- not 75 at
+    // Minimum and 125 at Conservative.
     const [obligation] = run({ ...planned, paidAmount: 100 });
-    expect(obligation.originalAmounts).toEqual({ minimum: 225, target: 300, conservative: 375 });
+    expect(obligation.originalAmounts).toEqual({ minimum: 200, target: 300, conservative: 400 });
   });
 
   for (const [label, change] of [
-    ["recording it as committed (a real booking)", { status: "committed" as const }],
-    ["recording it as paid", { status: "paid" as const, paidAmount: 0 }],
-    ["confirming its amount", { informationState: "confirmed" as const }],
+    ["recording it as committed at the booked amount", { status: "committed" as const, totalAmount: 380, share: null }],
+    ["confirming its amount", { informationState: "confirmed" as const, totalAmount: 380, share: null }],
   ] as const) {
-    it(`stops scaling after ${label}`, () => {
+    it(`stops following its line after ${label}`, () => {
       const obligations = run({ ...planned, ...change });
       const payment = obligations.find((o) => o.origin.kind === "payment")!;
-      expect(payment.originalAmounts).toEqual({ minimum: 400, target: 400, conservative: 400 });
+      expect(payment.originalAmounts).toEqual({ minimum: 380, target: 380, conservative: 380 });
       expect(payment.amountMinimumUsd).toBeCloseTo(payment.amountTargetUsd, 6);
     });
   }
 });
 
 describe("buildObligations: a line fully covered by its payment has no unallocated remainder", () => {
-  // Fictional amounts, chosen because scaling the payment by its line's
-  // ratio doesn't land exactly on the line's own figure in floating point
-  // (39 * (31 / 39) is 30.999999999999996), which used to leave a
-  // remainder of a few billionths of a cent behind -- shown as "$0.00".
+  // Fictional amounts, chosen because scaling a payment by its line's
+  // ratio used not to land exactly on the line's own figure in floating
+  // point (39 * (31 / 39) is 30.999999999999996), which left a remainder
+  // of a few billionths of a cent behind -- shown as "$0.00". A share of 1
+  // can't do that, but the guard stays.
   const cases: { line: BudgetLineForObligations; currency: string }[] = [
     { line: { id: "L1", description: "Coach to the event", amountMin: 31, amountTarget: 39, amountConservative: 52, currency: "USD" }, currency: "USD" },
     { line: { id: "L1", description: "Rail to the event", amountMin: 15, amountTarget: 22, amountConservative: 29, currency: "GBP" }, currency: "GBP" },
@@ -590,7 +594,8 @@ describe("buildObligations: a line fully covered by its payment has no unallocat
         id: "P1",
         budgetLineId: "L1",
         description: line.description,
-        totalAmount: line.amountTarget,
+        totalAmount: null,
+        share: 1,
         paidAmount: 0,
         currency,
         dueDate: "2027-05-01",
@@ -615,68 +620,98 @@ describe("buildObligations: a line fully covered by its payment has no unallocat
 });
 
 // The Payments page and the savings plan both read a payment's amount
-// through paymentAmountsByBasis(). Before it existed, the Payments page
-// showed payments.total_amount as stored -- the Target figure -- at every
-// basis.
+// through paymentAmountsByBasis(). A placeholder stores a share of its
+// line, not an amount, so there is no stored figure to go stale.
 describe("paymentAmountsByBasis: one rule for a payment's amount at a basis", () => {
-  const planned = { status: "planned", informationState: "estimate" } as const;
+  // The live case: "Travel insurance", 25,000 / 28,750 / 35,000 CRC.
+  const insurance = { amountMin: 25000, amountTarget: 28750, amountConservative: 35000 };
+  const placeholder = (share: number) =>
+    ({ status: "planned", informationState: "estimate", totalAmount: null, share }) as const;
 
-  it("reports a placeholder's line minimum at Minimum and its conservative at Conservative", () => {
-    // The production case: line 60 / 120 / 200, payment stored at 120.
-    const amounts = paymentAmountsByBasis(planned, 120, { amountMin: 60, amountTarget: 120, amountConservative: 200 });
-    expect(amounts.minimum).toBeCloseTo(60);
-    expect(amounts.target).toBe(120);
-    expect(amounts.conservative).toBeCloseTo(200);
-  });
-
-  it("does the same for a line whose target and conservative are equal", () => {
-    // The other production case: line 25,000 / 83,000 / 83,000 (CRC).
-    const amounts = paymentAmountsByBasis(planned, 83000, {
-      amountMin: 25000,
-      amountTarget: 83000,
-      amountConservative: 83000,
+  it("reports a share-1.0 placeholder as its line's own figure at each of the three bases", () => {
+    expect(paymentAmountsByBasis(placeholder(1), insurance)).toEqual({
+      minimum: 25000,
+      target: 28750,
+      conservative: 35000,
     });
-    expect(amounts.minimum).toBeCloseTo(25000);
-    expect(amounts.target).toBe(83000);
-    expect(amounts.conservative).toBeCloseTo(83000);
   });
 
-  it("keeps a placeholder's share of its line when it covers only part of it", () => {
-    const amounts = paymentAmountsByBasis(planned, 30, { amountMin: 50, amountTarget: 100, amountConservative: 200 });
-    expect(amounts.minimum).toBeCloseTo(15);
-    expect(amounts.conservative).toBeCloseTo(60);
+  it("still does after the line's target changes -- nothing copied, nothing stale", () => {
+    const raised = { ...insurance, amountTarget: 40000 };
+    expect(paymentAmountsByBasis(placeholder(1), raised)).toEqual({
+      minimum: 25000,
+      target: 40000,
+      conservative: 35000,
+    });
+  });
+
+  it("keeps two payments of 0.3 and 0.7 at their shares at every basis, together equal to the line", () => {
+    const deposit = paymentAmountsByBasis(placeholder(0.3), insurance);
+    const balance = paymentAmountsByBasis(placeholder(0.7), insurance);
+    expect(deposit.minimum).toBeCloseTo(7500);
+    expect(deposit.target).toBeCloseTo(8625);
+    expect(deposit.conservative).toBeCloseTo(10500);
+    expect(balance.minimum).toBeCloseTo(17500);
+    expect(deposit.minimum + balance.minimum).toBeCloseTo(insurance.amountMin);
+    expect(deposit.target + balance.target).toBeCloseTo(insurance.amountTarget);
+    expect(deposit.conservative + balance.conservative).toBeCloseTo(insurance.amountConservative);
   });
 
   it("reports a paid payment's own amount at every basis", () => {
-    const amounts = paymentAmountsByBasis({ status: "paid", informationState: "estimate" }, 120, {
-      amountMin: 60,
-      amountTarget: 120,
-      amountConservative: 200,
-    });
-    expect(amounts).toEqual({ minimum: 120, target: 120, conservative: 120 });
+    const amounts = paymentAmountsByBasis(
+      { status: "paid", informationState: "estimate", totalAmount: 25000, share: null },
+      insurance,
+    );
+    expect(amounts).toEqual({ minimum: 25000, target: 25000, conservative: 25000 });
   });
 
   it("reports a committed or confirmed payment's own amount at every basis", () => {
-    const line = { amountMin: 60, amountTarget: 120, amountConservative: 200 };
-    expect(paymentAmountsByBasis({ status: "committed", informationState: "estimate" }, 110, line)).toEqual({
-      minimum: 110,
-      target: 110,
-      conservative: 110,
-    });
-    expect(paymentAmountsByBasis({ status: "planned", informationState: "confirmed" }, 110, line)).toEqual({
-      minimum: 110,
-      target: 110,
-      conservative: 110,
+    const fixed = { minimum: 27000, target: 27000, conservative: 27000 };
+    expect(
+      paymentAmountsByBasis({ status: "committed", informationState: "estimate", totalAmount: 27000, share: null }, insurance),
+    ).toEqual(fixed);
+    expect(
+      paymentAmountsByBasis({ status: "planned", informationState: "confirmed", totalAmount: 27000, share: null }, insurance),
+    ).toEqual(fixed);
+  });
+
+  it("has no figure for a placeholder whose line isn't available, rather than guessing one", () => {
+    expect(paymentAmountsByBasis(placeholder(1), undefined)).toEqual({ minimum: 0, target: 0, conservative: 0 });
+  });
+});
+
+describe("paymentRemaindersByBasis: what's still to pay", () => {
+  const insurance = { amountMin: 25000, amountTarget: 28750, amountConservative: 35000 };
+
+  it("leaves a placeholder with a 10,000 deposit at 15,000 / 18,750 / 25,000 still to pay", () => {
+    const deposit = { status: "planned", informationState: "estimate", totalAmount: null, share: 1, paidAmount: 10000 } as const;
+    // Still a placeholder following its line: its amount is the line's.
+    expect(paymentAmountsByBasis(deposit, insurance)).toEqual({ minimum: 25000, target: 28750, conservative: 35000 });
+    expect(paymentRemaindersByBasis(deposit, insurance)).toEqual({ minimum: 15000, target: 18750, conservative: 25000 });
+    // And it keeps following the line: raise the target, and only Target moves.
+    expect(paymentRemaindersByBasis(deposit, { ...insurance, amountTarget: 30000 })).toEqual({
+      minimum: 15000,
+      target: 20000,
+      conservative: 25000,
     });
   });
 
-  it("leaves the amount as recorded when its line isn't available or has no target", () => {
-    expect(paymentAmountsByBasis(planned, 120, undefined)).toEqual({ minimum: 120, target: 120, conservative: 120 });
-    expect(paymentAmountsByBasis(planned, 120, { amountMin: 0, amountTarget: 0, amountConservative: 0 })).toEqual({
-      minimum: 120,
-      target: 120,
-      conservative: 120,
-    });
+  it("subtracts the paid part after the basis is applied, never below zero", () => {
+    expect(
+      paymentRemaindersByBasis(
+        { status: "planned", informationState: "estimate", totalAmount: null, share: 1, paidAmount: 26000 },
+        insurance,
+      ),
+    ).toEqual({ minimum: 0, target: 2750, conservative: 9000 });
+  });
+
+  it("is zero at every basis for a payment paid in full", () => {
+    expect(
+      paymentRemaindersByBasis(
+        { status: "paid", informationState: "estimate", totalAmount: 25000, share: null, paidAmount: 25000 },
+        insurance,
+      ),
+    ).toEqual({ minimum: 0, target: 0, conservative: 0 });
   });
 });
 
@@ -692,11 +727,12 @@ describe("buildObligations: the savings total is the budget at the selected basi
     amountConservative: conservative,
     currency: "USD",
   });
-  const placeholder = (id: string, budgetLineId: string, totalAmount: number): PaymentForObligations => ({
+  const placeholder = (id: string, budgetLineId: string, share: number): PaymentForObligations => ({
     id,
     budgetLineId,
     description: id,
-    totalAmount,
+    totalAmount: null,
+    share,
     paidAmount: 0,
     currency: "USD",
     dueDate: "2027-03-01",
@@ -706,15 +742,15 @@ describe("buildObligations: the savings total is the budget at the selected basi
 
   it("adds up to the sum of the lines at Minimum, Target and Conservative", () => {
     const budgetLines = [
-      line("insurance", 60, 120, 200), // fully covered by a placeholder stored at target
+      line("insurance", 60, 120, 200), // fully covered by a share-1 placeholder
       line("insurance-2", 25000, 83000, 83000), // likewise, target equal to conservative
-      line("hotel", 100, 150, 300), // a placeholder covering only part of it
+      line("hotel", 100, 150, 300), // a placeholder covering a third of it
       line("food", 10, 20, 40), // no payment at all
     ];
     const payments = [
-      placeholder("P-insurance", "insurance", 120),
-      placeholder("P-insurance-2", "insurance-2", 83000),
-      placeholder("P-hotel-deposit", "hotel", 50),
+      placeholder("P-insurance", "insurance", 1),
+      placeholder("P-insurance-2", "insurance-2", 1),
+      placeholder("P-hotel-deposit", "hotel", 1 / 3),
     ];
 
     const result = buildObligations({
