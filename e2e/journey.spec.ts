@@ -570,8 +570,24 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(page.getByText("Host TBA deposit", { exact: true })).toBeVisible();
 
     await expect(page.getByTestId("no-payment-split")).toContainText("No departure date or event dates yet");
-    await expect(page.getByRole("heading", { name: "All payments" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Still to pay" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Due before you leave" })).toHaveCount(0);
+  });
+
+  await test.step("a settled payment stays listed, under Paid, at what was actually paid", async () => {
+    const row = paymentRow(page, "Host TBA deposit");
+    await row.getByRole("button", { name: "Record payment", exact: true }).click();
+    await row.getByLabel("Amount paid").fill("45");
+    await row.getByLabel(/This settles the payment/).check();
+    await row.getByLabel("Reason for this change").fill("Paid the deposit in full");
+    await row.getByRole("button", { name: "Record", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "Paid", exact: true })).toBeVisible();
+    const done = page.getByRole("region", { name: "Paid" });
+    await expect(done.getByTestId("payment-paid-record")).toContainText("$45.00 paid of $45.00");
+    // Never filed under a heading saying when it's due.
+    await expect(page.getByRole("region", { name: "Still to pay" }).getByText("Host TBA deposit")).toHaveCount(0);
+    await expect(paymentRow(page, "Host TBA deposit").getByTestId("payment-status-summary")).not.toContainText("Due on");
   });
 
   await test.step("the Scenario Overview names the event's unpublished dates, with a marker on the figure that rests on them", async () => {
