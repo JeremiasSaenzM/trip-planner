@@ -106,6 +106,7 @@ describe("demoDataSource writes", () => {
       demoDataSource.recordPayment({
         paymentId: "80000000-0000-0000-0000-000000000001",
         amount: 50,
+        paidOn: "2026-01-01",
         settles: false,
         reason: "Test",
       }),

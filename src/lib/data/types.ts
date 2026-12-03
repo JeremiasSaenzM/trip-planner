@@ -151,6 +151,11 @@ export type Payment = {
    * totalAmount and share is set (payments_share_or_total). */
   share: number | null;
   paidAmount: number;
+  /** YYYY-MM-DD, when money last moved for it (for a settled payment,
+   * the day it was settled). Null when nothing is paid, or when it was
+   * paid before this date was recorded. Each recording's own date is in
+   * change_log. */
+  paidOn: string | null;
   currency: string;
   dueDate: string | null;
   cancellationDeadline: string | null;
@@ -533,10 +538,19 @@ export type CreatePaymentWrite = {
   dueDate?: string;
 };
 export type DeletePaymentWrite = { paymentId: string; reason: string };
+export type SetPaymentPaidOnWrite = {
+  paymentId: string;
+  /** YYYY-MM-DD, never in the future. */
+  paidOn: string;
+  reason: string;
+};
+
 export type RecordPaymentWrite = {
   paymentId: string;
   /** What left the account this time, in the payment's currency. */
   amount: number;
+  /** YYYY-MM-DD, when the money actually moved -- never in the future. */
+  paidOn: string;
   /** The traveller says this payment is done: it freezes at everything
    * paid so far and becomes "paid". False for a part-payment. */
   settles: boolean;
@@ -811,6 +825,7 @@ export type DataSource = {
   deleteSavingsEntry(input: DeleteSavingsEntryWrite): Promise<void>;
   createPayment(input: CreatePaymentWrite): Promise<Payment>;
   recordPayment(input: RecordPaymentWrite): Promise<Payment>;
+  setPaymentPaidOn(input: SetPaymentPaidOnWrite): Promise<Payment>;
   updatePaymentStatus(input: UpdatePaymentStatusWrite): Promise<Payment>;
   updatePaymentDetails(input: UpdatePaymentDetailsWrite): Promise<Payment>;
   deletePayment(input: DeletePaymentWrite): Promise<void>;

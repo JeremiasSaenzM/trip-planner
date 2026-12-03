@@ -72,10 +72,17 @@ describe("recordPaymentInput", () => {
     const result = recordPaymentInput.safeParse({
       paymentId: "11111111-1111-4111-8111-111111111111",
       amount: 100,
+      paidOn: "2026-10-05",
       settles: false,
       reason: "First deposit paid",
     });
     expect(result.success).toBe(true);
+  });
+
+  it("needs the date the money moved, and never one in the future", () => {
+    const base = { paymentId: "11111111-1111-4111-8111-111111111111", amount: 100, settles: false, reason: "Paid" };
+    expect(recordPaymentInput.safeParse(base).success).toBe(false);
+    expect(recordPaymentInput.safeParse({ ...base, paidOn: "2999-01-01" }).success).toBe(false);
   });
 
   it("needs to be told whether the payment is settled -- it's never assumed", () => {
@@ -83,6 +90,7 @@ describe("recordPaymentInput", () => {
       recordPaymentInput.safeParse({
         paymentId: "11111111-1111-4111-8111-111111111111",
         amount: 100,
+        paidOn: "2026-10-05",
         reason: "Paid",
       }).success,
     ).toBe(false);
@@ -93,11 +101,18 @@ describe("recordPaymentInput", () => {
       recordPaymentInput.safeParse({
         paymentId: "11111111-1111-4111-8111-111111111111",
         amount: 0,
+        paidOn: "2026-10-05",
+        settles: false,
         reason: "Something",
       }).success,
     ).toBe(false);
     expect(
-      recordPaymentInput.safeParse({ paymentId: "11111111-1111-4111-8111-111111111111", amount: 100 }).success,
+      recordPaymentInput.safeParse({
+        paymentId: "11111111-1111-4111-8111-111111111111",
+        amount: 100,
+        paidOn: "2026-10-05",
+        settles: false,
+      }).success,
     ).toBe(false);
   });
 });

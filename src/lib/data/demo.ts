@@ -49,6 +49,7 @@ export const demoDataSource: DataSource = {
   deleteSavingsEntry: async () => writesDisabledInDemoMode(),
   createPayment: async () => writesDisabledInDemoMode(),
   recordPayment: async () => writesDisabledInDemoMode(),
+  setPaymentPaidOn: async () => writesDisabledInDemoMode(),
   updatePaymentStatus: async () => writesDisabledInDemoMode(),
   updatePaymentDetails: async () => writesDisabledInDemoMode(),
   deletePayment: async () => writesDisabledInDemoMode(),

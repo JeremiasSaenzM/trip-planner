@@ -8,6 +8,7 @@ import {
   createPaymentInput,
   deletePaymentInput,
   recordPaymentInput,
+  setPaymentPaidOnInput,
   updatePaymentDetailsInput,
   updatePaymentStatusInput,
 } from "@/lib/validation/payments";
@@ -68,6 +69,7 @@ export async function recordPayment(_previous: FormActionState, formData: FormDa
   const parsed = recordPaymentInput.safeParse({
     paymentId: formData.get("paymentId"),
     amount: Number(formData.get("amount")),
+    paidOn: formData.get("paidOn"),
     // An unchecked checkbox sends nothing at all.
     settles: formData.get("settles") === "on",
     reason: formData.get("reason"),
@@ -76,6 +78,24 @@ export async function recordPayment(_previous: FormActionState, formData: FormDa
 
   try {
     await dataSource.recordPayment(parsed.data);
+  } catch (error) {
+    return { status: "error", message: translatePostgresError(error as { message: string }) };
+  }
+
+  revalidateBoth();
+  return { status: "success" };
+}
+
+export async function setPaymentPaidOn(_previous: FormActionState, formData: FormData): Promise<FormActionState> {
+  const parsed = setPaymentPaidOnInput.safeParse({
+    paymentId: formData.get("paymentId"),
+    paidOn: formData.get("paidOn"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) return { status: "error", message: firstIssueMessage(parsed.error) };
+
+  try {
+    await dataSource.setPaymentPaidOn(parsed.data);
   } catch (error) {
     return { status: "error", message: translatePostgresError(error as { message: string }) };
   }

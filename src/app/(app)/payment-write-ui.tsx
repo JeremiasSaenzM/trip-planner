@@ -18,7 +18,14 @@ import {
 import { initialFormActionState } from "./form-action-state";
 import { INFO_STATE_LABELS, INFO_STATE_ORDER } from "./info-state-labels";
 import { REFUNDABILITY_LABELS, STATUS_LABELS, TIMING_LABELS } from "./payment-labels";
-import { createPayment, deletePayment, recordPayment, updatePaymentDetails, updatePaymentStatus } from "./payment-actions";
+import {
+  createPayment,
+  deletePayment,
+  recordPayment,
+  setPaymentPaidOn,
+  updatePaymentDetails,
+  updatePaymentStatus,
+} from "./payment-actions";
 import { SourcePicker } from "./source-picker";
 
 // No currency field hidden conditionally in JS: the category picker
@@ -204,7 +211,18 @@ export function AddPaymentForm({
   );
 }
 
-type RowMode = "view" | "record" | "status" | "edit" | "delete";
+type RowMode = "view" | "record" | "paidOn" | "status" | "edit" | "delete";
+
+// Today in the traveller's own time zone, as YYYY-MM-DD -- the default
+// for "when was it paid" (structural: the usual case is recording it the
+// day it happens) and the latest date the field accepts. These forms
+// only mount after a click, in the browser, so this is the browser's
+// clock, never the server's UTC one.
+function localToday(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
 
 // A stored share as the percentage the forms show (0.333333 -> 33.3333),
 // without floating-point tails like 30.000000000000004.
@@ -245,6 +263,9 @@ export function PaymentRowActions({
   if (mode === "record") {
     return <RecordPaymentForm key={attempt} payment={payment} atBasis={atBasis} onDone={() => setMode("view")} />;
   }
+  if (mode === "paidOn") {
+    return <PaidOnForm key={attempt} payment={payment} onDone={() => setMode("view")} />;
+  }
   if (mode === "status") {
     return <ChangeStatusForm key={attempt} payment={payment} onDone={() => setMode("view")} />;
   }
@@ -278,6 +299,11 @@ export function PaymentRowActions({
       {payment.status !== "paid" && (
         <button type="button" onClick={() => startMode("record")} className="text-zinc-600 underline dark:text-zinc-400">
           Record payment
+        </button>
+      )}
+      {payment.paidAmount > 0 && (
+        <button type="button" onClick={() => startMode("paidOn")} className="text-zinc-600 underline dark:text-zinc-400">
+          {payment.paidOn === null ? "Add date paid" : "Correct date paid"}
         </button>
       )}
       <button type="button" onClick={() => startMode("status")} className="text-zinc-600 underline dark:text-zinc-400">
@@ -332,6 +358,20 @@ function RecordPaymentForm({
           className={inputClass}
         />
       </div>
+      <div className="space-y-1.5">
+        <label htmlFor={`${formId}-paid-on`} className={labelClass}>
+          Date paid
+        </label>
+        <input
+          id={`${formId}-paid-on`}
+          name="paidOn"
+          type="date"
+          required
+          defaultValue={localToday()}
+          max={localToday()}
+          className={inputClass}
+        />
+      </div>
       {/* Unchecked by default: the app never assumes a payment is done.
           Checked, the payment becomes this real figure at every basis --
           what was actually paid, whatever the plan said. */}
@@ -357,6 +397,52 @@ function RecordPaymentForm({
       <div className="flex gap-2">
         <button type="submit" disabled={pending} className={buttonClass}>
           {pending ? "Recording…" : "Record"}
+        </button>
+        <button type="button" onClick={onDone} className={secondaryButtonClass}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function PaidOnForm({ payment, onDone }: { payment: Payment; onDone: () => void }) {
+  const [state, formAction, pending] = useActionState(setPaymentPaidOn, initialFormActionState);
+  const formId = useId();
+
+  useEffect(() => {
+    if (state.status === "success") onDone();
+  }, [state, onDone]);
+
+  return (
+    <form action={formAction} className="mt-2 space-y-2.5">
+      <input type="hidden" name="paymentId" value={payment.id} />
+      <div className="space-y-1.5">
+        <label htmlFor={`${formId}-paid-on`} className={labelClass}>
+          Date paid
+        </label>
+        {/* Empty when no date was ever recorded: the day it was paid is
+            something only the traveller knows. */}
+        <input
+          id={`${formId}-paid-on`}
+          name="paidOn"
+          type="date"
+          required
+          defaultValue={payment.paidOn ?? ""}
+          max={localToday()}
+          className={inputClass}
+        />
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor={`${formId}-reason`} className={labelClass}>
+          Reason for this change
+        </label>
+        <input id={`${formId}-reason`} name="reason" required className={inputClass} />
+      </div>
+      {state.status === "error" && <FormError message={state.message} />}
+      <div className="flex gap-2">
+        <button type="submit" disabled={pending} className={buttonClass}>
+          {pending ? "Saving…" : "Save"}
         </button>
         <button type="button" onClick={onDone} className={secondaryButtonClass}>
           Cancel

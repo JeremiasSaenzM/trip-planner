@@ -323,6 +323,7 @@ function mapPaymentRow(row: Record<string, unknown>): Payment {
     totalAmount: row.total_amount === null ? null : Number(row.total_amount),
     share: row.share === null ? null : Number(row.share),
     paidAmount: row.paid_amount as number,
+    paidOn: row.paid_on as string | null,
     currency: row.currency as string,
     dueDate: row.due_date as string | null,
     cancellationDeadline: row.cancellation_deadline as string | null,
@@ -747,7 +748,20 @@ export const realDataSource: DataSource = {
     const { data, error } = await supabase.rpc("record_payment", {
       p_payment_id: input.paymentId,
       p_amount: input.amount,
+      p_paid_on: input.paidOn,
       p_settles: input.settles,
+      p_reason: input.reason,
+    });
+    if (error) throw error;
+    return mapPaymentRow(data as Record<string, unknown>);
+  },
+
+  async setPaymentPaidOn(input) {
+    assertWritesAllowed();
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("set_payment_paid_on", {
+      p_payment_id: input.paymentId,
+      p_paid_on: input.paidOn,
       p_reason: input.reason,
     });
     if (error) throw error;
