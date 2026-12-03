@@ -9,6 +9,7 @@ import {
   checkQuantityPair,
   confidence,
   currencyCode,
+  dateNotInFuture,
   id,
   infoState,
 } from "./shared";
@@ -74,6 +75,17 @@ export const updateBudgetLineInput = budgetLineFields
 // refuses while any payment still references the line -- see its own
 // comment for why -- so this schema only has to rule out a blank reason.
 export const deleteBudgetLineInput = z.object({
+  id,
+  reason: changeReason,
+});
+
+export const closeBudgetLineInput = z.object({
+  id,
+  closedOn: dateNotInFuture,
+  reason: changeReason,
+});
+
+export const reopenBudgetLineInput = z.object({
   id,
   reason: changeReason,
 });

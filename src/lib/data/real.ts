@@ -167,6 +167,7 @@ function mapBudgetLineRow(row: Record<string, unknown>): BudgetLine {
     quantity: row.quantity as number | null,
     quantityUnit: row.quantity_unit as BudgetLine["quantityUnit"],
     autoCreated: row.auto_created as boolean,
+    closedOn: row.closed_on as string | null,
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };
@@ -750,6 +751,7 @@ export const realDataSource: DataSource = {
       p_amount: input.amount,
       p_paid_on: input.paidOn,
       p_settles: input.settles,
+      p_closes_line: input.closesLine,
       p_reason: input.reason,
     });
     if (error) throw error;
@@ -884,6 +886,29 @@ export const realDataSource: DataSource = {
       p_confidence: input.confidence ?? null,
       p_quantity: input.quantity ?? null,
       p_quantity_unit: input.quantityUnit ?? null,
+      p_reason: input.reason,
+    });
+    if (error) throw error;
+    return mapBudgetLineRow(data as Record<string, unknown>);
+  },
+
+  async closeBudgetLine(input) {
+    assertWritesAllowed();
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("close_budget_line", {
+      p_budget_line_id: input.id,
+      p_closed_on: input.closedOn,
+      p_reason: input.reason,
+    });
+    if (error) throw error;
+    return mapBudgetLineRow(data as Record<string, unknown>);
+  },
+
+  async reopenBudgetLine(input) {
+    assertWritesAllowed();
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("reopen_budget_line", {
+      p_budget_line_id: input.id,
       p_reason: input.reason,
     });
     if (error) throw error;

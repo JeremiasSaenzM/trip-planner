@@ -73,7 +73,7 @@ function lineFor(p: PaymentForObligations): BudgetLineForObligations {
     amountTarget: amount,
     amountConservative: amount,
     currency: p.currency,
-    informationState: "estimate",
+    closedOn: null,
   };
 }
 
@@ -93,7 +93,7 @@ const PAYMENTS: PaymentForObligations[] = [
 // booked against it yet, so the plan also carries an unallocated remainder.
 const BUDGET_LINES: BudgetLineForObligations[] = [
   ...PAYMENTS.map(lineFor),
-  { id: "L-food", description: "Food", amountMin: 300, amountTarget: 400, amountConservative: 550, currency: "USD", informationState: "estimate" },
+  { id: "L-food", description: "Food", amountMin: 300, amountTarget: 400, amountConservative: 550, currency: "USD", closedOn: null },
 ];
 
 // Everything buildDeadlinePots() needs from a ready result, bar the basis.
@@ -303,9 +303,9 @@ describe("the chart data differs between bases when the amounts do", () => {
     payment("transport", "Transport", 100, "EUR", "2028-07-12", { informationState: "estimate" }),
   ];
   const COVERED_LINES: BudgetLineForObligations[] = [
-    { id: "L-flights", description: "Flights", amountMin: 1200, amountTarget: 1500, amountConservative: 1900, currency: "USD", informationState: "estimate" },
-    { id: "L-stay", description: "Stay", amountMin: 350, amountTarget: 600, amountConservative: 700, currency: "GBP", informationState: "estimate" },
-    { id: "L-transport", description: "Transport", amountMin: 80, amountTarget: 100, amountConservative: 130, currency: "EUR", informationState: "estimate" },
+    { id: "L-flights", description: "Flights", amountMin: 1200, amountTarget: 1500, amountConservative: 1900, currency: "USD", closedOn: null },
+    { id: "L-stay", description: "Stay", amountMin: 350, amountTarget: 600, amountConservative: 700, currency: "GBP", closedOn: null },
+    { id: "L-transport", description: "Transport", amountMin: 80, amountTarget: 100, amountConservative: 130, currency: "EUR", closedOn: null },
   ];
 
   function chartData() {
@@ -380,7 +380,7 @@ describe("a remainder that's zero at the selected basis is never listed", () => 
     amountTarget: 400,
     amountConservative: 500,
     currency: "USD",
-    informationState: "estimate",
+    closedOn: null,
   };
 
   function run(basis: (typeof BASES)[number]) {
@@ -515,7 +515,7 @@ describe("recording a full payment against a placeholder", () => {
     amountTarget: 28750,
     amountConservative: 35000,
     currency: "USD",
-    informationState: "estimate",
+    closedOn: null,
   };
   const PLANNED: PaymentForObligations = {
     id: "insurance",

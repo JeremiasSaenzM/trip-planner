@@ -134,6 +134,10 @@ export type BudgetLine = {
   /** True only for a line create_payment made for a payment that had
    * none to attach to -- see delete_payment's cleanup rule. */
   autoCreated: boolean;
+  /** YYYY-MM-DD, the day the traveller finished the line; null while
+   * open. Its own fact, separate from informationState (how well its
+   * figures are known) -- see lineIsClosed(). */
+  closedOn: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -554,6 +558,9 @@ export type RecordPaymentWrite = {
   /** The traveller says this payment is done: it freezes at everything
    * paid so far and becomes "paid". False for a part-payment. */
   settles: boolean;
+  /** With settles, and only for its line's last unsettled payment: the
+   * traveller says the line is finished too. It closes on paidOn. */
+  closesLine: boolean;
   reason: string;
 };
 export type UpdatePaymentStatusWrite = {
@@ -632,6 +639,9 @@ export type UpdateBudgetLineWrite = {
   reason: string;
 };
 export type DeleteBudgetLineWrite = { id: string; reason: string };
+/** closedOn: YYYY-MM-DD, the day the line was finished -- never in the future. */
+export type CloseBudgetLineWrite = { id: string; closedOn: string; reason: string };
+export type ReopenBudgetLineWrite = { id: string; reason: string };
 
 type LocationFieldsWrite = {
   name: string;
@@ -833,6 +843,8 @@ export type DataSource = {
   createBudgetLine(input: CreateBudgetLineWrite): Promise<BudgetLine>;
   updateBudgetLine(input: UpdateBudgetLineWrite): Promise<BudgetLine>;
   deleteBudgetLine(input: DeleteBudgetLineWrite): Promise<void>;
+  closeBudgetLine(input: CloseBudgetLineWrite): Promise<BudgetLine>;
+  reopenBudgetLine(input: ReopenBudgetLineWrite): Promise<BudgetLine>;
   createFxRate(input: CreateFxRateWrite): Promise<FxRate>;
   updateFxRate(input: UpdateFxRateWrite): Promise<FxRate>;
   createStay(input: CreateStayWrite): Promise<Stay>;

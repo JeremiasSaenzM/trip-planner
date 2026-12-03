@@ -38,8 +38,8 @@ function seriesAt(basis: "minimum" | "target" | "conservative") {
     payments: [settled, booking],
     allTripPayments: [settled, booking],
     budgetLines: [
-      { id: "L-pass", description: "Invented rail pass", amountMin: 25000, amountTarget: 28750, amountConservative: 35000, currency: "USD", informationState: "confirmed" },
-      { id: "L-room", description: "Invented guesthouse", amountMin: 600, amountTarget: 600, amountConservative: 600, currency: "USD", informationState: "estimate" },
+      { id: "L-pass", description: "Invented rail pass", amountMin: 25000, amountTarget: 28750, amountConservative: 35000, currency: "USD", closedOn: null },
+      { id: "L-room", description: "Invented guesthouse", amountMin: 600, amountTarget: 600, amountConservative: 600, currency: "USD", closedOn: null },
     ],
     savingsEntries: [{ amountUsd: 30000, recordedOn: "2031-01-01" }],
     rates: [],

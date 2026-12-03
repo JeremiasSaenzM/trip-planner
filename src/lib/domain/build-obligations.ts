@@ -54,27 +54,30 @@ export type BudgetLineForObligations = {
   amountTarget: number;
   amountConservative: number;
   currency: string;
-  /** 'historical' closes the line: the traveller says it's in the past,
-   * so it leaves the savings plan (lineIsClosed()). */
-  informationState: InfoState;
+  /** YYYY-MM-DD, the day the traveller finished the line; null while
+   * it's open (lineIsClosed()). */
+  closedOn: string | null;
 };
 
 /**
- * Whether the traveller has closed a budget line -- marked it
- * 'historical', the information state that already means "this is in
- * the past". A closed line contributes no future obligation at any
+ * Whether the traveller has closed a budget line: given the day it was
+ * finished (budget_lines.closed_on). Its own field, never its
+ * information state -- being finished and being well-evidenced are
+ * separate facts, and a line actually paid for is often 'confirmed',
+ * with the source that goes with it. A closed line contributes no
+ * future obligation at any
  * basis: not its payments' unpaid remainders, and not the part of it no
  * payment covers. Its three planned figures are left exactly as they
  * were, as the record of what was planned (lineActualCost() says what
- * it really cost).
+ * it really cost), and so is its information state.
  *
  * Never inferred: "no unpaid payments remain" can't tell a payment not
  * created yet from one that never will be, and only the traveller knows
- * which. So closing is always his explicit act, never this function's
- * conclusion.
+ * which. So closing is always the traveller's explicit act, never this
+ * function's conclusion.
  */
-export function lineIsClosed(line: Pick<BudgetLineForObligations, "informationState">): boolean {
-  return line.informationState === "historical";
+export function lineIsClosed(line: Pick<BudgetLineForObligations, "closedOn">): boolean {
+  return line.closedOn !== null;
 }
 
 /**

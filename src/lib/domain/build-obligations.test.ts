@@ -37,7 +37,7 @@ describe("buildObligations", () => {
     const result = buildObligations({
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD", informationState: "estimate" }],
+      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD", closedOn: null }],
       savingsEntries: [],
       rates: [],
       departureDate: DEPARTURE,
@@ -70,7 +70,7 @@ describe("buildObligations", () => {
       payments,
       allTripPayments: payments,
       budgetLines: [
-        { id: "L1", description: "Registration", amountMin: 300, amountTarget: 300, amountConservative: 300, currency: "USD", informationState: "estimate" },
+        { id: "L1", description: "Registration", amountMin: 300, amountTarget: 300, amountConservative: 300, currency: "USD", closedOn: null },
       ],
       savingsEntries: [{ amountUsd: 1000, recordedOn: "2027-01-01" }],
       rates: [],
@@ -103,7 +103,7 @@ describe("buildObligations", () => {
       payments,
       allTripPayments: payments,
       budgetLines: [
-        { id: "L1", description: "Final balance", amountMin: 400, amountTarget: 400, amountConservative: 400, currency: "USD", informationState: "estimate" },
+        { id: "L1", description: "Final balance", amountMin: 400, amountTarget: 400, amountConservative: 400, currency: "USD", closedOn: null },
       ],
       savingsEntries: [],
       rates: [],
@@ -148,8 +148,8 @@ describe("buildObligations", () => {
       payments,
       allTripPayments: payments,
       budgetLines: [
-        { id: "L1", description: "Flight", amountMin: 600, amountTarget: 600, amountConservative: 600, currency: "GBP", informationState: "estimate" },
-        { id: "L2", description: "Hotel", amountMin: 400, amountTarget: 400, amountConservative: 500, currency: "EUR", informationState: "estimate" },
+        { id: "L1", description: "Flight", amountMin: 600, amountTarget: 600, amountConservative: 600, currency: "GBP", closedOn: null },
+        { id: "L2", description: "Hotel", amountMin: 400, amountTarget: 400, amountConservative: 500, currency: "EUR", closedOn: null },
       ],
       savingsEntries: [],
       rates,
@@ -294,7 +294,7 @@ describe("buildObligations", () => {
     const result = buildObligations({
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 800, amountTarget: 800, amountConservative: 800, currency: "USD", informationState: "estimate" }],
+      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 800, amountTarget: 800, amountConservative: 800, currency: "USD", closedOn: null }],
       savingsEntries: [],
       rates: [],
       departureDate: DEPARTURE,
@@ -337,8 +337,8 @@ describe("buildObligations", () => {
       { currency: "GBP", rateToUsd: 1.35, rateDate: "2027-01-01", rateKind: "planning_conservative" as const },
     ];
     const budgetLines: BudgetLineForObligations[] = [
-      { id: "L1", description: "Flight", amountMin: 600, amountTarget: 600, amountConservative: 650, currency: "USD", informationState: "estimate" },
-      { id: "L2", description: "Hotel", amountMin: 400, amountTarget: 400, amountConservative: 450, currency: "GBP", informationState: "estimate" },
+      { id: "L1", description: "Flight", amountMin: 600, amountTarget: 600, amountConservative: 650, currency: "USD", closedOn: null },
+      { id: "L2", description: "Hotel", amountMin: 400, amountTarget: 400, amountConservative: 450, currency: "GBP", closedOn: null },
     ];
     const payments: PaymentForObligations[] = [
       {
@@ -381,6 +381,7 @@ describe("buildObligations", () => {
           scenarioId: "S1",
           category: "B",
           description: line.description,
+          closedOn: line.closedOn,
           amountMin: line.amountTarget,
           amountTarget: line.amountTarget,
           amountConservative: line.amountConservative,
@@ -422,7 +423,7 @@ describe("buildObligations", () => {
     const result = buildObligations({
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD", informationState: "estimate" }],
+      budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD", closedOn: null }],
       savingsEntries: [{ amountUsd: 1000, recordedOn: "2027-01-01" }],
       rates: [],
       departureDate: DEPARTURE,
@@ -455,7 +456,7 @@ describe("buildObligations at the minimum basis", () => {
       ...base,
       payments: [],
       allTripPayments: [],
-      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 500, currency: "EUR", informationState: "estimate" }],
+      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 500, currency: "EUR", closedOn: null }],
       rates,
     });
     if (result.status !== "ready") throw new Error("expected ready");
@@ -474,7 +475,7 @@ describe("buildObligations at the minimum basis", () => {
       ...base,
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 600, amountConservative: 700, currency: "EUR", informationState: "estimate" }],
+      budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 600, amountConservative: 700, currency: "EUR", closedOn: null }],
       rates,
     });
     if (result.status !== "ready") throw new Error("expected ready");
@@ -491,7 +492,7 @@ describe("buildObligations at the minimum basis", () => {
       ...base,
       payments,
       allTripPayments: payments,
-      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 500, currency: "USD", informationState: "estimate" }],
+      budgetLines: [{ id: "L1", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 500, currency: "USD", closedOn: null }],
       rates: [],
     });
     if (result.status !== "ready") throw new Error("expected ready");
@@ -502,8 +503,8 @@ describe("buildObligations at the minimum basis", () => {
 
   it("satisfies (sum of obligations) - availableUsd === (scenario total) - (total savings) at the minimum too", () => {
     const budgetLines: BudgetLineForObligations[] = [
-      { id: "L1", description: "Flight", amountMin: 500, amountTarget: 600, amountConservative: 650, currency: "USD", informationState: "estimate" },
-      { id: "L2", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 450, currency: "EUR", informationState: "estimate" },
+      { id: "L1", description: "Flight", amountMin: 500, amountTarget: 600, amountConservative: 650, currency: "USD", closedOn: null },
+      { id: "L2", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 450, currency: "EUR", closedOn: null },
     ];
     // Under the line's minimum, so its remainder isn't clamped at zero.
     const payments: PaymentForObligations[] = [
@@ -527,6 +528,7 @@ describe("buildObligations at the minimum basis", () => {
           scenarioId: "S1",
           category: "B",
           description: line.description,
+          closedOn: line.closedOn,
           amountMin: line.amountMin,
           amountTarget: line.amountTarget,
           amountConservative: line.amountConservative,
@@ -570,7 +572,7 @@ describe("buildObligations: a planned estimate payment moves with its budget lin
     amountTarget: 400,
     amountConservative: 500,
     currency: "EUR",
-    informationState: "estimate",
+    closedOn: null,
   };
   const planned: PaymentForObligations = {
     id: "P1",
@@ -643,9 +645,9 @@ describe("buildObligations: a line fully covered by its payment has no unallocat
   // of a few billionths of a cent behind -- shown as "$0.00". A share of 1
   // can't do that, but the guard stays.
   const cases: { line: BudgetLineForObligations; currency: string }[] = [
-    { line: { id: "L1", description: "Coach to the event", amountMin: 31, amountTarget: 39, amountConservative: 52, currency: "USD", informationState: "estimate" }, currency: "USD" },
-    { line: { id: "L1", description: "Rail to the event", amountMin: 15, amountTarget: 22, amountConservative: 29, currency: "GBP", informationState: "estimate" }, currency: "GBP" },
-    { line: { id: "L1", description: "Museum passes", amountMin: 29, amountTarget: 67, amountConservative: 80, currency: "EUR", informationState: "estimate" }, currency: "EUR" },
+    { line: { id: "L1", description: "Coach to the event", amountMin: 31, amountTarget: 39, amountConservative: 52, currency: "USD", closedOn: null }, currency: "USD" },
+    { line: { id: "L1", description: "Rail to the event", amountMin: 15, amountTarget: 22, amountConservative: 29, currency: "GBP", closedOn: null }, currency: "GBP" },
+    { line: { id: "L1", description: "Museum passes", amountMin: 29, amountTarget: 67, amountConservative: 80, currency: "EUR", closedOn: null }, currency: "EUR" },
   ];
   const rates = ["GBP", "EUR"].flatMap((currency) => [
     { currency, rateToUsd: 1.27, rateDate: "2027-01-01", rateKind: "planning_base" as const },
@@ -790,7 +792,7 @@ describe("buildObligations: the savings total is the budget at the selected basi
     amountTarget: target,
     amountConservative: conservative,
     currency: "USD",
-    informationState: "estimate",
+    closedOn: null,
   });
   const placeholder = (id: string, budgetLineId: string, share: number): PaymentForObligations => ({
     id,
@@ -847,7 +849,7 @@ describe("buildObligations: the savings total is the budget at the selected basi
 
 // The traveller closes a line by setting its information state to
 // 'historical'. Never inferred from its payments.
-describe("buildObligations: a closed (historical) budget line leaves the savings plan", () => {
+describe("buildObligations: a closed budget line leaves the savings plan", () => {
   const insurance: BudgetLineForObligations = {
     id: "L-insurance",
     description: "Travel insurance",
@@ -855,7 +857,7 @@ describe("buildObligations: a closed (historical) budget line leaves the savings
     amountTarget: 28750,
     amountConservative: 35000,
     currency: "USD",
-    informationState: "historical",
+    closedOn: "2027-01-10",
   };
   const food: BudgetLineForObligations = {
     id: "L-food",
@@ -864,7 +866,7 @@ describe("buildObligations: a closed (historical) budget line leaves the savings
     amountTarget: 400,
     amountConservative: 550,
     currency: "USD",
-    informationState: "estimate",
+    closedOn: null,
   };
   // Paid 25,000 and settled; a second, still-planned payment against the
   // same line that the traveller never made, and won't.
@@ -916,7 +918,7 @@ describe("buildObligations: a closed (historical) budget line leaves the savings
   });
 
   it("while open, the same line still has its unpaid payment and its uncovered part in the plan", () => {
-    const { obligations } = run([{ ...insurance, informationState: "estimate" }]);
+    const { obligations } = run([{ ...insurance, closedOn: null }]);
     expect(obligations.map((o) => o.origin.kind).sort()).toEqual(["payment", "unallocated"]);
   });
 
@@ -951,7 +953,13 @@ describe("buildObligations: a closed (historical) budget line leaves the savings
       scenarioId: "S1",
       asOfDate: "2027-01-01",
       rates: [],
-      budgetLines: lines.map((line) => ({ ...line, tripId: "T1", scenarioId: "S1", category: "H" as const })),
+      budgetLines: lines.map((line) => ({
+        ...line,
+        tripId: "T1",
+        scenarioId: "S1",
+        category: "H" as const,
+        informationState: "confirmed" as const,
+      })),
     });
   }
 
@@ -960,7 +968,7 @@ describe("buildObligations: a closed (historical) budget line leaves the savings
   });
 
   it("counted at its planned spread while it was open", () => {
-    expect(rollupOf([{ ...insurance, informationState: "estimate" }]).totals).toEqual({
+    expect(rollupOf([{ ...insurance, closedOn: null }]).totals).toEqual({
       min: 25000,
       target: 28750,
       conservative: 35000,
@@ -984,10 +992,16 @@ describe("buildObligations: a closed (historical) budget line leaves the savings
     );
   });
 
-  it("is closed only by its information state -- never inferred from its payments being paid", () => {
+  it("is closed only by the day it was closed -- never inferred from its payments being paid", () => {
     expect(lineIsClosed(insurance)).toBe(true);
-    for (const state of ["confirmed", "estimate", "assumption", "decision", "pending", "conflicting"] as const) {
-      expect(lineIsClosed({ informationState: state }), state).toBe(false);
-    }
+    expect(lineIsClosed({ closedOn: null })).toBe(false);
+  });
+
+  it("is closed whatever its information state: a confirmed line closes and stays confirmed", () => {
+    // rollupOf() gives every line the information state "confirmed".
+    const rollup = rollupOf([insurance]);
+    expect(rollup.statesPresent.confirmed).toBe(1);
+    expect(rollup.statesPresent.historical).toBe(0);
+    expect(rollup.totals).toEqual({ min: 25000, target: 25000, conservative: 25000 });
   });
 });

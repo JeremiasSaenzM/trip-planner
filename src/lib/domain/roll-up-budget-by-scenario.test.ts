@@ -28,6 +28,7 @@ function line(overrides: Partial<BudgetLineForRollup>): BudgetLineForRollup {
     amountConservative: 100,
     currency: "USD",
     informationState: "confirmed",
+    closedOn: null,
     ...overrides,
   };
 }
@@ -155,7 +156,7 @@ describe("rollUpBudgetByScenario at the minimum basis", () => {
   });
 });
 
-describe("rollUpBudgetByScenario: a closed (historical) line counts at what it actually cost", () => {
+describe("rollUpBudgetByScenario: a closed line counts at what it actually cost", () => {
   const observed: FxRate[] = [{ currency: "EUR", rateKind: "observed", rateToUsd: 1.2, rateDate: "2026-10-01" }];
 
   it("uses the real total paid at all three bases, converted at the observed rate", () => {
@@ -165,7 +166,7 @@ describe("rollUpBudgetByScenario: a closed (historical) line counts at what it a
       asOfDate: "2026-10-05",
       rates: observed,
       budgetLines: [
-        line({ id: "closed", amountMin: 80, amountTarget: 100, amountConservative: 150, currency: "EUR", informationState: "historical" }),
+        line({ id: "closed", amountMin: 80, amountTarget: 100, amountConservative: 150, currency: "EUR", closedOn: "2026-10-04" }),
       ],
       payments: [
         { budgetLineId: "closed", paidAmount: 60, currency: "EUR" },
@@ -185,7 +186,7 @@ describe("rollUpBudgetByScenario: a closed (historical) line counts at what it a
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
       rates,
-      budgetLines: [line({ informationState: "historical" })],
+      budgetLines: [line({ closedOn: "2026-10-04" })],
       payments: [],
     });
     expect(result.totals).toEqual({ min: 0, target: 0, conservative: 0 });
@@ -198,7 +199,7 @@ describe("rollUpBudgetByScenario: a closed (historical) line counts at what it a
       asOfDate: "2026-10-05",
       rates,
       budgetLines: [
-        line({ id: "closed", category: "C", description: "Invented ferry", currency: "GBP", informationState: "historical" }),
+        line({ id: "closed", category: "C", description: "Invented ferry", currency: "GBP", closedOn: "2026-10-04" }),
       ],
       payments: [{ budgetLineId: "closed", paidAmount: 50, currency: "GBP" }],
     });
@@ -219,7 +220,7 @@ describe("rollUpBudgetByScenario: a closed (historical) line counts at what it a
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
       rates,
-      budgetLines: [line({ id: "closed", category: "C", currency: "QQQ", informationState: "historical" })],
+      budgetLines: [line({ id: "closed", category: "C", currency: "QQQ", closedOn: "2026-10-04" })],
       payments: [{ budgetLineId: "closed", paidAmount: 50, currency: "QQQ" }],
     });
     expect(result.missingRates).toEqual([{ category: "C", currency: "QQQ", rateKind: "observed" }]);
@@ -233,7 +234,7 @@ describe("rollUpBudgetByScenario: a closed (historical) line counts at what it a
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
       rates: [...rates, ...observed],
-      budgetLines: [line({ id: "closed", currency: "EUR", informationState: "historical" })],
+      budgetLines: [line({ id: "closed", currency: "EUR", closedOn: "2026-10-04" })],
       payments: [{ budgetLineId: "closed", paidAmount: 10, currency: "EUR" }],
     });
     expect(result.approximatePaid).toEqual([]);

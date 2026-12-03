@@ -584,6 +584,10 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(row.getByLabel("Date paid")).not.toHaveValue("");
     await row.getByLabel("Date paid").fill("2026-11-30");
     await row.getByLabel(/This settles the payment/).check();
+    // Its line's only payment, so settling it can finish the line too --
+    // a second statement, never ticked for the traveller.
+    await expect(row.getByLabel(/This also finishes its budget line/)).not.toBeChecked();
+    await row.getByLabel(/This also finishes its budget line/).check();
     await row.getByLabel("Reason for this change").fill("Paid the deposit in full");
     await row.getByRole("button", { name: "Record", exact: true }).click();
 
@@ -593,6 +597,14 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     // Never filed under a heading saying when it's due.
     await expect(page.getByRole("region", { name: "Still to pay" }).getByText("Host TBA deposit")).toHaveCount(0);
     await expect(paymentRow(page, "Host TBA deposit").getByTestId("payment-status-summary")).not.toContainText("Due on");
+
+    // The line closed on the day the money moved, and takes no new
+    // payments: it's gone from the add-payment picker.
+    await expect(page.getByLabel("Budget line").locator("option", { hasText: "Host TBA deposit" })).toHaveCount(0);
+    await page.goto(`/budget-lines?scenario=${datelessScenarioId}`);
+    await expect(budgetLineRow(page, "Host TBA deposit").getByTestId("budget-line-closed")).toContainText(
+      "Closed on Nov 30, 2026",
+    );
   });
 
   await test.step("the Scenario Overview names the event's unpublished dates, with a marker on the figure that rests on them", async () => {

@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 
 import { dataSource } from "@/lib/data";
 import { translatePostgresError } from "@/lib/data/error-messages";
-import { createBudgetLineInput, deleteBudgetLineInput, updateBudgetLineInput } from "@/lib/validation/budget-lines";
+import {
+  closeBudgetLineInput,
+  createBudgetLineInput,
+  deleteBudgetLineInput,
+  reopenBudgetLineInput,
+  updateBudgetLineInput,
+} from "@/lib/validation/budget-lines";
 
 import { initialFormActionState, type FormActionState } from "./form-action-state";
 import { firstIssueMessage, optionalNumber, optionalText } from "./server-action-helpers";
@@ -99,6 +105,44 @@ export async function updateBudgetLine(_previous: FormActionState, formData: For
   // (same id), so BudgetLineRowActions needs "success" to know to
   // switch itself back to view mode -- see savings-entries-ui.tsx's
   // own comment on the same pattern.
+  return { status: "success" };
+}
+
+// Closing and reopening are their own actions, never fields on the edit
+// form: the regular edit is a full-row replace that leaves closed_on
+// alone, the same reasoning as reverting a scenario's travel window.
+export async function closeBudgetLine(_previous: FormActionState, formData: FormData): Promise<FormActionState> {
+  const parsed = closeBudgetLineInput.safeParse({
+    id: formData.get("id"),
+    closedOn: formData.get("closedOn"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) return { status: "error", message: firstIssueMessage(parsed.error) };
+
+  try {
+    await dataSource.closeBudgetLine(parsed.data);
+  } catch (error) {
+    return { status: "error", message: translatePostgresError(error as { message: string }) };
+  }
+
+  revalidateAll();
+  return { status: "success" };
+}
+
+export async function reopenBudgetLine(_previous: FormActionState, formData: FormData): Promise<FormActionState> {
+  const parsed = reopenBudgetLineInput.safeParse({
+    id: formData.get("id"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) return { status: "error", message: firstIssueMessage(parsed.error) };
+
+  try {
+    await dataSource.reopenBudgetLine(parsed.data);
+  } catch (error) {
+    return { status: "error", message: translatePostgresError(error as { message: string }) };
+  }
+
+  revalidateAll();
   return { status: "success" };
 }
 

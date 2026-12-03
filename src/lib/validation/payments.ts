@@ -104,6 +104,7 @@ export const recordPaymentInput = z.object({
   amount: z.number().positive(),
   paidOn: dateNotInFuture,
   settles: z.boolean(),
+  closesLine: z.boolean(),
   reason: changeReason,
 });
 

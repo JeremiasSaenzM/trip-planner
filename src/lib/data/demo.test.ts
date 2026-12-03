@@ -108,6 +108,7 @@ describe("demoDataSource writes", () => {
         amount: 50,
         paidOn: "2026-01-01",
         settles: false,
+        closesLine: false,
         reason: "Test",
       }),
     ).rejects.toThrow(/disabled in demo mode/);

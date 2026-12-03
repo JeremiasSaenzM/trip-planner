@@ -26,6 +26,8 @@ export type BudgetLineForRollup = {
   amountConservative: number;
   currency: string;
   informationState: InfoState;
+  /** Null while open; a date once the traveller has closed it (lineIsClosed()). */
+  closedOn: string | null;
 };
 
 export type RollUpBudgetByScenarioInput = {
