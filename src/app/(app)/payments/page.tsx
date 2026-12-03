@@ -17,6 +17,7 @@ import { Card, EmptyState, noDepartureReason } from "../dashboard-ui";
 import { formatAmount, formatDate } from "../format";
 import { AddPaymentForm, PaymentRowActions } from "../payment-write-ui";
 import { REFUNDABILITY_LABELS, STATUS_LABELS, TIMING_LABELS } from "../payment-labels";
+import { groupPaymentsForPage } from "./group-payments";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -72,16 +73,14 @@ async function PaymentsScreen({ searchParams }: { searchParams: PageProps<"/paym
     );
   }
 
-  // The split is by the departure date the savings plan uses (the trip's
-  // own, else the event's first day -- resolveDepartureDate()). With
-  // neither there's no line to split on -- so say that, and list
-  // everything under a neutral heading rather than silently calling it
-  // all "before you leave".
-  const departureDate = departure?.date ?? null;
-  const preTrip =
-    departureDate === null ? [] : payments.filter((p) => p.dueDate === null || p.dueDate < departureDate);
-  const duringTrip =
-    departureDate === null ? [] : payments.filter((p) => p.dueDate !== null && p.dueDate >= departureDate);
+  // Two lists, plainly named: what's still to pay, and what's done
+  // (groupPaymentsForPage()). A settled payment is only ever in the
+  // second -- never under a heading saying when it's due. What's still to
+  // pay is split by the departure date the savings plan uses
+  // (resolveDepartureDate()); with no departure date there's no line to
+  // split on, so say that rather than silently calling it all "before
+  // you leave".
+  const groups = groupPaymentsForPage(payments, departure?.date ?? null);
 
   const groupProps = { asOfDate, budgetLines, tripPayments, sources, basis: data.basis };
 
@@ -99,20 +98,39 @@ async function PaymentsScreen({ searchParams }: { searchParams: PageProps<"/paym
 
       <Card>{addForm}</Card>
 
-      {departureDate === null ? (
-        <>
-          <p data-testid="no-payment-split" className="text-sm text-zinc-600 dark:text-zinc-400">
-            {noDepartureReason(event)}, so payments can&apos;t be split into &ldquo;before you leave&rdquo; and
-            &ldquo;during the trip&rdquo;.
-          </p>
-          <PaymentGroup title="All payments" payments={payments} {...groupProps} />
-        </>
-      ) : (
-        <>
-          <PaymentGroup title="Due before you leave" payments={preTrip} {...groupProps} />
-          <PaymentGroup title="Due during the trip" payments={duringTrip} {...groupProps} />
-        </>
-      )}
+      <section aria-labelledby="still-to-pay" className="space-y-3">
+        <h2 id="still-to-pay" className="text-lg font-semibold">
+          Still to pay
+        </h2>
+        {!groups.split ? (
+          <>
+            <p data-testid="no-payment-split" className="text-sm text-zinc-600 dark:text-zinc-400">
+              {noDepartureReason(event)}, so payments can&apos;t be split into &ldquo;before you leave&rdquo; and
+              &ldquo;during the trip&rdquo;.
+            </p>
+            <PaymentGroup payments={groups.all} {...groupProps} />
+          </>
+        ) : (
+          <>
+            <PaymentGroup title="Due before you leave" payments={groups.beforeYouLeave} {...groupProps} />
+            <PaymentGroup title="Due during the trip" payments={groups.duringTrip} {...groupProps} />
+          </>
+        )}
+        {(groups.split ? groups.beforeYouLeave.length + groups.duringTrip.length : groups.all.length) === 0 && (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing left to pay.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="paid" className="space-y-3">
+        <h2 id="paid" className="text-lg font-semibold">
+          Paid
+        </h2>
+        {groups.paid.length === 0 ? (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing paid in full yet.</p>
+        ) : (
+          <PaymentGroup payments={groups.paid} {...groupProps} />
+        )}
+      </section>
     </div>
   );
 }
@@ -126,7 +144,9 @@ function PaymentGroup({
   sources,
   basis,
 }: {
-  title: string;
+  /** A sub-heading inside "Still to pay"; none for a list that is the
+   * whole section. */
+  title?: string;
   payments: Payment[];
   asOfDate: string;
   budgetLines: BudgetLine[];
@@ -136,13 +156,12 @@ function PaymentGroup({
 }) {
   if (payments.length === 0) return null;
 
-  const sorted = [...payments].sort((a, b) => (a.dueDate ?? "9999-99-99").localeCompare(b.dueDate ?? "9999-99-99"));
 
   return (
     <div className="space-y-2">
-      <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{title}</h2>
+      {title && <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{title}</h3>}
       <div className="space-y-2">
-        {sorted.map((payment) => (
+        {payments.map((payment) => (
           <PaymentRow
             key={payment.id}
             payment={payment}
@@ -201,8 +220,11 @@ function PaymentRow({
         <div className="min-w-0">
           <p className="font-medium">{payment.description}</p>
           <p data-testid="payment-status-summary" className="text-xs text-zinc-500 dark:text-zinc-400">
-            {STATUS_LABELS[payment.status]} · {TIMING_LABELS[payment.timingType]} ·{" "}
-            {REFUNDABILITY_LABELS[payment.refundability]}
+            {/* A settled payment has no timing left to describe: "Due on
+                date" would read as an outstanding bill. */}
+            {payment.status === "paid"
+              ? `${STATUS_LABELS.paid} · ${REFUNDABILITY_LABELS[payment.refundability]}`
+              : `${STATUS_LABELS[payment.status]} · ${TIMING_LABELS[payment.timingType]} · ${REFUNDABILITY_LABELS[payment.refundability]}`}
           </p>
         </div>
         <div className="shrink-0 text-right">
@@ -222,6 +244,12 @@ function PaymentRow({
               Its budget line is closed: not in the savings plan
             </p>
           )}
+          {payment.status !== "paid" && payment.paidAmount > 0 && (
+            <p data-testid="payment-paid-so-far" className="text-xs text-zinc-500 dark:text-zinc-400">
+              {formatAmount(payment.paidAmount, payment.currency)} paid of {formatAmount(total, payment.currency)}
+              {!fixed && ` (${BASIS_LABELS[basis]})`}
+            </p>
+          )}
           {dueLater > 0 && (
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               {formatAmount(dueLater, payment.currency)} due later
@@ -230,11 +258,13 @@ function PaymentRow({
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-        <span>
-          {payment.status === "paid"
-            ? "Paid"
-            : `Due ${payment.dueDate ? formatDate(payment.dueDate) : "no date yet"}`}
-        </span>
+        {payment.status === "paid" ? (
+          <span data-testid="payment-paid-record">
+            {formatAmount(payment.paidAmount, payment.currency)} paid of {formatAmount(payment.totalAmount ?? payment.paidAmount, payment.currency)}
+          </span>
+        ) : (
+          <span>Due {payment.dueDate ? formatDate(payment.dueDate) : "no date yet"}</span>
+        )}
         {payment.cancellationDeadline &&
           (cancellationSoon ? (
             <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
