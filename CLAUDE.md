@@ -59,6 +59,8 @@ Any PR with a migration: after merge, run `supabase db push --dry-run`, show the
 
 These come from the planning system. Encode them in the schema and in tested functions in `src/lib/domain/`, not just in UI text.
 
+**Form defaults.** A form default may pre-fill something structural or unambiguous, but never a fact about the world. Where the schema offers an "unknown" or unestablished value, that is the default; otherwise the field starts empty and must be chosen.
+
 **Information states.** Every amount, date, or fact carries one: `confirmed`, `estimate`, `assumption`, `decision`, `pending`, `historical`, `conflicting`. Values never change state silently. A `confirmed` value requires a source.
 
 **Sources.** A source has provider, tier (1 official, 2 operational/booking engine, 3 aggregator, 4 secondary, 5 community, 6 model estimate), URL, observation date, and applicable period. Never invent sources.
