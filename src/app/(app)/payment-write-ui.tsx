@@ -151,7 +151,15 @@ export function AddPaymentForm({
           <label htmlFor="payment-refundability" className={labelClass}>
             Refundability
           </label>
-          <select id="payment-refundability" name="refundability" required className={inputClass}>
+          {/* Unknown until the traveller says otherwise: "refundable" is a
+              fact about the booking, never a default. */}
+          <select
+            id="payment-refundability"
+            name="refundability"
+            required
+            defaultValue="unknown"
+            className={inputClass}
+          >
             {Object.entries(REFUNDABILITY_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}

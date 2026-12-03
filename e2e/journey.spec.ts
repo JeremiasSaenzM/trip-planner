@@ -180,6 +180,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.getByLabel("Description").fill("Registration fee");
     await page.getByLabel("Budget category").selectOption("A");
     await page.getByLabel("Amount").fill("300");
+    // Nothing established it yet, so the form doesn't claim it.
+    await expect(page.getByLabel("Refundability")).toHaveValue("unknown");
     await page.getByLabel("Refundability").selectOption("refundable");
     await page.getByLabel("Timing").selectOption("due_on_date");
     await page.getByLabel("Due date (optional)").fill("2027-02-01");
