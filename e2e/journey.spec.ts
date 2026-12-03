@@ -580,13 +580,16 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     const row = paymentRow(page, "Host TBA deposit");
     await row.getByRole("button", { name: "Record payment", exact: true }).click();
     await row.getByLabel("Amount paid").fill("45");
+    // Defaults to today, and can be changed to the day the money moved.
+    await expect(row.getByLabel("Date paid")).not.toHaveValue("");
+    await row.getByLabel("Date paid").fill("2026-11-30");
     await row.getByLabel(/This settles the payment/).check();
     await row.getByLabel("Reason for this change").fill("Paid the deposit in full");
     await row.getByRole("button", { name: "Record", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "Paid", exact: true })).toBeVisible();
     const done = page.getByRole("region", { name: "Paid" });
-    await expect(done.getByTestId("payment-paid-record")).toContainText("$45.00 paid of $45.00");
+    await expect(done.getByTestId("payment-paid-record")).toContainText("$45.00 paid of $45.00, paid on Nov 30, 2026");
     // Never filed under a heading saying when it's due.
     await expect(page.getByRole("region", { name: "Still to pay" }).getByText("Host TBA deposit")).toHaveCount(0);
     await expect(paymentRow(page, "Host TBA deposit").getByTestId("payment-status-summary")).not.toContainText("Due on");

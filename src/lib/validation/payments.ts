@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { PaymentStatus, PaymentTiming, Refundability } from "@/lib/data/types";
 
 import { budgetCategory } from "./budget-lines";
-import { changeReason, checkConfirmedNeedsSource, currencyCode, id, infoState } from "./shared";
+import { changeReason, checkConfirmedNeedsSource, currencyCode, dateNotInFuture, id, infoState } from "./shared";
 
 // A share of a budget line: more than none of it, at most all of it --
 // payments_share_range. The forms ask for a percentage and divide by 100.
@@ -102,7 +102,14 @@ export const deletePaymentInput = z.object({
 export const recordPaymentInput = z.object({
   paymentId: id,
   amount: z.number().positive(),
+  paidOn: dateNotInFuture,
   settles: z.boolean(),
+  reason: changeReason,
+});
+
+export const setPaymentPaidOnInput = z.object({
+  paymentId: id,
+  paidOn: dateNotInFuture,
   reason: changeReason,
 });
 
@@ -150,5 +157,6 @@ export const updatePaymentDetailsInput = z
 export type CreatePaymentInput = z.infer<typeof createPaymentInput>;
 export type DeletePaymentInput = z.infer<typeof deletePaymentInput>;
 export type RecordPaymentInput = z.infer<typeof recordPaymentInput>;
+export type SetPaymentPaidOnInput = z.infer<typeof setPaymentPaidOnInput>;
 export type UpdatePaymentStatusInput = z.infer<typeof updatePaymentStatusInput>;
 export type UpdatePaymentDetailsInput = z.infer<typeof updatePaymentDetailsInput>;

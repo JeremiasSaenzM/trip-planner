@@ -158,6 +158,9 @@ insert into payments (
    'pending', null, 'optional', 'planned', 'estimate',
    null, 'unknown');
 
+-- The paid registration fee was paid on a (fake) day of its own.
+update payments set paid_on = '2026-09-18' where id = '80000000-0000-0000-0000-000000000001';
+
 insert into savings_entries (id, owner_id, trip_id, amount, currency, recorded_on, note) values
   ('90000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
    '20000000-0000-0000-0000-000000000001', 300, 'EUR', '2026-08-01', 'Fictional initial savings'),

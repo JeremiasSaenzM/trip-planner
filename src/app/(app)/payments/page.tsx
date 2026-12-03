@@ -248,6 +248,7 @@ function PaymentRow({
             <p data-testid="payment-paid-so-far" className="text-xs text-zinc-500 dark:text-zinc-400">
               {formatAmount(payment.paidAmount, payment.currency)} paid of {formatAmount(total, payment.currency)}
               {!fixed && ` (${BASIS_LABELS[basis]})`}
+              {`, ${paidOnText(payment.paidOn, "last")}`}
             </p>
           )}
           {dueLater > 0 && (
@@ -260,7 +261,8 @@ function PaymentRow({
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
         {payment.status === "paid" ? (
           <span data-testid="payment-paid-record">
-            {formatAmount(payment.paidAmount, payment.currency)} paid of {formatAmount(payment.totalAmount ?? payment.paidAmount, payment.currency)}
+            {formatAmount(payment.paidAmount, payment.currency)} paid of{" "}
+            {formatAmount(payment.totalAmount ?? payment.paidAmount, payment.currency)}, {paidOnText(payment.paidOn)}
           </span>
         ) : (
           <span>Due {payment.dueDate ? formatDate(payment.dueDate) : "no date yet"}</span>
@@ -285,6 +287,14 @@ function PaymentRow({
       />
     </Card>
   );
+}
+
+// When the money moved, in words -- or saying plainly that nobody
+// recorded it (a payment recorded before the date existed), never a
+// blank that reads as "today" or a guess.
+function paidOnText(paidOn: string | null, prefix?: "last"): string {
+  if (paidOn === null) return "date paid not recorded";
+  return `${prefix ? "last paid" : "paid"} on ${formatDate(paidOn)}`;
 }
 
 function addDays(date: string, days: number): string {
