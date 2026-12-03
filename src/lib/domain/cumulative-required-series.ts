@@ -16,7 +16,12 @@ export type CumulativeRequiredPoint = {
  * owed by then (calculateRequiredSavings()'s schedule, so already after
  * the departure rule and the income rule). Past-due deadlines get no
  * point of their own -- they're already inside the first future
- * deadline's cumulative figure. Empty when nothing is due in future.
+ * deadline's cumulative figure. A deadline that adds nothing at this
+ * basis gets no point either: calculateRequiredSavings() builds one
+ * schedule for all three bases, so a date can owe something at Target
+ * and nothing at Minimum (a line's remainder its payments cover at the
+ * minimum only) -- and a deadline of $0 is not a deadline. Empty when
+ * nothing more is due in future.
  *
  * The one place a schedule becomes a plotted line: the per-scenario
  * savings schedule chart and every line on the scenario comparison
@@ -28,7 +33,10 @@ export function cumulativeRequiredSeries(
   basis: Basis,
   asOfDate: string,
 ): CumulativeRequiredPoint[] {
-  const future = schedule.filter((entry) => !entry.isPastDue);
+  const future = schedule.filter(
+    (entry, index) =>
+      !entry.isPastDue && cumulativeAt(entry, basis) > (index === 0 ? 0 : cumulativeAt(schedule[index - 1], basis)),
+  );
   if (future.length === 0) return [];
   return [
     { date: asOfDate, cumulativeUsd: 0, monthsUntil: 0 },
