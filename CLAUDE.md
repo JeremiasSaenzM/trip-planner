@@ -77,6 +77,7 @@ These come from the planning system. Encode them in the schema and in tested fun
   A Event fees · B International transport · C Accommodation · D Local/intercity transport · E Food · F Activities · G Connectivity · H Insurance · I Pre-trip · J Contingency.
 - Every budget line has Minimum / Target / Conservative values. Target is the planning reference; Conservative is the financial-safety test.
 - Keep the original currency of every expense. Base currency is USD. Conversions record the rate and its date.
+- Money already paid converts at the observed rate, else the best rate on record (`convertPaidToUsd()`): a real expense is never left out of a total for want of a rate. A total that used a planning rate this way carries a `*` and a note naming the payment, its own amount and the rate used. Only a currency with no rate at all is reported missing. Planned figures get no fallback: a missing conservative rate is never replaced by the base one.
 
 **Savings.** The app tells me the **required** monthly saving (target and conservative): remaining amount ÷ the income dates left before the deadline (`incomeDatesBetween()`: whole paydays after today, up to and including the deadline — never fractional months), per deadline. It never asks for or plans around my "savings capacity". If I record money already set aside, it recalculates what's left.
 

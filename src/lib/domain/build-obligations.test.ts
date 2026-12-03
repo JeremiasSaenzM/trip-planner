@@ -217,7 +217,63 @@ describe("buildObligations", () => {
       asOfDate: "2027-01-01",
     });
 
-    expect(result).toEqual({ status: "no_departure_date", availableUsd: 400, missingRates: [] });
+    expect(result).toEqual({ status: "no_departure_date", availableUsd: 400, approximatePaid: [], missingRates: [] });
+  });
+
+  describe("money already paid in a currency with no observed rate", () => {
+    const settled: PaymentForObligations = {
+      id: "P-settled",
+      budgetLineId: "L-invented",
+      description: "Invented museum pass",
+      totalAmount: 25000,
+      share: null,
+      paidAmount: 25000,
+      currency: "QQQ",
+      dueDate: "2027-03-31",
+      status: "paid",
+      informationState: "estimate",
+    };
+    const input = {
+      payments: [settled],
+      allTripPayments: [settled],
+      budgetLines: [],
+      savingsEntries: [{ amountUsd: 500, recordedOn: "2027-01-01" }],
+      departureDate: DEPARTURE,
+      departureDateConfirmed: true,
+      incomeCadence: TRAVELLER_INCOME_CADENCE,
+      asOfDate: "2027-04-01",
+    };
+
+    it("is counted at the planning rate and listed as approximate, not dropped", () => {
+      const result = buildObligations({
+        ...input,
+        rates: [
+          { currency: "QQQ", rateKind: "planning_base", rateToUsd: 0.002, rateDate: "2027-01-01" },
+          { currency: "QQQ", rateKind: "planning_conservative", rateToUsd: 0.0025, rateDate: "2027-01-01" },
+        ],
+      });
+      expect(result.availableUsd).toBeCloseTo(450, 6);
+      expect(result.missingRates).toEqual([]);
+      expect(result.approximatePaid).toEqual([
+        {
+          description: "Invented museum pass",
+          amount: 25000,
+          currency: "QQQ",
+          amountUsd: 50,
+          rateKind: "planning_base",
+          rateDate: "2027-01-01",
+        },
+      ]);
+    });
+
+    it("is missing only when the currency has no rate of any kind", () => {
+      const result = buildObligations({ ...input, rates: [] });
+      expect(result.availableUsd).toBe(500);
+      expect(result.approximatePaid).toEqual([]);
+      expect(result.missingRates).toEqual([
+        { description: "Invented museum pass (paid)", currency: "QQQ", rateKind: "observed" },
+      ]);
+    });
   });
 
   it("clamps a pay-at-property payment due after departure, raising the monthly requirement vs. its original date", () => {
@@ -324,6 +380,7 @@ describe("buildObligations", () => {
           tripId: "T1",
           scenarioId: "S1",
           category: "B",
+          description: line.description,
           amountMin: line.amountTarget,
           amountTarget: line.amountTarget,
           amountConservative: line.amountConservative,
@@ -469,6 +526,7 @@ describe("buildObligations at the minimum basis", () => {
           tripId: "T1",
           scenarioId: "S1",
           category: "B",
+          description: line.description,
           amountMin: line.amountMin,
           amountTarget: line.amountTarget,
           amountConservative: line.amountConservative,

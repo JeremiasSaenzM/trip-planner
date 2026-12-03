@@ -1,10 +1,10 @@
 import type { FxRate } from "./convert-to-usd";
 import type { RateKind } from "./types";
 
-// The two kinds anything in this app ever looks up through convertToUsd()
-// -- rollUpBudgetByScenario() and buildObligations() each check exactly
-// these two. "observed" is never looked up by either, so it's not part
-// of "missing" here.
+// The two kinds a planned figure needs, with no fallback between them.
+// "observed" is only ever looked up for money already paid, through
+// convertPaidToUsd(), which falls back to these two -- so a currency
+// without an observed rate isn't missing anything, just approximate.
 const RATE_KINDS_NEEDED: RateKind[] = ["planning_base", "planning_conservative"];
 
 export type MissingFxRate = { currency: string; rateKind: RateKind };

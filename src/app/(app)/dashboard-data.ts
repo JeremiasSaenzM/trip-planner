@@ -30,6 +30,7 @@ import {
 import type { BuiltObligation, MissingObligationRate } from "@/lib/domain/build-obligations";
 import type { BuildParallelSavingsPlanResult } from "@/lib/domain/build-parallel-savings-plan";
 import type { CalculateRequiredSavingsResult } from "@/lib/domain/calculate-required-savings";
+import type { ApproximatePaidConversion } from "@/lib/domain/convert-paid-to-usd";
 import { checkBudgetLineDaysAddUp, type BudgetLineDaysCheckResult } from "@/lib/domain/check-budget-line-days-add-up";
 import { checkBudgetLineMatchesStay, type BudgetLineStayMismatch } from "@/lib/domain/check-budget-line-matches-stay";
 import {
@@ -134,6 +135,9 @@ export type DashboardData =
        * same as rollup.missingRates is for budget lines. When
        * noDepartureDate, only already-paid amounts can be missing one. */
       missingPaymentRates: MissingObligationRate[];
+      /** Money already paid, counted in availableUsd at a planning rate
+       * because no observed rate is on record (convertPaidToUsd()). */
+      approximatePaid: ApproximatePaidConversion[];
       /** Global -- sources have no trip_id of their own (see
        * supabase/migrations/20261012130400_sources.sql). */
       sources: Source[];
@@ -425,6 +429,7 @@ export async function loadDashboardData(params: {
       openItems: tripOpenItems,
       savingsEntries: tripSavingsEntries,
       missingPaymentRates: obligationsResult.missingRates,
+      approximatePaid: obligationsResult.approximatePaid,
       sources,
       fxRates: rates,
       missingFxRates,
@@ -478,6 +483,7 @@ export async function loadDashboardData(params: {
     openItems: tripOpenItems,
     savingsEntries: tripSavingsEntries,
     missingPaymentRates: obligationsResult.missingRates,
+    approximatePaid: obligationsResult.approximatePaid,
     sources,
     fxRates: rates,
     missingFxRates,

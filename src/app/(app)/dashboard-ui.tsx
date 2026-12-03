@@ -1,5 +1,8 @@
 import type { TripEvent } from "@/lib/data/types";
 
+import type { ApproximatePaidConversion } from "@/lib/domain/convert-paid-to-usd";
+
+import { approximateRateNote } from "./approximate-rate-text";
 import { formatUsd } from "./format";
 
 // Why there's no departure date to plan against, in plain words --
@@ -45,6 +48,29 @@ export function RangeFigure({
         {formatUsd(value)}
       </p>
     </div>
+  );
+}
+
+// The marker on a total that counts money paid at a planning rate, and
+// the one note under it naming which payments and which rate. Rendered
+// per affected total, never once per page: a reader has to see which
+// figure the approximation is in.
+export function ApproximateMark({ conversions }: { conversions: ApproximatePaidConversion[] }) {
+  if (conversions.length === 0) return null;
+  return (
+    <span data-testid="approximate-mark" title="Includes money paid, converted at a planning rate">
+      *
+    </span>
+  );
+}
+
+export function ApproximateNote({ conversions }: { conversions: ApproximatePaidConversion[] }) {
+  const note = approximateRateNote(conversions);
+  if (note === null) return null;
+  return (
+    <p data-testid="approximate-note" className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+      {note}
+    </p>
   );
 }
 

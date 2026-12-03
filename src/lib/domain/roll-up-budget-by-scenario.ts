@@ -1,5 +1,6 @@
 import { lineIsClosed, type PaymentForObligations } from "./build-obligations";
 import { calculateLineActualCost } from "./calculate-line-actual-cost";
+import { convertPaidToUsd, type ApproximatePaidConversion } from "./convert-paid-to-usd";
 import { convertToUsd, type FxRate } from "./convert-to-usd";
 import type { BudgetCategory, InfoState, RateKind } from "./types";
 
@@ -19,6 +20,7 @@ export type BudgetLineForRollup = {
   tripId: string;
   scenarioId: string | null;
   category: BudgetCategory;
+  description: string;
   amountMin: number;
   amountTarget: number;
   amountConservative: number;
@@ -50,6 +52,9 @@ export type RollUpBudgetByScenarioResult = {
   /** Every line a rate couldn't be found for -- that line's contribution
    * is excluded from totals, never silently dropped without a trace. */
   missingRates: MissingRate[];
+  /** A closed line's actual cost converted at a planning rate, because
+   * no observed rate is on record: counted in the totals, and said. */
+  approximatePaid: ApproximatePaidConversion[];
   complete: boolean;
 };
 
@@ -61,8 +66,8 @@ export type RollUpBudgetByScenarioResult = {
  * financial-safety-test split in CLAUDE.md.
  *
  * A closed line (lineIsClosed()) counts at what it actually cost
- * (calculateLineActualCost()) at all three bases -- converted at the
- * observed rate, as money already paid is everywhere else -- not at its
+ * (calculateLineActualCost()) at all three bases -- converted the way
+ * money already paid is everywhere else (convertPaidToUsd()) -- not at its
  * planned spread. Its planned figures stay stored for comparing plan
  * with reality; they just stop feeding the range, so the gap between
  * minimum and conservative closes as real prices replace guesses
@@ -78,6 +83,7 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
     number
   >;
   const missingRates: MissingRate[] = [];
+  const approximatePaid: ApproximatePaidConversion[] = [];
 
   const includedLines = input.budgetLines.filter(
     (line) => line.tripId === input.tripId && (line.scenarioId === input.scenarioId || line.scenarioId === null),
@@ -90,18 +96,27 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
       let actualUsd = 0;
       let missing = false;
       for (const cost of calculateLineActualCost(line.id, input.payments)) {
-        const converted = convertToUsd({
+        const converted = convertPaidToUsd({
           amount: cost.amount,
           currency: cost.currency,
-          rateKind: "observed",
           rates: input.rates,
           asOfDate: input.asOfDate,
         });
         if (converted === null) {
           missingRates.push({ category: line.category, currency: cost.currency, rateKind: "observed" });
           missing = true;
-        } else {
-          actualUsd += converted.amountUsd;
+          continue;
+        }
+        actualUsd += converted.amountUsd;
+        if (converted.approximate) {
+          approximatePaid.push({
+            description: line.description,
+            amount: cost.amount,
+            currency: cost.currency,
+            amountUsd: converted.amountUsd,
+            rateKind: converted.rateKind,
+            rateDate: converted.rateDate,
+          });
         }
       }
       if (!missing) {
@@ -158,6 +173,7 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
     statesPresent,
     allConfirmed: includedLines.length > 0 && includedLines.every((line) => line.informationState === "confirmed"),
     missingRates,
+    approximatePaid,
     complete: missingRates.length === 0,
   };
 }

@@ -17,7 +17,17 @@ import { CONFIDENCE_LABELS, CONFIDENCE_NOT_ASSESSED } from "../confidence-labels
 import { BASIS_LABELS, DashboardControls, TripSwitcher } from "../dashboard-controls";
 import { loadDashboardData, type DashboardData } from "../dashboard-data";
 import { dashboardHref } from "../dashboard-query";
-import { Card, CardLabel, Caveat, EmptyState, noDepartureReason, RangeFigure, UnconfirmedMarker } from "../dashboard-ui";
+import {
+  ApproximateMark,
+  ApproximateNote,
+  Card,
+  CardLabel,
+  Caveat,
+  EmptyState,
+  noDepartureReason,
+  RangeFigure,
+  UnconfirmedMarker,
+} from "../dashboard-ui";
 import { DeadlinePotList } from "../deadline-pots-ui";
 import { AddFlightOptionForm, FlightOptionComparisonTable, FlightOptionList } from "../flight-write-ui";
 import { formatDate, formatObservationAge, formatUsd } from "../format";
@@ -250,6 +260,9 @@ async function ScenarioOverview({ searchParams }: { searchParams: PageProps<"/sc
               rate, excluded from these totals.
             </Caveat>
           )}
+          {/* Directly under the range it explains, the way the
+              missing-rate caveat above is. */}
+          <ApproximateNote conversions={rollup.approximatePaid} />
           <div className="mt-4">
             <CardLabel>Required monthly saving</CardLabel>
             {binding === null ? (
@@ -259,10 +272,12 @@ async function ScenarioOverview({ searchParams }: { searchParams: PageProps<"/sc
             ) : (
               <p data-testid="scenario-required-saving" className="text-2xl font-semibold tracking-tight">
                 {formatUsd(binding)}
+                <ApproximateMark conversions={data.approximatePaid} />
                 {data.provisional && <UnconfirmedMarker />}
                 <span className="ml-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">/month</span>
               </p>
             )}
+            {binding !== null && <ApproximateNote conversions={data.approximatePaid} />}
             <p data-testid="selected-basis" className="text-xs text-zinc-500 dark:text-zinc-400">
               Showing the {BASIS_LABELS[data.basis]} basis.
             </p>
