@@ -10,7 +10,7 @@ import { BudgetByCategoryChart, SavingsScheduleChart } from "./charts";
 import { DashboardControls, TripSwitcher } from "./dashboard-controls";
 import { dashboardHref } from "./dashboard-query";
 import { loadDashboardData } from "./dashboard-data";
-import { Card, CardLabel, Caveat, noDepartureReason, RangeFigure } from "./dashboard-ui";
+import { ApproximateMark, ApproximateNote, Card, CardLabel, Caveat, noDepartureReason, RangeFigure } from "./dashboard-ui";
 import { DeadlinePotList } from "./deadline-pots-ui";
 import { formatUsd } from "./format";
 import { departureAnchorText } from "./pot-item-text";
@@ -222,7 +222,9 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
           <>
             <p data-testid="required-monthly-saving" className="text-3xl font-semibold tracking-tight">
               {formatUsd(binding ?? 0)}
+              <ApproximateMark conversions={data.approximatePaid} />
             </p>
+            <ApproximateNote conversions={data.approximatePaid} />
             {departure && (
               <p data-testid="departure-anchor" className="text-xs text-zinc-500 dark:text-zinc-400">
                 {departureAnchorText(departure, data.departureSaveBy)}
@@ -245,7 +247,9 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
         <CardLabel>Money set aside</CardLabel>
         <p data-testid="available-balance" className="mt-1 text-3xl font-semibold tracking-tight">
           {formatUsd(availableUsd)}
+          <ApproximateMark conversions={data.approximatePaid} />
         </p>
+        <ApproximateNote conversions={data.approximatePaid} />
         <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
           Available, after what&apos;s already been paid.
         </p>
@@ -256,7 +260,10 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
       </Card>
 
       <Card>
-        <CardLabel>Trip cost range</CardLabel>
+        <CardLabel>
+          Trip cost range
+          <ApproximateMark conversions={rollup.approximatePaid} />
+        </CardLabel>
         <div className="mt-1 flex items-start gap-4">
           <RangeFigure label="Min" value={rollup.totals.min} />
           <RangeFigure label="Target" value={rollup.totals.target} emphasize testId="trip-cost-range-target" />
@@ -268,6 +275,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
             rate, excluded from these totals.
           </Caveat>
         )}
+        <ApproximateNote conversions={rollup.approximatePaid} />
       </Card>
 
       <Card>

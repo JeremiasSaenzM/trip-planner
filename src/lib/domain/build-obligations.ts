@@ -1,3 +1,4 @@
+import { convertPaidToUsd, type ApproximatePaidConversion } from "./convert-paid-to-usd";
 import { convertToUsd, type FxRate } from "./convert-to-usd";
 import type { SavingsEntry } from "./calculate-required-savings";
 import { lastIncomeDateOnOrBefore, type IncomeCadence } from "./income-cadence";
@@ -238,6 +239,9 @@ export type BuildObligationsResult =
        * what's already been paid is a fact about the past, independent
        * of when the trip starts. Only the obligations need a date. */
       availableUsd: number;
+      /** Paid amounts in availableUsd converted at a planning rate,
+       * because no observed rate is on record. Counted, and said. */
+      approximatePaid: ApproximatePaidConversion[];
       /** Only already-paid amounts that couldn't be converted -- no
        * obligation is built, so none of those can be missing a rate. */
       missingRates: MissingObligationRate[];
@@ -245,10 +249,11 @@ export type BuildObligationsResult =
   | {
       status: "ready";
       obligations: BuiltObligation[];
-      /** Total savings minus total already paid (observed rate), across
+      /** Total savings minus total already paid (convertPaidToUsd()), across
        * every payment -- including cancelled ones, since that money is
        * already spent regardless of a later cancellation. */
       availableUsd: number;
+      approximatePaid: ApproximatePaidConversion[];
       /** True when departureDateConfirmed is false. */
       provisional: boolean;
       missingRates: MissingObligationRate[];
@@ -323,16 +328,40 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     .filter((entry) => entry.recordedOn <= input.asOfDate)
     .reduce((sum, entry) => sum + entry.amountUsd, 0);
 
+  // Money already paid is a fact, so it always counts: at the observed
+  // rate, else the best rate on record, flagged as approximate
+  // (convertPaidToUsd()). Missing only when the currency has no rate at all.
+  const approximatePaid: ApproximatePaidConversion[] = [];
   const paidUsd = input.allTripPayments.reduce((sum, payment) => {
     if (payment.paidAmount <= 0) return sum;
-    const amount = toUsd(payment.paidAmount, payment.currency, "observed", `${payment.description} (paid)`);
-    return sum + (amount ?? 0);
+    const description = `${payment.description} (paid)`;
+    const converted = convertPaidToUsd({
+      amount: payment.paidAmount,
+      currency: payment.currency,
+      rates: input.rates,
+      asOfDate: input.asOfDate,
+    });
+    if (converted === null) {
+      missingRates.push({ description, currency: payment.currency, rateKind: "observed" });
+      return sum;
+    }
+    if (converted.approximate) {
+      approximatePaid.push({
+        description: payment.description,
+        amount: payment.paidAmount,
+        currency: payment.currency,
+        amountUsd: converted.amountUsd,
+        rateKind: converted.rateKind,
+        rateDate: converted.rateDate,
+      });
+    }
+    return sum + converted.amountUsd;
   }, 0);
 
   const availableUsd = savedUsd - paidUsd;
 
   if (input.departureDate === null) {
-    return { status: "no_departure_date", availableUsd, missingRates };
+    return { status: "no_departure_date", availableUsd, approximatePaid, missingRates };
   }
   const departureDate = input.departureDate;
   const departureSaveBy = lastIncomeDateOnOrBefore(departureDate, input.incomeCadence);
@@ -449,6 +478,7 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     status: "ready",
     obligations,
     availableUsd,
+    approximatePaid,
     provisional: !input.departureDateConfirmed,
     missingRates,
     departureDate,

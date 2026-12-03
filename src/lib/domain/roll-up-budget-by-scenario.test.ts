@@ -22,6 +22,7 @@ function line(overrides: Partial<BudgetLineForRollup>): BudgetLineForRollup {
     tripId: "trip-1",
     scenarioId: "scenario-1",
     category: "A",
+    description: "Invented line",
     amountMin: 100,
     amountTarget: 100,
     amountConservative: 100,
@@ -190,16 +191,51 @@ describe("rollUpBudgetByScenario: a closed (historical) line counts at what it a
     expect(result.totals).toEqual({ min: 0, target: 0, conservative: 0 });
   });
 
-  it("reports a missing observed rate instead of dropping the line silently", () => {
+  it("counts what was paid at the planning rate when nothing was observed, and says so", () => {
     const result = rollUpBudgetByScenario({
       tripId: "trip-1",
       scenarioId: "scenario-1",
       asOfDate: "2026-10-05",
       rates,
-      budgetLines: [line({ id: "closed", category: "C", currency: "GBP", informationState: "historical" })],
+      budgetLines: [
+        line({ id: "closed", category: "C", description: "Invented ferry", currency: "GBP", informationState: "historical" }),
+      ],
       payments: [{ budgetLineId: "closed", paidAmount: 50, currency: "GBP" }],
     });
-    expect(result.missingRates).toEqual([{ category: "C", currency: "GBP", rateKind: "observed" }]);
+    // GBP planning_base 1.3: 65, the same at all three bases.
+    expect(result.totals.min).toBeCloseTo(65, 6);
+    expect(result.totals.target).toBeCloseTo(65, 6);
+    expect(result.totals.conservative).toBeCloseTo(65, 6);
+    expect(result.missingRates).toEqual([]);
+    expect(result.complete).toBe(true);
+    expect(result.approximatePaid).toEqual([
+      expect.objectContaining({ description: "Invented ferry", amount: 50, currency: "GBP", rateKind: "planning_base" }),
+    ]);
+  });
+
+  it("is missing only when the currency has no rate of any kind", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates,
+      budgetLines: [line({ id: "closed", category: "C", currency: "QQQ", informationState: "historical" })],
+      payments: [{ budgetLineId: "closed", paidAmount: 50, currency: "QQQ" }],
+    });
+    expect(result.missingRates).toEqual([{ category: "C", currency: "QQQ", rateKind: "observed" }]);
+    expect(result.approximatePaid).toEqual([]);
     expect(result.complete).toBe(false);
+  });
+
+  it("doesn't call an observed conversion approximate", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates: [...rates, ...observed],
+      budgetLines: [line({ id: "closed", currency: "EUR", informationState: "historical" })],
+      payments: [{ budgetLineId: "closed", paidAmount: 10, currency: "EUR" }],
+    });
+    expect(result.approximatePaid).toEqual([]);
   });
 });
