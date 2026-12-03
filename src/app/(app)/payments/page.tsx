@@ -213,6 +213,13 @@ function PaymentRow({
   const otherPaymentsOnBudgetLine = tripPayments.filter(
     (other) => other.budgetLineId === payment.budgetLineId && other.id !== payment.id,
   ).length;
+  const lastUnsettledOnLine = !tripPayments.some(
+    (other) =>
+      other.budgetLineId === payment.budgetLineId &&
+      other.id !== payment.id &&
+      other.status !== "paid" &&
+      other.status !== "cancelled",
+  );
 
   return (
     <Card>
@@ -241,7 +248,8 @@ function PaymentRow({
           )}
           {lineClosed && (
             <p data-testid="payment-line-closed" className="text-xs text-zinc-500 dark:text-zinc-400">
-              Its budget line is closed: not in the savings plan
+              Its budget line was closed on {formatDate(budgetLine!.closedOn!)}: not in the savings plan, and it takes no new
+              payments
             </p>
           )}
           {payment.status !== "paid" && payment.paidAmount > 0 && (
@@ -283,6 +291,7 @@ function PaymentRow({
         budgetLine={budgetLine}
         atBasis={{ basisLabel: BASIS_LABELS[basis], amount: total, dueLater }}
         otherPaymentsOnBudgetLine={otherPaymentsOnBudgetLine}
+        lastUnsettledOnLine={lastUnsettledOnLine}
         sources={sources}
       />
     </Card>

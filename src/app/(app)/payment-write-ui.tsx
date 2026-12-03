@@ -17,6 +17,7 @@ import {
 } from "./form-styles";
 import { initialFormActionState } from "./form-action-state";
 import { INFO_STATE_LABELS, INFO_STATE_ORDER } from "./info-state-labels";
+import { localToday } from "./local-today";
 import { REFUNDABILITY_LABELS, STATUS_LABELS, TIMING_LABELS } from "./payment-labels";
 import {
   createPayment,
@@ -68,7 +69,8 @@ export function AddPaymentForm({
           onChange={(event) => setBudgetLineId(event.target.value)}
         >
           <option value="">Create a new budget line for this payment</option>
-          {budgetLines.map((line) => (
+          {/* A closed line takes no new payments: new money is a new line. */}
+          {budgetLines.filter((line) => line.closedOn === null).map((line) => (
             <option key={line.id} value={line.id}>
               {line.description} ({line.category}) — {formatAmount(line.amountTarget, line.currency)}
             </option>
@@ -213,16 +215,7 @@ export function AddPaymentForm({
 
 type RowMode = "view" | "record" | "paidOn" | "status" | "edit" | "delete";
 
-// Today in the traveller's own time zone, as YYYY-MM-DD -- the default
-// for "when was it paid" (structural: the usual case is recording it the
-// day it happens) and the latest date the field accepts. These forms
-// only mount after a click, in the browser, so this is the browser's
-// clock, never the server's UTC one.
-function localToday(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
+
 
 // A stored share as the percentage the forms show (0.333333 -> 33.3333),
 // without floating-point tails like 30.000000000000004.
@@ -244,12 +237,16 @@ export function PaymentRowActions({
   budgetLine,
   atBasis,
   otherPaymentsOnBudgetLine,
+  lastUnsettledOnLine,
   sources,
 }: {
   payment: Payment;
   budgetLine: BudgetLine | undefined;
   atBasis: PaymentAtBasis;
   otherPaymentsOnBudgetLine: number;
+  /** No other payment on its line is still unsettled -- settling this one
+   * can finish the line too, if the traveller says so. */
+  lastUnsettledOnLine: boolean;
   sources: Source[];
 }) {
   const [mode, setMode] = useState<RowMode>("view");
@@ -261,7 +258,15 @@ export function PaymentRowActions({
   }
 
   if (mode === "record") {
-    return <RecordPaymentForm key={attempt} payment={payment} atBasis={atBasis} onDone={() => setMode("view")} />;
+    return (
+      <RecordPaymentForm
+        key={attempt}
+        payment={payment}
+        atBasis={atBasis}
+        canFinishLine={lastUnsettledOnLine}
+        onDone={() => setMode("view")}
+      />
+    );
   }
   if (mode === "paidOn") {
     return <PaidOnForm key={attempt} payment={payment} onDone={() => setMode("view")} />;
@@ -295,8 +300,9 @@ export function PaymentRowActions({
 
   return (
     <div className="mt-2 flex flex-wrap gap-3 text-sm">
-      {/* A settled payment has nothing left to record. */}
-      {payment.status !== "paid" && (
+      {/* A settled payment has nothing left to record, and a closed line
+          takes no new money. */}
+      {payment.status !== "paid" && (budgetLine === undefined || budgetLine.closedOn === null) && (
         <button type="button" onClick={() => startMode("record")} className="text-zinc-600 underline dark:text-zinc-400">
           Record payment
         </button>
@@ -322,14 +328,17 @@ export function PaymentRowActions({
 function RecordPaymentForm({
   payment,
   atBasis,
+  canFinishLine,
   onDone,
 }: {
   payment: Payment;
   atBasis: PaymentAtBasis;
+  canFinishLine: boolean;
   onDone: () => void;
 }) {
   const [state, formAction, pending] = useActionState(recordPayment, initialFormActionState);
   const formId = useId();
+  const [settles, setSettles] = useState(false);
 
   useEffect(() => {
     if (state.status === "success") onDone();
@@ -376,12 +385,31 @@ function RecordPaymentForm({
           Checked, the payment becomes this real figure at every basis --
           what was actually paid, whatever the plan said. */}
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="settles" className="mt-0.5" />
+        <input
+          type="checkbox"
+          name="settles"
+          checked={settles}
+          onChange={(event) => setSettles(event.target.checked)}
+          className="mt-0.5"
+        />
         <span>
           This settles the payment -- nothing more is owed on it. It becomes paid, at what was actually paid
           {payment.paidAmount > 0 ? ` (${formatAmount(payment.paidAmount, payment.currency)} so far plus this)` : ""}.
         </span>
       </label>
+      {/* A second, separate statement, also unchecked: a settled payment
+          doesn't mean its line is finished -- only the traveller knows
+          whether more is coming. Offered only for the line's last
+          unsettled payment. */}
+      {settles && canFinishLine && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="closesLine" className="mt-0.5" />
+          <span>
+            This also finishes its budget line: it cost what was paid. The line closes on the date paid, leaves the
+            savings plan, and takes no new payments.
+          </span>
+        </label>
+      )}
       <div className="space-y-1.5">
         <label htmlFor={`${formId}-reason`} className={labelClass}>
           Reason for this change

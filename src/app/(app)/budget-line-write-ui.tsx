@@ -7,13 +7,20 @@ import { lineIsClosed } from "@/lib/domain/build-obligations";
 import { calculateLineActualCost, type ActualCost } from "@/lib/domain/calculate-line-actual-cost";
 import type { Confidence, InfoState, QuantityUnit } from "@/lib/domain/types";
 
-import { createBudgetLine, deleteBudgetLine, updateBudgetLine } from "./budget-line-actions";
+import {
+  closeBudgetLine,
+  createBudgetLine,
+  deleteBudgetLine,
+  reopenBudgetLine,
+  updateBudgetLine,
+} from "./budget-line-actions";
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "./category-labels";
 import { formatAmount, formatDate, formatUnitAmount } from "./format";
 import { buttonClass, FormError, inputClass, labelClass, secondaryButtonClass } from "./form-styles";
 import { initialFormActionState } from "./form-action-state";
 import { CONFIDENCE_DESCRIPTIONS, CONFIDENCE_NOT_ASSESSED, CONFIDENCE_ORDER, confidenceLabel } from "./confidence-labels";
 import { INFO_STATE_LABELS, INFO_STATE_ORDER } from "./info-state-labels";
+import { localToday } from "./local-today";
 import { QUANTITY_UNIT_LABELS, QUANTITY_UNIT_ORDER } from "./quantity-unit-labels";
 import { SourcePicker } from "./source-picker";
 
@@ -288,6 +295,9 @@ export function BudgetLineList({
           key={line.id}
           line={line}
           actualCost={calculateLineActualCost(line.id, payments)}
+          unsettledPayments={
+            payments.filter((p) => p.budgetLineId === line.id && p.status !== "paid" && p.status !== "cancelled").length
+          }
           sources={sources}
         />
       ))}
@@ -298,10 +308,12 @@ export function BudgetLineList({
 function BudgetLineRow({
   line,
   actualCost,
+  unsettledPayments,
   sources,
 }: {
   line: BudgetLine;
   actualCost: ActualCost[];
+  unsettledPayments: number;
   sources: Source[];
 }) {
   const source = line.sourceId ? sources.find((candidate) => candidate.id === line.sourceId) : null;
@@ -322,7 +334,8 @@ function BudgetLineRow({
           </p>
           {closed && (
             <p data-testid="budget-line-closed" className="text-xs text-zinc-500 dark:text-zinc-400">
-              Closed: out of the savings plan at every basis. Its figures stay as what was planned.
+              Closed on {formatDate(line.closedOn!)}: out of the savings plan, and counted in the trip cost range at
+              what was paid. Its figures stay as what was planned.
             </p>
           )}
         </div>
@@ -345,7 +358,7 @@ function BudgetLineRow({
           )}
         </div>
       </div>
-      <BudgetLineRowActions line={line} sources={sources} />
+      <BudgetLineRowActions line={line} unsettledPayments={unsettledPayments} sources={sources} />
     </div>
   );
 }
@@ -354,17 +367,40 @@ function BudgetLineRow({
 // region swapping between view/edit/delete -- same split as
 // PaymentRowActions in payment-write-ui.tsx, so a row can be found by
 // its description and stay findable while editing or deleting it.
-function BudgetLineRowActions({ line, sources }: { line: BudgetLine; sources: Source[] }) {
-  const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
+type LineRowMode = "view" | "edit" | "close" | "reopen" | "delete";
+
+function BudgetLineRowActions({
+  line,
+  unsettledPayments,
+  sources,
+}: {
+  line: BudgetLine;
+  unsettledPayments: number;
+  sources: Source[];
+}) {
+  const [mode, setMode] = useState<LineRowMode>("view");
   const [attempt, setAttempt] = useState(0);
 
-  function startMode(next: "edit" | "delete") {
+  function startMode(next: Exclude<LineRowMode, "view">) {
     setAttempt((value) => value + 1);
     setMode(next);
   }
 
   if (mode === "edit") {
     return <EditBudgetLineForm key={attempt} line={line} sources={sources} onDone={() => setMode("view")} />;
+  }
+  if (mode === "close") {
+    return (
+      <CloseBudgetLineForm
+        key={attempt}
+        line={line}
+        unsettledPayments={unsettledPayments}
+        onDone={() => setMode("view")}
+      />
+    );
+  }
+  if (mode === "reopen") {
+    return <ReopenBudgetLineForm key={attempt} line={line} onDone={() => setMode("view")} />;
   }
   if (mode === "delete") {
     return <DeleteBudgetLineForm key={attempt} line={line} onDone={() => setMode("view")} />;
@@ -375,6 +411,15 @@ function BudgetLineRowActions({ line, sources }: { line: BudgetLine; sources: So
       <button type="button" onClick={() => startMode("edit")} className="text-zinc-600 underline dark:text-zinc-400">
         Edit
       </button>
+      {line.closedOn === null ? (
+        <button type="button" onClick={() => startMode("close")} className="text-zinc-600 underline dark:text-zinc-400">
+          Close line
+        </button>
+      ) : (
+        <button type="button" onClick={() => startMode("reopen")} className="text-zinc-600 underline dark:text-zinc-400">
+          Reopen
+        </button>
+      )}
       <button type="button" onClick={() => startMode("delete")} className="text-red-600 underline dark:text-red-400">
         Delete
       </button>
@@ -528,14 +573,6 @@ function EditBudgetLineForm({
             </option>
           ))}
         </select>
-        {/* Closing is said, not left for the person to discover: it's the
-            one state that changes what the savings plan counts. */}
-        {informationState === "historical" && (
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Historical closes this line: nothing more is saved for it at any basis, including any payment on it
-            not yet made. Its figures above stay as what was planned.
-          </p>
-        )}
       </div>
 
       <div className="space-y-1.5">
@@ -577,6 +614,106 @@ function EditBudgetLineForm({
       <div className="flex gap-2">
         <button type="submit" disabled={pending} className={buttonClass}>
           {pending ? "Saving…" : "Save"}
+        </button>
+        <button type="button" onClick={onDone} className={secondaryButtonClass}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// Finishing a line is the traveller's explicit act, on the day it was
+// finished -- never the day it's typed in, never inferred from its
+// payments. Its information state and source are left exactly as they
+// are: how well its figures are known is a separate fact.
+function CloseBudgetLineForm({
+  line,
+  unsettledPayments,
+  onDone,
+}: {
+  line: BudgetLine;
+  unsettledPayments: number;
+  onDone: () => void;
+}) {
+  const [state, formAction, pending] = useActionState(closeBudgetLine, initialFormActionState);
+  const formId = useId();
+
+  useEffect(() => {
+    if (state.status === "success") onDone();
+  }, [state, onDone]);
+
+  return (
+    <form action={formAction} className="mt-2 space-y-2.5">
+      <input type="hidden" name="id" value={line.id} />
+      <p className="text-sm">
+        Close {line.category} — {line.description}? It leaves the savings plan at every basis and counts in the trip
+        cost range at what was paid. It takes no new payments: new money is a new line.
+      </p>
+      {unsettledPayments > 0 && (
+        <p data-testid="close-line-unsettled" className="text-sm text-amber-800 dark:text-amber-300">
+          {unsettledPayments} payment{unsettledPayments === 1 ? " on it isn't" : "s on it aren't"} settled. Whatever is
+          still unpaid on {unsettledPayments === 1 ? "it" : "them"} leaves the savings plan too.
+        </p>
+      )}
+      <div className="space-y-1.5">
+        <label htmlFor={`${formId}-closed-on`} className={labelClass}>
+          Day it was finished
+        </label>
+        <input
+          id={`${formId}-closed-on`}
+          name="closedOn"
+          type="date"
+          required
+          defaultValue={localToday()}
+          max={localToday()}
+          className={inputClass}
+        />
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor={`${formId}-reason`} className={labelClass}>
+          Reason for this change
+        </label>
+        <input id={`${formId}-reason`} name="reason" required className={inputClass} />
+      </div>
+      {state.status === "error" && <FormError message={state.message} />}
+      <div className="flex gap-2">
+        <button type="submit" disabled={pending} className={buttonClass}>
+          {pending ? "Closing…" : "Close line"}
+        </button>
+        <button type="button" onClick={onDone} className={secondaryButtonClass}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ReopenBudgetLineForm({ line, onDone }: { line: BudgetLine; onDone: () => void }) {
+  const [state, formAction, pending] = useActionState(reopenBudgetLine, initialFormActionState);
+  const formId = useId();
+
+  useEffect(() => {
+    if (state.status === "success") onDone();
+  }, [state, onDone]);
+
+  return (
+    <form action={formAction} className="mt-2 space-y-2.5">
+      <input type="hidden" name="id" value={line.id} />
+      <p className="text-sm">
+        Reopen {line.category} — {line.description}? It goes back into the savings plan at its planned figures, and
+        takes payments again.
+      </p>
+      <div className="space-y-1.5">
+        <label htmlFor={`${formId}-reason`} className={labelClass}>
+          Reason for this change
+        </label>
+        <input id={`${formId}-reason`} name="reason" required className={inputClass} />
+      </div>
+      {state.status === "error" && <FormError message={state.message} />}
+      <div className="flex gap-2">
+        <button type="submit" disabled={pending} className={buttonClass}>
+          {pending ? "Reopening…" : "Reopen"}
         </button>
         <button type="button" onClick={onDone} className={secondaryButtonClass}>
           Cancel

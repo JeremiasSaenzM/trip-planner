@@ -72,6 +72,7 @@ export async function recordPayment(_previous: FormActionState, formData: FormDa
     paidOn: formData.get("paidOn"),
     // An unchecked checkbox sends nothing at all.
     settles: formData.get("settles") === "on",
+    closesLine: formData.get("closesLine") === "on",
     reason: formData.get("reason"),
   });
   if (!parsed.success) return { status: "error", message: firstIssueMessage(parsed.error) };

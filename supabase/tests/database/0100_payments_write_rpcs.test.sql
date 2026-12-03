@@ -143,7 +143,7 @@ select throws_like(
 );
 
 select throws_like(
-  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, '2026-11-02', false, '') $$,
+  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, '2026-11-02', false, false, '') $$,
   '%reason is required%',
   'record_payment rejects a blank reason'
 );
@@ -155,13 +155,13 @@ select is(
 );
 
 select throws_like(
-  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, current_date + 1, false, 'pgTAP: tomorrow') $$,
+  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, current_date + 1, false, false, 'pgTAP: tomorrow') $$,
   '%can''t be in the future%',
   'record_payment refuses a date in the future'
 );
 
 select throws_like(
-  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, null, false, 'pgTAP: no date') $$,
+  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, null, false, false, 'pgTAP: no date') $$,
   '%when the money was paid%',
   'record_payment needs the date the money moved'
 );
@@ -179,7 +179,7 @@ select throws_like(
 );
 
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, '2026-11-02', false, 'pgTAP: partial payment') $$,
+  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 100, '2026-11-02', false, false, 'pgTAP: partial payment') $$,
   'record_payment succeeds with a real reason'
 );
 
@@ -215,7 +215,7 @@ select results_eq(
 -- An earlier instalment entered later doesn't move paid_on backwards:
 -- it's the latest day money moved.
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 50, '2026-10-01', false, 'pgTAP: an older receipt') $$,
+  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 50, '2026-10-01', false, false, 'pgTAP: an older receipt') $$,
   'an instalment dated before the last one is recorded'
 );
 
@@ -243,7 +243,7 @@ select results_eq(
 );
 
 select throws_like(
-  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 1000, '2026-11-02', false, 'pgTAP: too much') $$,
+  $$ select record_payment(current_setting('pgtap.target_payment')::uuid, 1000, '2026-11-02', false, false, 'pgTAP: too much') $$,
   '%payments_paid_not_over_total%',
   'record_payment still enforces paid_amount <= total_amount on a fixed payment'
 );
@@ -324,7 +324,7 @@ select throws_like(
 -- account, in two goes.
 select lives_ok(
   $$ select record_payment(
-       (select id from payments where description = 'pgTAP existing-line deposit'), 5000, '2026-10-05', false, 'pgTAP: first instalment'
+       (select id from payments where description = 'pgTAP existing-line deposit'), 5000, '2026-10-05', false, false, 'pgTAP: first instalment'
      ) $$,
   'a part-payment on a placeholder is recorded'
 );
@@ -337,7 +337,7 @@ select results_eq(
 
 select lives_ok(
   $$ select record_payment(
-       (select id from payments where description = 'pgTAP existing-line deposit'), 2500, '2026-10-20', true, 'pgTAP: paid the rest'
+       (select id from payments where description = 'pgTAP existing-line deposit'), 2500, '2026-10-20', true, false, 'pgTAP: paid the rest'
      ) $$,
   'recording a payment that settles it succeeds'
 );
@@ -370,7 +370,7 @@ select results_eq(
 
 select throws_like(
   $$ select record_payment(
-       (select id from payments where description = 'pgTAP existing-line deposit'), 1, '2026-10-21', false, 'pgTAP: again'
+       (select id from payments where description = 'pgTAP existing-line deposit'), 1, '2026-10-21', false, false, 'pgTAP: again'
      ) $$,
   '%already settled%',
   'a settled payment takes no further recordings'
@@ -393,7 +393,7 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.booked_payment')::uuid, 25000, '2026-11-30', true, 'pgTAP: paid 25,000, settled') $$,
+  $$ select record_payment(current_setting('pgtap.booked_payment')::uuid, 25000, '2026-11-30', true, false, 'pgTAP: paid 25,000, settled') $$,
   'settled with 25,000'
 );
 
@@ -468,9 +468,9 @@ select ok(has_function_privilege('authenticated',
 select ok(not has_function_privilege('anon',
   'create_payment(uuid, uuid, uuid, budget_category, text, text, numeric, numeric, refundability, date, payment_timing, date)', 'EXECUTE'),
   'anon cannot execute create_payment');
-select ok(has_function_privilege('authenticated', 'record_payment(uuid, numeric, date, boolean, text)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'record_payment(uuid, numeric, date, boolean, boolean, text)', 'EXECUTE'),
   'authenticated can execute record_payment');
-select ok(not has_function_privilege('anon', 'record_payment(uuid, numeric, date, boolean, text)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'record_payment(uuid, numeric, date, boolean, boolean, text)', 'EXECUTE'),
   'anon cannot execute record_payment');
 select ok(has_function_privilege('authenticated', 'set_payment_paid_on(uuid, date, text)', 'EXECUTE'),
   'authenticated can execute set_payment_paid_on');

@@ -22,6 +22,7 @@ function line(id: string, overrides: Partial<BudgetLine>): BudgetLine {
     quantity: null,
     quantityUnit: null,
     autoCreated: false,
+    closedOn: null,
     createdAt: "2026-10-01T00:00:00Z",
     updatedAt: "2026-10-01T00:00:00Z",
     ...overrides,

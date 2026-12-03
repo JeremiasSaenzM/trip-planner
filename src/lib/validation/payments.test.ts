@@ -74,13 +74,14 @@ describe("recordPaymentInput", () => {
       amount: 100,
       paidOn: "2026-10-05",
       settles: false,
+      closesLine: false,
       reason: "First deposit paid",
     });
     expect(result.success).toBe(true);
   });
 
   it("needs the date the money moved, and never one in the future", () => {
-    const base = { paymentId: "11111111-1111-4111-8111-111111111111", amount: 100, settles: false, reason: "Paid" };
+    const base = { paymentId: "11111111-1111-4111-8111-111111111111", amount: 100, settles: false, closesLine: false, reason: "Paid" };
     expect(recordPaymentInput.safeParse(base).success).toBe(false);
     expect(recordPaymentInput.safeParse({ ...base, paidOn: "2999-01-01" }).success).toBe(false);
   });
@@ -91,6 +92,7 @@ describe("recordPaymentInput", () => {
         paymentId: "11111111-1111-4111-8111-111111111111",
         amount: 100,
         paidOn: "2026-10-05",
+        closesLine: false,
         reason: "Paid",
       }).success,
     ).toBe(false);
@@ -103,6 +105,7 @@ describe("recordPaymentInput", () => {
         amount: 0,
         paidOn: "2026-10-05",
         settles: false,
+        closesLine: false,
         reason: "Something",
       }).success,
     ).toBe(false);
@@ -112,6 +115,7 @@ describe("recordPaymentInput", () => {
         amount: 100,
         paidOn: "2026-10-05",
         settles: false,
+        closesLine: false,
       }).success,
     ).toBe(false);
   });
