@@ -65,6 +65,16 @@ These come from the planning system. Encode them in the schema and in tested fun
 
 **Sources.** A source has provider, tier (1 official, 2 operational/booking engine, 3 aggregator, 4 secondary, 5 community, 6 model estimate), URL, observation date, and applicable period. Never invent sources.
 
+**Settled payments are confirmed by their recording.** A source answers where a figure came from in the world -- provider, tier, URL, observation date. It is a research artifact. Money leaving my account is not research, and forcing it into the sources table would mean inventing a source row, which is what the rule exists to prevent. A settled payment's evidence is the recording itself: my statement that I paid it, with its date, amount and reason, stored durably in change_log. Two kinds of evidence, not one kind with a loophole. In the schema: `payments_confirmed_needs_source` holds unless the payment is `paid` with a `paid_on`. Settling sets the amount to `confirmed`; adding the date paid to an already settled payment does the same. A settled payment's information state can't change afterwards (a source can still be attached), and one confirmed by its recording alone can't leave `paid`.
+
+**Correcting a mistyped settlement** (e.g. 250,000 recorded instead of 25,000), all from the screen; every step asks for a reason and is kept in change_log:
+1. Budget lines → the line → **Reopen** (only if "this finishes the line" was ticked).
+2. Payments → the payment, under Paid → **Delete**. (Deleting is allowed on a closed line too, so steps 1 and 2 can go in either order.)
+3. Add a payment on that line again (it's back in the picker once reopened), with its share.
+4. **Record payment** on it with the right amount and the real date paid; tick "settles", and "this also finishes its budget line" if it does.
+
+There is no un-settle and no way to edit a settled amount in place: delete and re-record is the correction. If the line was auto-created by the payment ("Create a new budget line for this payment"), deleting its only payment deletes the line too; step 3 then creates a fresh one.
+
 **Hard constraints (apply before cost):**
 1. No itinerary may stop in the United States or Canada (connections, technical/refueling stops, same-flight-number stops; US territories such as Puerto Rico count as US). Overflight is fine. Every other country is acceptable; their transit requirements are not evaluated.
 2. Be at the destination (landing plus onward travel) before the first official event day begins, and depart only after the final official event day has ended. Activities inside the event are irrelevant to this check.

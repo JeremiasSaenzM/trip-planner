@@ -137,7 +137,7 @@ select throws_like(
 select lives_ok(
   $$ select update_payment_details(
        current_setting('pgtap.pass')::uuid, 'pgTAP museum pass, renamed', 25000, null, 'CRC', '2027-01-31', null,
-       'estimate', null, 'due_on_date', 'estimate', null, 'non_refundable', 'pgTAP: rename'
+       'estimate', null, 'due_on_date', 'confirmed', null, 'non_refundable', 'pgTAP: rename'
      ) $$,
   'describing a closed line''s payment is still allowed'
 );
