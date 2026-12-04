@@ -12,7 +12,7 @@ import {
 } from "@/lib/validation/accommodation-options";
 
 import { type FormActionState, initialFormActionState } from "./form-action-state";
-import { firstIssueMessage, optionalText } from "./server-action-helpers";
+import { firstIssueMessage, optionalNumber, optionalText } from "./server-action-helpers";
 import { resolveSourceId } from "./source-actions";
 
 // Server Actions behind the Scenario Overview page's per-stay
@@ -59,7 +59,7 @@ export async function createAccommodationOption(
     rateAmount: Number(formData.get("rateAmount")),
     rateUnit: formData.get("rateUnit"),
     nights: Number(formData.get("nights")),
-    mandatoryFees: Number(formData.get("mandatoryFees") || 0),
+    mandatoryFees: optionalNumber(formData.get("mandatoryFees")),
     currency: formData.get("currency"),
     refundability: formData.get("refundability"),
     cancellationDeadline: optionalText(formData.get("cancellationDeadline")),
@@ -109,7 +109,7 @@ export async function updateAccommodationOption(
     rateAmount: Number(formData.get("rateAmount")),
     rateUnit: formData.get("rateUnit"),
     nights: Number(formData.get("nights")),
-    mandatoryFees: Number(formData.get("mandatoryFees") || 0),
+    mandatoryFees: optionalNumber(formData.get("mandatoryFees")),
     currency: formData.get("currency"),
     status: formData.get("status"),
     refundability: formData.get("refundability"),

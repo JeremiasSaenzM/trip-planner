@@ -103,7 +103,11 @@ export function AddAccommodationOptionForm({
           <label htmlFor="accommodation-option-rate-unit" className={labelClass}>
             Per
           </label>
-          <select id="accommodation-option-rate-unit" name="rateUnit" defaultValue="per_night" className={inputClass}>
+          {/* No default: per night vs. per stay changes the cost by the number of nights. */}
+          <select id="accommodation-option-rate-unit" name="rateUnit" required defaultValue="" className={inputClass}>
+            <option value="" disabled>
+              Choose one
+            </option>
             {Object.entries(ACCOMMODATION_RATE_UNIT_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -130,7 +134,7 @@ export function AddAccommodationOptionForm({
             type="number"
             step="0.01"
             min="0"
-            defaultValue="0"
+            required
             className={inputClass}
           />
         </div>
@@ -144,8 +148,7 @@ export function AddAccommodationOptionForm({
           id="accommodation-option-currency"
           name="currency"
           required
-          defaultValue="USD"
-          placeholder="USD"
+          placeholder="3-letter code, e.g. EUR"
           className={inputClass}
         />
       </div>
@@ -533,6 +536,7 @@ function EditAccommodationOptionForm({
             type="number"
             step="0.01"
             min="0"
+            required
             defaultValue={option.mandatoryFees}
             className={inputClass}
           />

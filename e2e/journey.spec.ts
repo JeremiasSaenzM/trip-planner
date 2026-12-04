@@ -178,8 +178,14 @@ test("the full first-run journey, starting from a signed-out, empty account", as
 
     await page.goto("/payments");
     await page.getByLabel("Description").fill("Registration fee");
+    // Nothing established any of these yet, so the form claims none of
+    // them: no category (A is Event fees), no currency, timing unknown.
+    await expect(page.getByLabel("Budget category")).toHaveValue("");
+    await expect(page.getByLabel("Currency", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel("Timing")).toHaveValue("unknown");
     await page.getByLabel("Budget category").selectOption("A");
     await page.getByLabel("Amount").fill("300");
+    await page.getByLabel("Currency", { exact: true }).fill("USD");
     // Nothing established it yet, so the form doesn't claim it.
     await expect(page.getByLabel("Refundability")).toHaveValue("unknown");
     await page.getByLabel("Refundability").selectOption("refundable");
@@ -247,6 +253,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.getByLabel("Description").fill("Accommodation deposit");
     await page.getByLabel("Budget category").selectOption("C");
     await page.getByLabel("Amount").fill("200");
+    await page.getByLabel("Currency", { exact: true }).fill("USD");
     await page.getByLabel("Refundability").selectOption("non_refundable");
     await page.getByLabel("Timing").selectOption("due_on_date");
     await page.getByLabel("Due date (optional)").fill("2027-03-01");
@@ -553,6 +560,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await addForm.getByLabel("Minimum").fill("200");
     await addForm.getByLabel("Target").fill("250");
     await addForm.getByLabel("Conservative").fill("300");
+    await addForm.getByLabel("Currency").fill("USD");
     await addForm.getByRole("button", { name: "Add budget line", exact: true }).click();
     await expect(budgetLineRow(page, "Host TBA registration")).toBeVisible();
 
@@ -567,6 +575,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.getByLabel("Description").fill("Host TBA deposit");
     await page.getByLabel("Budget category").selectOption("A");
     await page.getByLabel("Amount").fill("50");
+    await page.getByLabel("Currency", { exact: true }).fill("USD");
     await page.getByLabel("Refundability").selectOption("refundable");
     await page.getByRole("button", { name: "Add payment", exact: true }).click();
     await expect(page.getByText("Host TBA deposit", { exact: true })).toBeVisible();
@@ -725,6 +734,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
       await page.getByLabel("Description").fill(description);
       await page.getByLabel("Budget category").selectOption("C");
       await page.getByLabel("Amount").fill(amount);
+      await page.getByLabel("Currency", { exact: true }).fill("USD");
       await page.getByLabel("Refundability").selectOption("refundable");
       if (dueDate) await page.getByLabel("Due date (optional)").fill(dueDate);
       await page.getByRole("button", { name: "Add payment", exact: true }).click();
@@ -879,6 +889,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.getByRole("textbox", { name: "To Name", exact: true }).fill("Cardiff");
     await page.getByLabel("Departs").fill("2029-11-03");
     await page.getByLabel("Arrives").fill("2029-11-03");
+    await expect(page.getByLabel("Mode", { exact: true })).toHaveValue("");
+    await page.getByLabel("Mode", { exact: true }).selectOption("plane");
     await page.getByRole("button", { name: "Add movement", exact: true }).click();
     await expect(movementRow(page, "Home → Cardiff")).toBeVisible();
 
@@ -890,6 +902,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.getByLabel("To", { exact: true }).selectOption({ label: "Home (no time zone yet)" });
     await page.getByLabel("Departs").fill("2029-11-14");
     await page.getByLabel("Arrives").fill("2029-11-14");
+    await page.getByLabel("Mode", { exact: true }).selectOption("plane");
     await page.getByRole("button", { name: "Add movement", exact: true }).click();
     await expect(movementRow(page, "Cardiff → Home")).toBeVisible();
 
@@ -933,6 +946,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await stay.getByLabel("Rate", { exact: true }).fill("100");
     await stay.getByLabel("Nights", { exact: true }).fill("5");
     await stay.getByLabel("Currency", { exact: true }).fill("USD");
+    await stay.getByLabel("Per", { exact: true }).selectOption("per_night");
+    await stay.getByLabel("Mandatory fees", { exact: true }).fill("0");
     await stay.getByLabel("Source", { exact: true }).selectOption("__new__");
     await stay.getByLabel("Provider", { exact: true }).fill("Fictional hotel rate page");
     await stay.getByLabel("Tier", { exact: true }).selectOption("2");
@@ -964,6 +979,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await stay.getByLabel("Rate", { exact: true }).fill("70");
     await stay.getByLabel("Nights", { exact: true }).fill("11");
     await stay.getByLabel("Currency", { exact: true }).fill("USD");
+    await stay.getByLabel("Per", { exact: true }).selectOption("per_night");
+    await stay.getByLabel("Mandatory fees", { exact: true }).fill("0");
     await stay.getByLabel("Rate is conditional (a discount, a non-refundable prepayment, ...)", { exact: true }).check();
     await stay.getByLabel("Undiscounted amount", { exact: true }).fill("90");
     await stay.getByLabel("Source", { exact: true }).selectOption("__new__");
@@ -1013,6 +1030,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await stay.getByLabel("Rate", { exact: true }).fill("80");
     await stay.getByLabel("Nights", { exact: true }).fill("11");
     await stay.getByLabel("Currency", { exact: true }).fill("USD");
+    await stay.getByLabel("Per", { exact: true }).selectOption("per_night");
+    await stay.getByLabel("Mandatory fees", { exact: true }).fill("0");
     await stay.getByLabel("Source", { exact: true }).selectOption("__new__");
     await stay.getByLabel("Provider", { exact: true }).fill("Yet another fictional hotel rate page");
     await stay.getByLabel("Tier", { exact: true }).selectOption("2");
@@ -1034,6 +1053,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await stay.getByLabel("Rate", { exact: true }).fill("80");
     await stay.getByLabel("Nights", { exact: true }).fill("11");
     await stay.getByLabel("Currency", { exact: true }).fill("USD");
+    await stay.getByLabel("Per", { exact: true }).selectOption("per_night");
+    await stay.getByLabel("Mandatory fees", { exact: true }).fill("0");
     await stay.getByLabel("Source", { exact: true }).selectOption("__new__");
     await stay.getByLabel("Provider", { exact: true }).fill("Yet another fictional hotel rate page");
     await stay.getByLabel("Tier", { exact: true }).selectOption("2");
@@ -1054,6 +1075,9 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     // constraint should read "Pass".
     await page.getByLabel("Label", { exact: true }).fill("F-e2e-A");
     await page.getByLabel("Fare", { exact: true }).fill("650");
+    await expect(page.locator("#flight-option-bag-fee")).toHaveValue("");
+    await page.locator("#flight-option-bag-fee").fill("0");
+    await page.locator("#flight-option-mandatory-fees").fill("0");
     await page.getByLabel("Currency", { exact: true }).fill("USD");
     await page.getByLabel("Baggage allowance", { exact: true }).selectOption("included");
     await page.getByLabel("Refundability", { exact: true }).selectOption("refundable");
@@ -1163,6 +1187,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     // unknown must not look like pass anywhere.
     await page.getByLabel("Label", { exact: true }).fill("F-e2e-B");
     await page.getByLabel("Fare", { exact: true }).fill("480");
+    await page.locator("#flight-option-bag-fee").fill("0");
+    await page.locator("#flight-option-mandatory-fees").fill("0");
     await page.getByLabel("Currency", { exact: true }).fill("USD");
     await page.getByLabel("Source", { exact: true }).selectOption("__new__");
     await page.getByLabel("Provider", { exact: true }).fill("Another fictional fare page");

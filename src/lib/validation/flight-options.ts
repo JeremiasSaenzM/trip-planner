@@ -29,8 +29,10 @@ export const flightOptionStatus = z.enum([
 const flightOptionFields = z.object({
   label: z.string().trim().min(1, "Give this option a short label"),
   fare: z.number().nonnegative(),
-  bagFee: z.number().nonnegative(),
-  mandatoryFees: z.number().nonnegative(),
+  // Required, never read as 0 when left blank: a silent zero would
+  // understate Effective Flight Cost.
+  bagFee: z.number({ error: "Give the bag fee -- 0 if the fare includes the bag" }).nonnegative(),
+  mandatoryFees: z.number({ error: "Give the mandatory fees -- 0 if there are none" }).nonnegative(),
   currency: currencyCode,
   informationState: infoState,
   sourceId: id,

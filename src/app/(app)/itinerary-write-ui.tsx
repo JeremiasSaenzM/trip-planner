@@ -256,7 +256,10 @@ export function AddStayForm({
         <label htmlFor="stay-kind" className={labelClass}>
           Kind
         </label>
-        <select id="stay-kind" name="kind" defaultValue="independent" className={inputClass}>
+        <select id="stay-kind" name="kind" required defaultValue="" className={inputClass}>
+          <option value="" disabled>
+            Choose a kind
+          </option>
           {STAY_KIND_ORDER.map((kind) => (
             <option key={kind} value={kind}>
               {STAY_KIND_LABELS[kind]}
@@ -660,7 +663,11 @@ export function AddMovementForm({
         <label htmlFor="movement-mode" className={labelClass}>
           Mode
         </label>
-        <select id="movement-mode" name="mode" defaultValue="plane" className={inputClass}>
+        {/* No default: a defaulted "plane" would invent a flight leg. */}
+        <select id="movement-mode" name="mode" required defaultValue="" className={inputClass}>
+          <option value="" disabled>
+            Choose a mode
+          </option>
           {MOVEMENT_MODE_ORDER.map((mode) => (
             <option key={mode} value={mode}>
               {MOVEMENT_MODE_LABELS[mode]}
