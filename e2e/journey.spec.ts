@@ -606,6 +606,10 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     // Never filed under a heading saying when it's due.
     await expect(page.getByRole("region", { name: "Still to pay" }).getByText("Host TBA deposit")).toHaveCount(0);
     await expect(paymentRow(page, "Host TBA deposit").getByTestId("payment-status-summary")).not.toContainText("Due on");
+    // Settled: what was paid is a fact, confirmed by the recording itself.
+    await expect(paymentRow(page, "Host TBA deposit").getByTestId("payment-status-summary")).toContainText(
+      "Paid · Confirmed",
+    );
 
     // The line closed on the day the money moved, and takes no new
     // payments: it's gone from the add-payment picker.

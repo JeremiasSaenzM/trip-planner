@@ -27,6 +27,11 @@ import {
   updatePaymentDetails,
   updatePaymentStatus,
 } from "./payment-actions";
+import {
+  confirmedNeedsSourceChosen,
+  settledAmountStateIsLocked,
+  settledAmountStateText,
+} from "./settled-amount-state";
 import { SourcePicker } from "./source-picker";
 
 // No currency field hidden conditionally in JS: the category picker
@@ -397,7 +402,8 @@ function RecordPaymentForm({
         />
         <span>
           This settles the payment -- nothing more is owed on it. It becomes paid, at what was actually paid
-          {payment.paidAmount > 0 ? ` (${formatAmount(payment.paidAmount, payment.currency)} so far plus this)` : ""}.
+          {payment.paidAmount > 0 ? ` (${formatAmount(payment.paidAmount, payment.currency)} so far plus this)` : ""},
+          and its amount becomes confirmed, by this recording.
         </span>
       </label>
       {/* A second, separate statement, also unchecked: a settled payment
@@ -619,9 +625,13 @@ function EditPaymentForm({
   }, [state, onDone]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    if (informationState === "confirmed" && sourceChoice === "") {
+    if (confirmedNeedsSourceChosen(payment, informationState) && sourceChoice === "") {
       event.preventDefault();
-      setClientError("Confirmed needs a source -- add one, or set this back to an estimate.");
+      setClientError(
+        settledAmountStateIsLocked(payment)
+          ? "This amount is confirmed by its source until the date paid is recorded -- add the date paid before removing the source."
+          : "Confirmed needs a source -- add one, or set this back to an estimate.",
+      );
       return;
     }
     if (datesState === "confirmed" && datesSourceChoice === "") {
@@ -764,6 +774,19 @@ function EditPaymentForm({
           />
         </div>
       </div>
+      {settledAmountStateIsLocked(payment) ? (
+        // Settled: what was paid is a fact. Its state isn't offered for
+        // change (update_payment_details refuses too); a source can still
+        // be attached below.
+        <div className="space-y-1.5">
+          <input type="hidden" name="informationState" value={payment.informationState} />
+          <p className={labelClass}>Information state (the payment itself)</p>
+          <p data-testid="payment-edit-settled-state" className="text-sm text-zinc-600 dark:text-zinc-400">
+            {settledAmountStateText(payment)} -- settled, so what was paid is a fact, evidenced by its recording. You can
+            still attach a source.
+          </p>
+        </div>
+      ) : (
       <div className="space-y-1.5">
         <label htmlFor="payment-edit-information-state" className={labelClass}>
           Information state (the payment itself)
@@ -782,6 +805,7 @@ function EditPaymentForm({
           ))}
         </select>
       </div>
+      )}
       <SourcePicker
         name="source"
         label="Source (the payment itself)"

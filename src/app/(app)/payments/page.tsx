@@ -17,6 +17,7 @@ import { Card, EmptyState, noDepartureReason } from "../dashboard-ui";
 import { formatAmount, formatDate } from "../format";
 import { AddPaymentForm, PaymentRowActions } from "../payment-write-ui";
 import { REFUNDABILITY_LABELS, STATUS_LABELS, TIMING_LABELS } from "../payment-labels";
+import { settledAmountStateText } from "../settled-amount-state";
 import { groupPaymentsForPage } from "./group-payments";
 
 export const metadata: Metadata = { title: "Payments" };
@@ -230,7 +231,7 @@ function PaymentRow({
             {/* A settled payment has no timing left to describe: "Due on
                 date" would read as an outstanding bill. */}
             {payment.status === "paid"
-              ? `${STATUS_LABELS.paid} · ${REFUNDABILITY_LABELS[payment.refundability]}`
+              ? `${STATUS_LABELS.paid} · ${settledAmountStateText(payment)} · ${REFUNDABILITY_LABELS[payment.refundability]}`
               : `${STATUS_LABELS[payment.status]} · ${TIMING_LABELS[payment.timingType]} · ${REFUNDABILITY_LABELS[payment.refundability]}`}
           </p>
         </div>
