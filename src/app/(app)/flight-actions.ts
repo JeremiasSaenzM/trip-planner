@@ -12,7 +12,7 @@ import {
 import { createFlightSegmentInput, deleteFlightSegmentInput } from "@/lib/validation/flight-segments";
 
 import { initialFormActionState, type FormActionState } from "./form-action-state";
-import { firstIssueMessage, optionalText } from "./server-action-helpers";
+import { firstIssueMessage, optionalNumber, optionalText } from "./server-action-helpers";
 import { resolveSourceId } from "./source-actions";
 
 // Server Actions behind the Scenario Overview page's Flight options
@@ -36,8 +36,8 @@ export async function createFlightOption(_previous: FormActionState, formData: F
     scenarioId: formData.get("scenarioId"),
     label: formData.get("label"),
     fare: Number(formData.get("fare")),
-    bagFee: Number(formData.get("bagFee") || 0),
-    mandatoryFees: Number(formData.get("mandatoryFees") || 0),
+    bagFee: optionalNumber(formData.get("bagFee")),
+    mandatoryFees: optionalNumber(formData.get("mandatoryFees")),
     currency: formData.get("currency"),
     informationState: formData.get("informationState"),
     sourceId,
@@ -71,8 +71,8 @@ export async function updateFlightOption(_previous: FormActionState, formData: F
     id: formData.get("id"),
     label: formData.get("label"),
     fare: Number(formData.get("fare")),
-    bagFee: Number(formData.get("bagFee") || 0),
-    mandatoryFees: Number(formData.get("mandatoryFees") || 0),
+    bagFee: optionalNumber(formData.get("bagFee")),
+    mandatoryFees: optionalNumber(formData.get("mandatoryFees")),
     currency: formData.get("currency"),
     informationState: formData.get("informationState"),
     sourceId,

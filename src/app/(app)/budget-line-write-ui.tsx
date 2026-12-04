@@ -152,7 +152,10 @@ export function AddBudgetLineForm({
         <label htmlFor="line-category" className={labelClass}>
           Budget category
         </label>
-        <select id="line-category" name="category" required className={inputClass}>
+        <select id="line-category" name="category" required defaultValue="" className={inputClass}>
+          <option value="" disabled>
+            Choose a category
+          </option>
           {CATEGORY_ORDER.map((category) => (
             <option key={category} value={category}>
               {category} — {CATEGORY_LABELS[category]}
@@ -216,7 +219,7 @@ export function AddBudgetLineForm({
         <label htmlFor="line-currency" className={labelClass}>
           Currency
         </label>
-        <input id="line-currency" name="currency" required defaultValue="USD" placeholder="USD" className={inputClass} />
+        <input id="line-currency" name="currency" required placeholder="3-letter code, e.g. EUR" className={inputClass} />
       </div>
 
       <QuantityFields idPrefix="line" defaultQuantity={null} defaultUnit={null} />

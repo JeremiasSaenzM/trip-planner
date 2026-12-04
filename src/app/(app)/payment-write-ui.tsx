@@ -83,7 +83,10 @@ export function AddPaymentForm({
           <label htmlFor="payment-category" className={labelClass}>
             Budget category
           </label>
-          <select id="payment-category" name="category" required={budgetLineId === ""} className={inputClass}>
+          <select id="payment-category" name="category" required={budgetLineId === ""} defaultValue="" className={inputClass}>
+            <option value="" disabled>
+              Choose a category
+            </option>
             {CATEGORY_ORDER.map((category) => (
               <option key={category} value={category}>
                 {category} — {CATEGORY_LABELS[category]}
@@ -147,8 +150,7 @@ export function AddPaymentForm({
               id="payment-currency"
               name="currency"
               required
-              defaultValue="USD"
-              placeholder="USD"
+              placeholder="3-letter code, e.g. EUR"
               className={inputClass}
             />
           </div>
@@ -180,7 +182,8 @@ export function AddPaymentForm({
           <label htmlFor="payment-timing" className={labelClass}>
             Timing
           </label>
-          <select id="payment-timing" name="timingType" required className={inputClass}>
+          {/* Unknown until the traveller knows when it's owed. */}
+          <select id="payment-timing" name="timingType" required defaultValue="unknown" className={inputClass}>
             {Object.entries(TIMING_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}

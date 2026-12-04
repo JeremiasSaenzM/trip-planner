@@ -31,7 +31,7 @@ const accommodationOptionFields = z
     rateAmount: z.number().nonnegative(),
     rateUnit: accommodationRateUnit,
     nights: z.number().int().positive(),
-    mandatoryFees: z.number().nonnegative(),
+    mandatoryFees: z.number({ error: "Give the mandatory fees -- 0 if there are none" }).nonnegative(),
     currency: currencyCode,
     refundability,
     cancellationDeadline: isoDate.optional(),

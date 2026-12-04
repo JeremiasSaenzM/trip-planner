@@ -89,9 +89,11 @@ export function AddFlightOptionForm({ scenarioId, sources }: { scenarioId: strin
         </div>
         <div className="space-y-1.5">
           <label htmlFor="flight-option-bag-fee" className={labelClass}>
-            Bag fee (if paid add-on)
+            Bag fee (0 if included)
           </label>
-          <input id="flight-option-bag-fee" name="bagFee" type="number" step="0.01" min="0" defaultValue="0" className={inputClass} />
+          {/* No default: a blank isn't "no fee", and a silent 0 would
+              understate Effective Flight Cost. */}
+          <input id="flight-option-bag-fee" name="bagFee" type="number" step="0.01" min="0" required className={inputClass} />
         </div>
         <div className="space-y-1.5">
           <label htmlFor="flight-option-mandatory-fees" className={labelClass}>
@@ -103,7 +105,7 @@ export function AddFlightOptionForm({ scenarioId, sources }: { scenarioId: strin
             type="number"
             step="0.01"
             min="0"
-            defaultValue="0"
+            required
             className={inputClass}
           />
         </div>
@@ -113,7 +115,7 @@ export function AddFlightOptionForm({ scenarioId, sources }: { scenarioId: strin
         <label htmlFor="flight-option-currency" className={labelClass}>
           Currency
         </label>
-        <input id="flight-option-currency" name="currency" required defaultValue="USD" placeholder="USD" className={inputClass} />
+        <input id="flight-option-currency" name="currency" required placeholder="3-letter code, e.g. EUR" className={inputClass} />
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
@@ -436,6 +438,7 @@ function EditFlightOptionForm({
             type="number"
             step="0.01"
             min="0"
+            required
             defaultValue={option.bagFee}
             className={inputClass}
           />
@@ -450,6 +453,7 @@ function EditFlightOptionForm({
             type="number"
             step="0.01"
             min="0"
+            required
             defaultValue={option.mandatoryFees}
             className={inputClass}
           />
@@ -662,7 +666,11 @@ function AddFlightSegmentForm({ flightOptionId, onDone }: { flightOptionId: stri
           <label htmlFor={`${formId}-direction`} className={labelClass}>
             Direction
           </label>
-          <select id={`${formId}-direction`} name="direction" defaultValue="outbound" className={inputClass}>
+          {/* No default: direction feeds the arrive-before / leave-after check. */}
+          <select id={`${formId}-direction`} name="direction" required defaultValue="" className={inputClass}>
+            <option value="" disabled>
+              Choose a direction
+            </option>
             <option value="outbound">Outbound</option>
             <option value="return">Return</option>
           </select>
