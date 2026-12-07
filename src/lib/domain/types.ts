@@ -13,6 +13,17 @@ export type BudgetCategory = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I"
  * Separate from InfoState, which says what kind of claim a value is. */
 export type Confidence = "low" | "medium" | "high";
 
+/** When a payment's money goes. "paid_during_trip" is cash spent on the
+ * trip itself: when is known (during the trip), the calendar date isn't. */
+export type PaymentTiming =
+  | "paid_now"
+  | "due_on_date"
+  | "pay_before_arrival"
+  | "pay_at_property"
+  | "paid_during_trip"
+  | "unknown"
+  | "optional";
+
 export type RateKind = "observed" | "planning_base" | "planning_conservative";
 
 /** Target is the planning reference; conservative is the financial-safety

@@ -286,7 +286,14 @@ function PaymentRow({
             {formatAmount(payment.totalAmount ?? payment.paidAmount, payment.currency)}, {paidOnText(payment.paidOn)}
           </span>
         ) : (
-          <span>Due {payment.dueDate ? formatDate(payment.dueDate) : "no date yet"}</span>
+          <span>
+            Due{" "}
+            {payment.dueDate
+              ? formatDate(payment.dueDate)
+              : payment.timingType === "paid_during_trip"
+                ? "during the trip"
+                : "no date yet"}
+          </span>
         )}
         {payment.paidFromSavings > 0 && (
           <span data-testid="payment-from-savings">

@@ -36,6 +36,7 @@ describe("buildObligations", () => {
         paidAmount: 0,
         currency: "USD",
         dueDate: "2027-06-01",
+        timingType: "unknown",
         status: "committed",
         informationState: "estimate",
       },
@@ -68,6 +69,7 @@ describe("buildObligations", () => {
         paidAmount: 200,
         currency: "USD",
         dueDate: "2027-02-01",
+        timingType: "unknown",
         status: "committed",
         informationState: "estimate",
       },
@@ -101,6 +103,7 @@ describe("buildObligations", () => {
         paidAmount: 0,
         currency: "USD",
         dueDate: null,
+        timingType: "unknown",
         status: "committed",
         informationState: "estimate",
       },
@@ -146,6 +149,7 @@ describe("buildObligations", () => {
         paidAmount: 0,
         currency: "GBP",
         dueDate: "2027-03-01",
+        timingType: "unknown",
         status: "committed",
         informationState: "estimate",
       },
@@ -243,6 +247,7 @@ describe("buildObligations", () => {
       paidAmount: 25000,
       currency: "QQQ",
       dueDate: "2027-03-31",
+      timingType: "unknown",
       status: "paid",
       informationState: "estimate",
     };
@@ -299,6 +304,7 @@ describe("buildObligations", () => {
         paidAmount: 0,
         currency: "USD",
         dueDate: "2027-08-10", // after departure (2027-07-05): a balance paid at checkout
+        timingType: "unknown",
         status: "committed",
         informationState: "estimate",
       },
@@ -362,6 +368,7 @@ describe("buildObligations", () => {
         paidAmount: 200,
         currency: "USD",
         dueDate: "2027-03-01",
+        timingType: "unknown",
         status: "committed",
         informationState: "estimate",
       },
@@ -428,6 +435,7 @@ describe("buildObligations", () => {
         paidAmount: 150,
         currency: "USD",
         dueDate: "2027-03-01",
+        timingType: "unknown",
         status: "cancelled",
         informationState: "estimate",
       },
@@ -482,7 +490,7 @@ describe("buildObligations at the minimum basis", () => {
 
   it("counts a payment at its real remaining amount: a quote, not a projection", () => {
     const payments: PaymentForObligations[] = [
-      { id: "P9", budgetLineId: "L1", description: "Flight", totalAmount: 600, share: null, paidAmount: 100, currency: "EUR", dueDate: "2027-03-01", status: "committed", informationState: "estimate" },
+      { id: "P9", budgetLineId: "L1", description: "Flight", totalAmount: 600, share: null, paidAmount: 100, currency: "EUR", dueDate: "2027-03-01", timingType: "unknown", status: "committed", informationState: "estimate" },
     ];
     const result = buildObligations({
       ...base,
@@ -499,7 +507,7 @@ describe("buildObligations at the minimum basis", () => {
 
   it("never goes below zero when a line's payments already exceed its minimum, while target still has a remainder", () => {
     const payments: PaymentForObligations[] = [
-      { id: "P10", budgetLineId: "L1", description: "Deposit", totalAmount: 350, share: null, paidAmount: 0, currency: "USD", dueDate: "2027-03-01", status: "committed", informationState: "estimate" },
+      { id: "P10", budgetLineId: "L1", description: "Deposit", totalAmount: 350, share: null, paidAmount: 0, currency: "USD", dueDate: "2027-03-01", timingType: "unknown", status: "committed", informationState: "estimate" },
     ];
     const result = buildObligations({
       ...base,
@@ -521,7 +529,7 @@ describe("buildObligations at the minimum basis", () => {
     ];
     // Under the line's minimum, so its remainder isn't clamped at zero.
     const payments: PaymentForObligations[] = [
-      { id: "P11", budgetLineId: "L1", description: "Flight deposit", totalAmount: 450, share: null, paidAmount: 200, currency: "USD", dueDate: "2027-03-01", status: "committed", informationState: "estimate" },
+      { id: "P11", budgetLineId: "L1", description: "Flight deposit", totalAmount: 450, share: null, paidAmount: 200, currency: "USD", dueDate: "2027-03-01", timingType: "unknown", status: "committed", informationState: "estimate" },
     ];
     const savingsEntries = [{ amountUsd: 1000, recordedOn: "2027-01-01" }];
 
@@ -596,6 +604,7 @@ describe("buildObligations: a planned estimate payment moves with its budget lin
     paidAmount: 0,
     currency: "EUR",
     dueDate: "2027-05-01",
+    timingType: "unknown",
     status: "planned",
     informationState: "estimate",
   };
@@ -678,6 +687,7 @@ describe("buildObligations: a line fully covered by its payment has no unallocat
         paidAmount: 0,
         currency,
         dueDate: "2027-05-01",
+        timingType: "unknown",
         status: "planned",
         informationState: "estimate",
       };
@@ -816,6 +826,7 @@ describe("buildObligations: the savings total is the budget at the selected basi
     paidAmount: 0,
     currency: "USD",
     dueDate: "2027-03-01",
+    timingType: "unknown",
     status: "planned",
     informationState: "estimate",
   });
@@ -892,6 +903,7 @@ describe("buildObligations: a closed budget line leaves the savings plan", () =>
     paidAmount: 25000,
     currency: "USD",
     dueDate: "2027-02-10",
+    timingType: "unknown",
     status: "paid",
     informationState: "estimate",
   };
@@ -904,6 +916,7 @@ describe("buildObligations: a closed budget line leaves the savings plan", () =>
     paidAmount: 0,
     currency: "USD",
     dueDate: "2027-03-10",
+    timingType: "unknown",
     status: "planned",
     informationState: "estimate",
   };
@@ -1037,7 +1050,7 @@ describe("buildObligations -- money set aside", () => {
   const passPayment: PaymentForObligations = {
     id: "P-pass", budgetLineId: "L-pass", description: "Museum pass",
     totalAmount: 55, share: null, paidAmount: 55, currency: "USD",
-    dueDate: "2026-11-30", status: "paid", informationState: "confirmed",
+    dueDate: "2026-11-30", timingType: "unknown", status: "paid", informationState: "confirmed",
   };
   const base = {
     rates: [],

@@ -32,10 +32,16 @@ describe("potItemText", () => {
     ).toBe("Paris nights — $1,005, due Jul 10, 2028, needed before you leave");
   });
 
-  it("says an undated payment has no due date and is assumed due at departure", () => {
+  it("says an undated payment has no date yet and is assumed due at departure", () => {
     expect(potItemText(item({ description: "Event fee", originalAmount: 50, timing: "undated" }))).toBe(
-      "Event fee — $50, no due date, assumed due at departure",
+      "Event fee — $50, no date yet, assumed due at departure",
     );
+  });
+
+  it("states the rule for money spent during the trip, not an assumption", () => {
+    expect(
+      potItemText(item({ description: "Metro fares", originalAmount: 30, originalCurrency: "EUR", timing: "during_trip" })),
+    ).toBe("Metro fares — €30, spent during the trip, saved for by departure");
   });
 
   it("says an unallocated remainder has no payment yet", () => {

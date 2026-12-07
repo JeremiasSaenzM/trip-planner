@@ -2,7 +2,7 @@ import { convertPaidToUsd, type ApproximatePaidConversion } from "./convert-paid
 import { convertToUsd, type FxRate } from "./convert-to-usd";
 import type { SavingsEntry } from "./calculate-required-savings";
 import { lastIncomeDateOnOrBefore, type IncomeCadence } from "./income-cadence";
-import type { Basis, InfoState, RateKind } from "./types";
+import type { Basis, InfoState, PaymentTiming, RateKind } from "./types";
 
 export type PaymentForObligations = {
   id: string;
@@ -19,6 +19,9 @@ export type PaymentForObligations = {
   currency: string;
   /** YYYY-MM-DD, or null -- a payment with no due date yet. */
   dueDate: string | null;
+  /** When the money goes. Never read for any figure: only to say, in
+   * words, why an undated payment sits at departure (obligationTiming()). */
+  timingType: PaymentTiming;
   status: "planned" | "committed" | "paid" | "cancelled";
   /** The payment's own information_state (its amount), not its dates'. */
   informationState: InfoState;
@@ -145,7 +148,7 @@ export type BuiltObligation = {
    * partlyCovered: the line has active payments, just not enough to
    * cover it -- as opposed to no payment recorded against it at all. */
   origin:
-    | { kind: "payment"; paymentId: string }
+    | { kind: "payment"; paymentId: string; timingType: PaymentTiming }
     | { kind: "unallocated"; budgetLineId: string; partlyCovered: boolean };
   description: string;
   amountMinimumUsd: number;
@@ -179,14 +182,18 @@ export type BuiltObligation = {
   clampedToDeparture: boolean;
 };
 
-export type ObligationTiming = "on_date" | "moved_to_departure" | "undated" | "unallocated";
+export type ObligationTiming = "on_date" | "moved_to_departure" | "during_trip" | "undated" | "unallocated";
 
 /**
  * How an obligation's place in the plan relates to its own due date, so
  * the UI can say it in words instead of silently showing the moved date:
  *   on_date            -- due on its own date, before departure
  *   moved_to_departure -- due after departure; saved for by departure
- *   undated            -- a payment with no due date; assumed due at departure
+ *   during_trip        -- a payment with no due date, spent during the trip
+ *                         (timing "paid_during_trip"): saved for by
+ *                         departure by rule, not by assumption
+ *   undated            -- any other payment with no due date; assumed due
+ *                         at departure
  *   unallocated        -- part of a budget line no payment covers yet;
  *                         also assumed due at departure
  */
@@ -195,7 +202,11 @@ export function obligationTiming(
 ): ObligationTiming {
   if (obligation.origin.kind === "unallocated") return "unallocated";
   if (obligation.clampedToDeparture) return "moved_to_departure";
-  if (obligation.isEstimatedDueDate) return "undated";
+  if (obligation.isEstimatedDueDate) {
+    return obligation.origin.kind === "payment" && obligation.origin.timingType === "paid_during_trip"
+      ? "during_trip"
+      : "undated";
+  }
   return "on_date";
 }
 
@@ -429,7 +440,7 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     }
 
     obligations.push({
-      origin: { kind: "payment", paymentId: payment.id },
+      origin: { kind: "payment", paymentId: payment.id, timingType: payment.timingType },
       description: payment.description,
       originalAmounts,
       originalCurrency: payment.currency,

@@ -24,6 +24,7 @@ const settled: PaymentForObligations = {
   paidAmount: 25000,
   currency: "USD",
   dueDate: "2031-07-31",
+  timingType: "unknown",
   status: "paid",
   informationState: "estimate",
 };
@@ -36,6 +37,7 @@ const booking: PaymentForObligations = {
   paidAmount: 0,
   currency: "USD",
   dueDate: "2031-06-30",
+  timingType: "unknown",
   status: "committed",
   informationState: "estimate",
 };
