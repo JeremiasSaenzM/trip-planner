@@ -51,7 +51,7 @@ select set_config('pgtap.ferry', (create_payment(
 
 -- A part-payment changes nothing about what's known of the figure.
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.ferry')::uuid, 5000, '2026-11-20', false, false, 'pgTAP: deposit') $$,
+  $$ select record_payment(current_setting('pgtap.ferry')::uuid, 5000, '2026-11-20', false, false, false, 'pgTAP: deposit') $$,
   'a part-payment is recorded'
 );
 select is(
@@ -62,7 +62,7 @@ select is(
 
 -- The typo: 250,000 instead of 25,000, finishing the line.
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.ferry')::uuid, 245000, '2026-11-30', true, true, 'pgTAP: paid in full (mistyped)') $$,
+  $$ select record_payment(current_setting('pgtap.ferry')::uuid, 245000, '2026-11-30', true, true, false, 'pgTAP: paid in full (mistyped)') $$,
   'a mistyped settlement that also finishes the line'
 );
 select results_eq(
@@ -135,7 +135,7 @@ select set_config('pgtap.ferry_again', (create_payment(
 select isnt(current_setting('pgtap.ferry_again'), '', '3. a replacement payment is added to the reopened line');
 
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.ferry_again')::uuid, 25000, '2026-11-30', true, true, 'pgTAP: paid in full, line done') $$,
+  $$ select record_payment(current_setting('pgtap.ferry_again')::uuid, 25000, '2026-11-30', true, true, false, 'pgTAP: paid in full, line done') $$,
   '4. settle it at the right amount, finishing the line'
 );
 select results_eq(
@@ -211,7 +211,7 @@ select set_config('pgtap.part', (create_payment(
   'pgTAP museum deposit', 'EUR', null, 0.5, 'unknown', null, 'due_on_date', '2027-03-01'
 )).id::text, true);
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.part')::uuid, 10, '2026-11-01', false, false, 'pgTAP: part') $$,
+  $$ select record_payment(current_setting('pgtap.part')::uuid, 10, '2026-11-01', false, false, false, 'pgTAP: part') $$,
   'a part-payment on the museum line'
 );
 select lives_ok(

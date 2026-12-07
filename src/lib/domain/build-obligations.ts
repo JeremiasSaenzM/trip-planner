@@ -205,6 +205,15 @@ export type MissingObligationRate = {
   rateKind: RateKind;
 };
 
+/** A trip payment, for money set aside: only the part the traveller
+ * said came out of savings (payments.paid_from_savings) draws on it. */
+export type PaymentPaidFromSavings = {
+  description: string;
+  currency: string;
+  /** In the payment's currency; never more than what was paid. */
+  paidFromSavings: number;
+};
+
 export type BuildObligationsInput = {
   /** Scenario-scoped: the trip's shared (scenario_id null) payments plus
    * this scenario's own. Obligations (and the budget-line netting in
@@ -213,9 +222,10 @@ export type BuildObligationsInput = {
   /** Scenario-scoped the same way as payments. */
   budgetLines: BudgetLineForObligations[];
   /** Trip-level, every payment the trip has ever made across every
-   * scenario -- "already paid" is a historical fact independent of
-   * which scenario you're currently viewing, so it isn't re-scoped. */
-  allTripPayments: PaymentForObligations[];
+   * scenario -- "already paid from savings" is a historical fact
+   * independent of which scenario you're currently viewing, so it isn't
+   * re-scoped. */
+  allTripPayments: PaymentPaidFromSavings[];
   /** Already USD. Trip-level, same reasoning as allTripPayments. */
   savingsEntries: SavingsEntry[];
   rates: FxRate[];
@@ -239,23 +249,29 @@ export type BuildObligationsResult =
   | {
       status: "no_departure_date";
       /** Still computed with no departure date: money set aside minus
-       * what's already been paid is a fact about the past, independent
+       * what's been paid out of it is a fact about the past, independent
        * of when the trip starts. Only the obligations need a date. */
       availableUsd: number;
-      /** Paid amounts in availableUsd converted at a planning rate,
+      /** What was paid from savings beyond the savings recorded -- 0
+       * unless savings are missing from the record. Said, never shown
+       * as a negative balance. */
+      paidFromSavingsBeyondRecordedUsd: number;
+      /** Amounts paid from savings converted at a planning rate,
        * because no observed rate is on record. Counted, and said. */
       approximatePaid: ApproximatePaidConversion[];
-      /** Only already-paid amounts that couldn't be converted -- no
+      /** Only amounts paid from savings that couldn't be converted -- no
        * obligation is built, so none of those can be missing a rate. */
       missingRates: MissingObligationRate[];
     }
   | {
       status: "ready";
       obligations: BuiltObligation[];
-      /** Total savings minus total already paid (convertPaidToUsd()), across
-       * every payment -- including cancelled ones, since that money is
-       * already spent regardless of a later cancellation. */
+      /** Total savings minus what was paid out of them (convertPaidToUsd()),
+       * across every payment -- including cancelled ones, since that money
+       * left the pot regardless of a later cancellation. Never negative:
+       * money set aside isn't a quantity that goes below zero. */
       availableUsd: number;
+      paidFromSavingsBeyondRecordedUsd: number;
       approximatePaid: ApproximatePaidConversion[];
       /** True when departureDateConfirmed is false. */
       provisional: boolean;
@@ -331,15 +347,19 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     .filter((entry) => entry.recordedOn <= input.asOfDate)
     .reduce((sum, entry) => sum + entry.amountUsd, 0);
 
-  // Money already paid is a fact, so it always counts: at the observed
+  // Only money the traveller said came out of savings draws on them.
+  // Money paid from elsewhere never was in the pot, and closing or
+  // settling already took it out of what's owed -- deducting it here too
+  // would count it twice, and ask for it to be saved again. What was
+  // paid from savings is a fact, so it always counts: at the observed
   // rate, else the best rate on record, flagged as approximate
   // (convertPaidToUsd()). Missing only when the currency has no rate at all.
   const approximatePaid: ApproximatePaidConversion[] = [];
-  const paidUsd = input.allTripPayments.reduce((sum, payment) => {
-    if (payment.paidAmount <= 0) return sum;
-    const description = `${payment.description} (paid)`;
+  const paidFromSavingsUsd = input.allTripPayments.reduce((sum, payment) => {
+    if (payment.paidFromSavings <= 0) return sum;
+    const description = `${payment.description} (paid from savings)`;
     const converted = convertPaidToUsd({
-      amount: payment.paidAmount,
+      amount: payment.paidFromSavings,
       currency: payment.currency,
       rates: input.rates,
       asOfDate: input.asOfDate,
@@ -351,7 +371,7 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     if (converted.approximate) {
       approximatePaid.push({
         description: payment.description,
-        amount: payment.paidAmount,
+        amount: payment.paidFromSavings,
         currency: payment.currency,
         amountUsd: converted.amountUsd,
         rateKind: converted.rateKind,
@@ -361,17 +381,18 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     return sum + converted.amountUsd;
   }, 0);
 
-  const availableUsd = savedUsd - paidUsd;
+  const availableUsd = Math.max(0, savedUsd - paidFromSavingsUsd);
+  const paidFromSavingsBeyondRecordedUsd = Math.max(0, paidFromSavingsUsd - savedUsd);
 
   if (input.departureDate === null) {
-    return { status: "no_departure_date", availableUsd, approximatePaid, missingRates };
+    return { status: "no_departure_date", availableUsd, paidFromSavingsBeyondRecordedUsd, approximatePaid, missingRates };
   }
   const departureDate = input.departureDate;
   const departureSaveBy = lastIncomeDateOnOrBefore(departureDate, input.incomeCadence);
 
   // A closed line (lineIsClosed()) is left out of the plan entirely: its
   // payments build no obligation and its uncovered part isn't charged
-  // anywhere. Money already paid against it still left the account, so
+  // anywhere. Money paid from savings against it still left the pot, so
   // it still counts in availableUsd above.
   const closedLineIds = new Set(input.budgetLines.filter(lineIsClosed).map((line) => line.id));
   const openLines = input.budgetLines.filter((line) => !closedLineIds.has(line.id));
@@ -481,6 +502,7 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     status: "ready",
     obligations,
     availableUsd,
+    paidFromSavingsBeyondRecordedUsd,
     approximatePaid,
     provisional: !input.departureDateConfirmed,
     missingRates,

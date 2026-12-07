@@ -251,8 +251,19 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
         </p>
         <ApproximateNote conversions={data.approximatePaid} />
         <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
-          Available, after what&apos;s already been paid.
+          Available, after what&apos;s been paid out of it. Payments made from elsewhere don&apos;t touch it.
         </p>
+        {/* Never a negative balance: more paid from savings than the
+            savings on record means savings are missing from the record. */}
+        {data.paidFromSavingsBeyondRecordedUsd > 0 && (
+          <p
+            data-testid="paid-from-savings-beyond-recorded"
+            className="mb-3 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+          >
+            More paid from savings than recorded: {formatUsd(data.paidFromSavingsBeyondRecordedUsd)} paid from money
+            set aside isn&apos;t in the savings recorded below. Record the savings it came from.
+          </p>
+        )}
         <RecordSavingsEntryForm tripId={data.trip.id} />
         <div className="mt-4">
           <SavingsEntryList entries={savingsEntries} />

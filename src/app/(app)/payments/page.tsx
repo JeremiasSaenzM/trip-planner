@@ -83,7 +83,14 @@ async function PaymentsScreen({ searchParams }: { searchParams: PageProps<"/paym
   // you leave".
   const groups = groupPaymentsForPage(payments, departure?.date ?? null);
 
-  const groupProps = { asOfDate, budgetLines, tripPayments, sources, basis: data.basis };
+  const groupProps = {
+    asOfDate,
+    budgetLines,
+    tripPayments,
+    sources,
+    basis: data.basis,
+    moneySetAsideUsd: data.availableUsd,
+  };
 
   return (
     <div className="space-y-6">
@@ -144,6 +151,7 @@ function PaymentGroup({
   tripPayments,
   sources,
   basis,
+  moneySetAsideUsd,
 }: {
   /** A sub-heading inside "Still to pay"; none for a list that is the
    * whole section. */
@@ -154,6 +162,7 @@ function PaymentGroup({
   tripPayments: Payment[];
   sources: Source[];
   basis: Basis;
+  moneySetAsideUsd: number;
 }) {
   if (payments.length === 0) return null;
 
@@ -171,6 +180,7 @@ function PaymentGroup({
             tripPayments={tripPayments}
             sources={sources}
             basis={basis}
+            moneySetAsideUsd={moneySetAsideUsd}
           />
         ))}
       </div>
@@ -185,6 +195,7 @@ function PaymentRow({
   tripPayments,
   sources,
   basis,
+  moneySetAsideUsd,
 }: {
   payment: Payment;
   asOfDate: string;
@@ -192,6 +203,7 @@ function PaymentRow({
   tripPayments: Payment[];
   sources: Source[];
   basis: Basis;
+  moneySetAsideUsd: number;
 }) {
   const cancellationSoon =
     payment.cancellationDeadline !== null &&
@@ -276,6 +288,11 @@ function PaymentRow({
         ) : (
           <span>Due {payment.dueDate ? formatDate(payment.dueDate) : "no date yet"}</span>
         )}
+        {payment.paidFromSavings > 0 && (
+          <span data-testid="payment-from-savings">
+            {formatAmount(payment.paidFromSavings, payment.currency)} of it from money set aside
+          </span>
+        )}
         {payment.cancellationDeadline &&
           (cancellationSoon ? (
             <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
@@ -293,6 +310,7 @@ function PaymentRow({
         atBasis={{ basisLabel: BASIS_LABELS[basis], amount: total, dueLater }}
         otherPaymentsOnBudgetLine={otherPaymentsOnBudgetLine}
         lastUnsettledOnLine={lastUnsettledOnLine}
+        moneySetAsideUsd={moneySetAsideUsd}
         sources={sources}
       />
     </Card>

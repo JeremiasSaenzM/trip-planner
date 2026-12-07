@@ -9,6 +9,13 @@ import { TRAVELLER_INCOME_CADENCE } from "./income-cadence";
 import { resolveDepartureDate } from "./resolve-departure-date";
 import { BASES } from "./types";
 
+// These tests' paid money came out of money set aside, as every payment
+// was assumed to before paid_from_savings existed. A payment paid from
+// elsewhere is tested on its own, in build-obligations.test.ts.
+function allFromSavings<T extends { paidAmount: number }>(payments: T[]): (T & { paidFromSavings: number })[] {
+  return payments.map((payment) => ({ ...payment, paidFromSavings: payment.paidAmount }));
+}
+
 // The whole savings pipeline, end to end, the way dashboard-data.ts runs
 // it: one set of obligations feeds the headline (calculateRequiredSavings),
 // the parallel plan, and the expanded pot list. These tests fail if any of
@@ -109,7 +116,7 @@ function potInputs(result: Extract<ReturnType<typeof buildObligations>, { status
 function runPipeline(departureDate: string) {
   const result = buildObligations({
     payments: PAYMENTS,
-    allTripPayments: PAYMENTS,
+    allTripPayments: allFromSavings(PAYMENTS),
     budgetLines: BUDGET_LINES,
     savingsEntries: [{ amountUsd: 600, recordedOn: "2026-09-01" }],
     rates: RATES,
@@ -311,7 +318,7 @@ describe("the chart data differs between bases when the amounts do", () => {
   function chartData() {
     const result = buildObligations({
       payments: COVERED_PAYMENTS,
-      allTripPayments: COVERED_PAYMENTS,
+      allTripPayments: allFromSavings(COVERED_PAYMENTS),
       budgetLines: COVERED_LINES,
       savingsEntries: [],
       rates: RATES,
@@ -386,7 +393,7 @@ describe("a remainder that's zero at the selected basis is never listed", () => 
   function run(basis: (typeof BASES)[number]) {
     const result = buildObligations({
       payments: [booked],
-      allTripPayments: [booked],
+      allTripPayments: allFromSavings([booked]),
       budgetLines: [line],
       savingsEntries: [],
       rates: RATES,
@@ -429,7 +436,7 @@ describe("saving deadlines snap back to the last income date (month-end income)"
   function potsFor(payments: PaymentForObligations[], savedUsd = 0, asOfDate = AS_OF) {
     const result = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: payments.map(lineFor),
       savingsEntries: savedUsd > 0 ? [{ amountUsd: savedUsd, recordedOn: asOfDate }] : [],
       rates: RATES,
@@ -536,7 +543,7 @@ describe("recording a full payment against a placeholder", () => {
   function pots(payment: PaymentForObligations, basis: (typeof BASES)[number]) {
     const result = buildObligations({
       payments: [payment],
-      allTripPayments: [payment],
+      allTripPayments: allFromSavings([payment]),
       budgetLines: [LINE],
       savingsEntries: [{ amountUsd: 30000, recordedOn: "2026-09-01" }],
       rates: RATES,

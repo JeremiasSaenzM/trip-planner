@@ -5,6 +5,13 @@ import { calculateRequiredSavings } from "./calculate-required-savings";
 import { cumulativeRequiredSeries } from "./cumulative-required-series";
 import { TRAVELLER_INCOME_CADENCE } from "./income-cadence";
 
+// These tests' paid money came out of money set aside, as every payment
+// was assumed to before paid_from_savings existed. A payment paid from
+// elsewhere is tested on its own, in build-obligations.test.ts.
+function allFromSavings<T extends { paidAmount: number }>(payments: T[]): (T & { paidFromSavings: number })[] {
+  return payments.map((payment) => ({ ...payment, paidFromSavings: payment.paidAmount }));
+}
+
 // An invented trip: a line planned at 25,000 / 28,750 / 35,000, settled
 // in full at 25,000 (its real price), plus an unrelated booking due
 // earlier. Leaves 2031-09-12.
@@ -36,7 +43,7 @@ const booking: PaymentForObligations = {
 function seriesAt(basis: "minimum" | "target" | "conservative") {
   const result = buildObligations({
     payments: [settled, booking],
-    allTripPayments: [settled, booking],
+    allTripPayments: allFromSavings([settled, booking]),
     budgetLines: [
       { id: "L-pass", description: "Invented rail pass", amountMin: 25000, amountTarget: 28750, amountConservative: 35000, currency: "USD", closedOn: null },
       { id: "L-room", description: "Invented guesthouse", amountMin: 600, amountTarget: 600, amountConservative: 600, currency: "USD", closedOn: null },

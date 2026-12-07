@@ -160,6 +160,9 @@ insert into payments (
 
 -- The paid registration fee was paid on a (fake) day of its own.
 update payments set paid_on = '2026-09-18' where id = '80000000-0000-0000-0000-000000000001';
+-- Both (fake) payments so far came out of the (fake) money set aside.
+update payments set paid_from_savings = paid_amount
+where id in ('80000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000003');
 
 insert into savings_entries (id, owner_id, trip_id, amount, currency, recorded_on, note) values
   ('90000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',

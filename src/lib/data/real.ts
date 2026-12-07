@@ -325,6 +325,7 @@ function mapPaymentRow(row: Record<string, unknown>): Payment {
     share: row.share === null ? null : Number(row.share),
     paidAmount: row.paid_amount as number,
     paidOn: row.paid_on as string | null,
+    paidFromSavings: Number(row.paid_from_savings ?? 0),
     currency: row.currency as string,
     dueDate: row.due_date as string | null,
     cancellationDeadline: row.cancellation_deadline as string | null,
@@ -752,6 +753,7 @@ export const realDataSource: DataSource = {
       p_paid_on: input.paidOn,
       p_settles: input.settles,
       p_closes_line: input.closesLine,
+      p_from_savings: input.fromSavings,
       p_reason: input.reason,
     });
     if (error) throw error;

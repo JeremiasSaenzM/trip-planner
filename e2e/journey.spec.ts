@@ -592,6 +592,10 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     // Defaults to today, and can be changed to the day the money moved.
     await expect(row.getByLabel("Date paid")).not.toHaveValue("");
     await row.getByLabel("Date paid").fill("2026-11-30");
+    // No money set aside is recorded for this trip (its only entry was
+    // deleted above), so there is no pot it could have come from: the
+    // form doesn't ask.
+    await expect(row.getByText("Where did this money come from?")).toHaveCount(0);
     await row.getByLabel(/This settles the payment/).check();
     // Its line's only payment, so settling it can finish the line too --
     // a second statement, never ticked for the traveller.

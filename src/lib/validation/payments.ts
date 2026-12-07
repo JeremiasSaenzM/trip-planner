@@ -105,6 +105,7 @@ export const recordPaymentInput = z.object({
   paidOn: dateNotInFuture,
   settles: z.boolean(),
   closesLine: z.boolean(),
+  fromSavings: z.boolean({ error: "Say whether this came out of money set aside." }),
   reason: changeReason,
 });
 
