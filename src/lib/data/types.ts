@@ -160,6 +160,10 @@ export type Payment = {
    * paid before this date was recorded. Each recording's own date is in
    * change_log. */
   paidOn: string | null;
+  /** The part of paidAmount the traveller said came out of money set
+   * aside -- 0 when it came from elsewhere, never more than paidAmount.
+   * Only this draws money set aside down. */
+  paidFromSavings: number;
   currency: string;
   dueDate: string | null;
   cancellationDeadline: string | null;
@@ -561,6 +565,10 @@ export type RecordPaymentWrite = {
   /** With settles, and only for its line's last unsettled payment: the
    * traveller says the line is finished too. It closes on paidOn. */
   closesLine: boolean;
+  /** The traveller says this money came out of money set aside. Only
+   * asked when there is a balance it could have come from; otherwise
+   * it's false, the only possible answer. */
+  fromSavings: boolean;
   reason: string;
 };
 export type UpdatePaymentStatusWrite = {

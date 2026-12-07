@@ -65,6 +65,12 @@ export async function createPayment(_previous: FormActionState, formData: FormDa
   return initialFormActionState;
 }
 
+function fromSavingsAnswer(value: FormDataEntryValue | null): boolean | undefined {
+  if (value === "yes") return true;
+  if (value === "no") return false;
+  return undefined;
+}
+
 export async function recordPayment(_previous: FormActionState, formData: FormData): Promise<FormActionState> {
   const parsed = recordPaymentInput.safeParse({
     paymentId: formData.get("paymentId"),
@@ -73,6 +79,9 @@ export async function recordPayment(_previous: FormActionState, formData: FormDa
     // An unchecked checkbox sends nothing at all.
     settles: formData.get("settles") === "on",
     closesLine: formData.get("closesLine") === "on",
+    // "yes" / "no" from the form's question, or "no" when it didn't ask
+    // (no money set aside to draw from). Nothing at all is refused.
+    fromSavings: fromSavingsAnswer(formData.get("fromSavings")),
     reason: formData.get("reason"),
   });
   if (!parsed.success) return { status: "error", message: firstIssueMessage(parsed.error) };

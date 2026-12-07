@@ -13,6 +13,13 @@ import {
 } from "./build-obligations";
 
 import { TRAVELLER_INCOME_CADENCE } from "./income-cadence";
+
+// These tests' paid money came out of money set aside, as every payment
+// was assumed to before paid_from_savings existed. A payment paid from
+// elsewhere is tested on its own, in build-obligations.test.ts.
+function allFromSavings<T extends { paidAmount: number }>(payments: T[]): (T & { paidFromSavings: number })[] {
+  return payments.map((payment) => ({ ...payment, paidFromSavings: payment.paidAmount }));
+}
 const DEPARTURE = "2027-07-05";
 // The last month-end on or before DEPARTURE: the saving deadline for
 // anything owed at departure (TRAVELLER_INCOME_CADENCE).
@@ -36,7 +43,7 @@ describe("buildObligations", () => {
 
     const result = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: [{ id: "L1", description: "Hotel", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD", closedOn: null }],
       savingsEntries: [],
       rates: [],
@@ -68,7 +75,7 @@ describe("buildObligations", () => {
 
     const result = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: [
         { id: "L1", description: "Registration", amountMin: 300, amountTarget: 300, amountConservative: 300, currency: "USD", closedOn: null },
       ],
@@ -101,7 +108,7 @@ describe("buildObligations", () => {
 
     const result = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: [
         { id: "L1", description: "Final balance", amountMin: 400, amountTarget: 400, amountConservative: 400, currency: "USD", closedOn: null },
       ],
@@ -146,7 +153,7 @@ describe("buildObligations", () => {
 
     const result = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: [
         { id: "L1", description: "Flight", amountMin: 600, amountTarget: 600, amountConservative: 600, currency: "GBP", closedOn: null },
         { id: "L2", description: "Hotel", amountMin: 400, amountTarget: 400, amountConservative: 500, currency: "EUR", closedOn: null },
@@ -176,7 +183,7 @@ describe("buildObligations", () => {
   it("marks every figure provisional when the departure date isn't confirmed, and refuses to compute with no event at all", () => {
     const base = {
       payments: [] as PaymentForObligations[],
-      allTripPayments: [] as PaymentForObligations[],
+      allTripPayments: [],
       budgetLines: [] as BudgetLineForObligations[],
       savingsEntries: [],
       rates: [],
@@ -195,7 +202,7 @@ describe("buildObligations", () => {
   it("still reports availableUsd with no departure date -- money set aside isn't $0 just because dates are missing", () => {
     const result = buildObligations({
       payments: [],
-      allTripPayments: [
+      allTripPayments: allFromSavings([
         {
           id: "P5",
           budgetLineId: "L1",
@@ -207,7 +214,7 @@ describe("buildObligations", () => {
           status: "paid",
           informationState: "estimate",
         },
-      ],
+      ]),
       budgetLines: [],
       savingsEntries: [{ amountUsd: 500, recordedOn: "2026-12-01" }],
       rates: [],
@@ -217,7 +224,13 @@ describe("buildObligations", () => {
       asOfDate: "2027-01-01",
     });
 
-    expect(result).toEqual({ status: "no_departure_date", availableUsd: 400, approximatePaid: [], missingRates: [] });
+    expect(result).toEqual({
+      status: "no_departure_date",
+      availableUsd: 400,
+      paidFromSavingsBeyondRecordedUsd: 0,
+      approximatePaid: [],
+      missingRates: [],
+    });
   });
 
   describe("money already paid in a currency with no observed rate", () => {
@@ -235,7 +248,7 @@ describe("buildObligations", () => {
     };
     const input = {
       payments: [settled],
-      allTripPayments: [settled],
+      allTripPayments: allFromSavings([settled]),
       budgetLines: [],
       savingsEntries: [{ amountUsd: 500, recordedOn: "2027-01-01" }],
       departureDate: DEPARTURE,
@@ -271,7 +284,7 @@ describe("buildObligations", () => {
       expect(result.availableUsd).toBe(500);
       expect(result.approximatePaid).toEqual([]);
       expect(result.missingRates).toEqual([
-        { description: "Invented museum pass (paid)", currency: "QQQ", rateKind: "observed" },
+        { description: "Invented museum pass (paid from savings)", currency: "QQQ", rateKind: "observed" },
       ]);
     });
   });
@@ -293,7 +306,7 @@ describe("buildObligations", () => {
 
     const result = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: [{ id: "L1", description: "Hotel", amountMin: 800, amountTarget: 800, amountConservative: 800, currency: "USD", closedOn: null }],
       savingsEntries: [],
       rates: [],
@@ -357,7 +370,7 @@ describe("buildObligations", () => {
 
     const obligationsResult = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines,
       savingsEntries,
       rates,
@@ -422,7 +435,7 @@ describe("buildObligations", () => {
 
     const result = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 500, amountConservative: 500, currency: "USD", closedOn: null }],
       savingsEntries: [{ amountUsd: 1000, recordedOn: "2027-01-01" }],
       rates: [],
@@ -474,7 +487,7 @@ describe("buildObligations at the minimum basis", () => {
     const result = buildObligations({
       ...base,
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: [{ id: "L1", description: "Flight", amountMin: 500, amountTarget: 600, amountConservative: 700, currency: "EUR", closedOn: null }],
       rates,
     });
@@ -491,7 +504,7 @@ describe("buildObligations at the minimum basis", () => {
     const result = buildObligations({
       ...base,
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: [{ id: "L1", description: "Hotel", amountMin: 300, amountTarget: 400, amountConservative: 500, currency: "USD", closedOn: null }],
       rates: [],
     });
@@ -512,7 +525,7 @@ describe("buildObligations at the minimum basis", () => {
     ];
     const savingsEntries = [{ amountUsd: 1000, recordedOn: "2027-01-01" }];
 
-    const obligationsResult = buildObligations({ ...base, payments, allTripPayments: payments, budgetLines, savingsEntries, rates });
+    const obligationsResult = buildObligations({ ...base, payments, allTripPayments: allFromSavings(payments), budgetLines, savingsEntries, rates });
     if (obligationsResult.status !== "ready") throw new Error("expected ready");
 
     const rollup = rollUpBudgetByScenario({
@@ -590,7 +603,7 @@ describe("buildObligations: a planned estimate payment moves with its budget lin
   function run(payment: PaymentForObligations) {
     const result = buildObligations({
       payments: [payment],
-      allTripPayments: [payment],
+      allTripPayments: allFromSavings([payment]),
       budgetLines: [line],
       savingsEntries: [],
       rates,
@@ -670,7 +683,7 @@ describe("buildObligations: a line fully covered by its payment has no unallocat
       };
       const result = buildObligations({
         payments: [payment],
-        allTripPayments: [payment],
+        allTripPayments: allFromSavings([payment]),
         budgetLines: [line],
         savingsEntries: [],
         rates,
@@ -822,7 +835,7 @@ describe("buildObligations: the savings total is the budget at the selected basi
 
     const result = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines,
       savingsEntries: [],
       rates: [],
@@ -899,7 +912,7 @@ describe("buildObligations: a closed budget line leaves the savings plan", () =>
     const payments = [paid, neverMade];
     const result = buildObligations({
       payments,
-      allTripPayments: payments,
+      allTripPayments: allFromSavings(payments),
       budgetLines: lines,
       savingsEntries: [{ amountUsd: 30000, recordedOn: "2026-12-01" }],
       rates: [],
@@ -1003,5 +1016,109 @@ describe("buildObligations: a closed budget line leaves the savings plan", () =>
     expect(rollup.statesPresent.confirmed).toBe(1);
     expect(rollup.statesPresent.historical).toBe(0);
     expect(rollup.totals).toEqual({ min: 25000, target: 25000, conservative: 25000 });
+  });
+});
+
+// Money set aside counts down only by what was paid out of it
+// (payments.paid_from_savings). Invented trip: a 55-dollar museum pass
+// paid out of pocket and closed, and a 300-dollar guesthouse still owed.
+describe("buildObligations -- money set aside", () => {
+  const AS_OF = "2026-12-07";
+  const passLine: BudgetLineForObligations = {
+    id: "L-pass", description: "Museum pass",
+    amountMin: 50, amountTarget: 55, amountConservative: 60, currency: "USD",
+    closedOn: "2026-11-30",
+  };
+  const houseLine: BudgetLineForObligations = {
+    id: "L-house", description: "Guesthouse",
+    amountMin: 300, amountTarget: 300, amountConservative: 300, currency: "USD",
+    closedOn: null,
+  };
+  const passPayment: PaymentForObligations = {
+    id: "P-pass", budgetLineId: "L-pass", description: "Museum pass",
+    totalAmount: 55, share: null, paidAmount: 55, currency: "USD",
+    dueDate: "2026-11-30", status: "paid", informationState: "confirmed",
+  };
+  const base = {
+    rates: [],
+    departureDate: DEPARTURE,
+    departureDateConfirmed: true,
+    incomeCadence: TRAVELLER_INCOME_CADENCE,
+    asOfDate: AS_OF,
+  };
+  const paidElsewhere = { ...passPayment, paidFromSavings: 0 };
+
+  function required(result: ReturnType<typeof buildObligations>) {
+    if (result.status !== "ready") throw new Error("expected ready");
+    return calculateRequiredSavings({
+      asOfDate: AS_OF,
+      savingsEntries: [{ amountUsd: result.availableUsd, recordedOn: AS_OF }],
+      obligations: result.obligations,
+      incomeCadence: TRAVELLER_INCOME_CADENCE,
+    }).bindingRequirement.target;
+  }
+
+  it("isn't drawn down by a payment made from elsewhere, and never goes negative", () => {
+    const result = buildObligations({
+      ...base,
+      payments: [passPayment],
+      budgetLines: [passLine, houseLine],
+      allTripPayments: [paidElsewhere],
+      savingsEntries: [],
+    });
+    expect(result.availableUsd).toBe(0);
+    expect(result.paidFromSavingsBeyondRecordedUsd).toBe(0);
+  });
+
+  it("asks for the same monthly saving as if the out-of-pocket payment had never been in the plan", () => {
+    const withPaidLine = buildObligations({
+      ...base,
+      payments: [passPayment],
+      budgetLines: [passLine, houseLine],
+      allTripPayments: [paidElsewhere],
+      savingsEntries: [],
+    });
+    const withoutIt = buildObligations({
+      ...base,
+      payments: [],
+      budgetLines: [houseLine],
+      allTripPayments: [],
+      savingsEntries: [],
+    });
+    expect(required(withPaidLine)).toBeCloseTo(required(withoutIt), 6);
+  });
+
+  it("keeps savings recorded after an out-of-pocket payment whole", () => {
+    const result = buildObligations({
+      ...base,
+      payments: [passPayment],
+      budgetLines: [passLine, houseLine],
+      allTripPayments: [paidElsewhere],
+      savingsEntries: [{ amountUsd: 100, recordedOn: "2026-12-01" }],
+    });
+    expect(result.availableUsd).toBe(100);
+  });
+
+  it("is drawn down only by the part of a payment that came out of savings", () => {
+    const result = buildObligations({
+      ...base,
+      payments: [passPayment],
+      budgetLines: [passLine, houseLine],
+      allTripPayments: [{ ...passPayment, paidFromSavings: 40 }],
+      savingsEntries: [{ amountUsd: 100, recordedOn: "2026-11-01" }],
+    });
+    expect(result.availableUsd).toBe(60);
+  });
+
+  it("says how much more was paid from savings than recorded, instead of going negative", () => {
+    const result = buildObligations({
+      ...base,
+      payments: [passPayment],
+      budgetLines: [passLine, houseLine],
+      allTripPayments: [{ ...passPayment, paidFromSavings: 55 }],
+      savingsEntries: [{ amountUsd: 30, recordedOn: "2026-11-01" }],
+    });
+    expect(result.availableUsd).toBe(0);
+    expect(result.paidFromSavingsBeyondRecordedUsd).toBe(25);
   });
 });

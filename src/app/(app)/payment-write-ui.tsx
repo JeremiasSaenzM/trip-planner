@@ -246,6 +246,7 @@ export function PaymentRowActions({
   atBasis,
   otherPaymentsOnBudgetLine,
   lastUnsettledOnLine,
+  moneySetAsideUsd,
   sources,
 }: {
   payment: Payment;
@@ -255,6 +256,9 @@ export function PaymentRowActions({
   /** No other payment on its line is still unsettled -- settling this one
    * can finish the line too, if the traveller says so. */
   lastUnsettledOnLine: boolean;
+  /** The trip's money set aside right now -- a recording asks whether it
+   * came out of savings only when there's a balance it could have. */
+  moneySetAsideUsd: number;
   sources: Source[];
 }) {
   const [mode, setMode] = useState<RowMode>("view");
@@ -272,6 +276,7 @@ export function PaymentRowActions({
         payment={payment}
         atBasis={atBasis}
         canFinishLine={lastUnsettledOnLine}
+        moneySetAsideUsd={moneySetAsideUsd}
         onDone={() => setMode("view")}
       />
     );
@@ -337,11 +342,13 @@ function RecordPaymentForm({
   payment,
   atBasis,
   canFinishLine,
+  moneySetAsideUsd,
   onDone,
 }: {
   payment: Payment;
   atBasis: PaymentAtBasis;
   canFinishLine: boolean;
+  moneySetAsideUsd: number;
   onDone: () => void;
 }) {
   const [state, formAction, pending] = useActionState(recordPayment, initialFormActionState);
@@ -418,6 +425,24 @@ function RecordPaymentForm({
             savings plan, and takes no new payments.
           </span>
         </label>
+      )}
+      {/* Only the traveller knows where the money came from -- but with
+          no money set aside there's no pot it could have come from, so
+          the answer is already "elsewhere" and the form doesn't ask. */}
+      {moneySetAsideUsd > 0 ? (
+        <fieldset className="space-y-1.5">
+          <legend className={labelClass}>Where did this money come from?</legend>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="radio" name="fromSavings" value="yes" required className="mt-0.5" />
+            <span>Money set aside for this trip ({formatAmount(moneySetAsideUsd, "USD")} available)</span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="radio" name="fromSavings" value="no" required className="mt-0.5" />
+            <span>Elsewhere -- not from savings</span>
+          </label>
+        </fieldset>
+      ) : (
+        <input type="hidden" name="fromSavings" value="no" />
       )}
       <div className="space-y-1.5">
         <label htmlFor={`${formId}-reason`} className={labelClass}>

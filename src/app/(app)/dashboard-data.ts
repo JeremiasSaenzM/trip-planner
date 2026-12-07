@@ -104,9 +104,13 @@ export type DashboardData =
       noDepartureDate: boolean;
       provisional: boolean;
       obligations: BuiltObligation[];
-      /** Savings minus everything already paid -- computed even when
-       * noDepartureDate, since it doesn't depend on a date. */
+      /** Savings minus what was paid out of them, never negative --
+       * computed even when noDepartureDate, since it doesn't depend on a
+       * date. */
       availableUsd: number;
+      /** Paid from savings beyond the savings recorded: said on the card
+       * rather than shown as a negative balance. */
+      paidFromSavingsBeyondRecordedUsd: number;
       /** Every deadline with the payments it's made of, and how each one
        * got there (moved, undated, ...) -- built from the same obligations
        * as savings and the parallel plan. null when noDepartureDate. */
@@ -135,7 +139,7 @@ export type DashboardData =
        * same as rollup.missingRates is for budget lines. When
        * noDepartureDate, only already-paid amounts can be missing one. */
       missingPaymentRates: MissingObligationRate[];
-      /** Money already paid, counted in availableUsd at a planning rate
+      /** Money paid from savings, counted in availableUsd at a planning rate
        * because no observed rate is on record (convertPaidToUsd()). */
       approximatePaid: ApproximatePaidConversion[];
       /** Global -- sources have no trip_id of their own (see
@@ -420,6 +424,7 @@ export async function loadDashboardData(params: {
       provisional: false,
       obligations: [],
       availableUsd: obligationsResult.availableUsd,
+      paidFromSavingsBeyondRecordedUsd: obligationsResult.paidFromSavingsBeyondRecordedUsd,
       pots: null,
       parallelPlan: null,
       scenarioComparison,
@@ -474,6 +479,7 @@ export async function loadDashboardData(params: {
     provisional: obligationsResult.provisional,
     obligations: obligationsResult.obligations,
     availableUsd: obligationsResult.availableUsd,
+    paidFromSavingsBeyondRecordedUsd: obligationsResult.paidFromSavingsBeyondRecordedUsd,
     pots,
     parallelPlan,
     scenarioComparison,

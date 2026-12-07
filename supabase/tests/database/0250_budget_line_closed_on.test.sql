@@ -59,20 +59,20 @@ select set_config('pgtap.room_balance', (create_payment(
 -- Closing needs the settle, and only the line's last unsettled payment
 -- can finish it.
 select throws_like(
-  $$ select record_payment(current_setting('pgtap.pass')::uuid, 25000, '2026-11-30', false, true, 'pgTAP: deposit') $$,
+  $$ select record_payment(current_setting('pgtap.pass')::uuid, 25000, '2026-11-30', false, true, false, 'pgTAP: deposit') $$,
   '%Only a payment that settles%',
   'finishing the line without settling the payment is refused'
 );
 
 select throws_like(
-  $$ select record_payment(current_setting('pgtap.room_deposit')::uuid, 150, '2026-11-30', true, true, 'pgTAP: deposit') $$,
+  $$ select record_payment(current_setting('pgtap.room_deposit')::uuid, 150, '2026-11-30', true, true, false, 'pgTAP: deposit') $$,
   '%Other payments on this budget line%',
   'a payment that isn''t the line''s last unsettled one can''t finish it'
 );
 
 -- Settling without the tick leaves the line open: done is never inferred.
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.room_deposit')::uuid, 150, '2026-11-30', true, false, 'pgTAP: deposit paid') $$,
+  $$ select record_payment(current_setting('pgtap.room_deposit')::uuid, 150, '2026-11-30', true, false, false, 'pgTAP: deposit paid') $$,
   'settling a payment without finishing its line'
 );
 
@@ -84,7 +84,7 @@ select is(
 
 -- Settled at its real price, and finished.
 select lives_ok(
-  $$ select record_payment(current_setting('pgtap.pass')::uuid, 25000, '2026-11-30', true, true, 'pgTAP: paid in full, line done') $$,
+  $$ select record_payment(current_setting('pgtap.pass')::uuid, 25000, '2026-11-30', true, true, false, 'pgTAP: paid in full, line done') $$,
   'settling the line''s last payment and finishing the line'
 );
 

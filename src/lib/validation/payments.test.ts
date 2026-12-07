@@ -75,13 +75,27 @@ describe("recordPaymentInput", () => {
       paidOn: "2026-10-05",
       settles: false,
       closesLine: false,
+      fromSavings: false,
       reason: "First deposit paid",
     });
     expect(result.success).toBe(true);
   });
 
+  it("needs to be told whether the money came out of savings", () => {
+    const result = recordPaymentInput.safeParse({
+      paymentId: "11111111-1111-4111-8111-111111111111",
+      amount: 100,
+      paidOn: "2026-10-05",
+      settles: false,
+      closesLine: false,
+      reason: "First deposit paid",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0]?.message).toBe("Say whether this came out of money set aside.");
+  });
+
   it("needs the date the money moved, and never one in the future", () => {
-    const base = { paymentId: "11111111-1111-4111-8111-111111111111", amount: 100, settles: false, closesLine: false, reason: "Paid" };
+    const base = { paymentId: "11111111-1111-4111-8111-111111111111", amount: 100, settles: false, closesLine: false, fromSavings: false, reason: "Paid" };
     expect(recordPaymentInput.safeParse(base).success).toBe(false);
     expect(recordPaymentInput.safeParse({ ...base, paidOn: "2999-01-01" }).success).toBe(false);
   });
@@ -93,6 +107,7 @@ describe("recordPaymentInput", () => {
         amount: 100,
         paidOn: "2026-10-05",
         closesLine: false,
+      fromSavings: false,
         reason: "Paid",
       }).success,
     ).toBe(false);
@@ -106,6 +121,7 @@ describe("recordPaymentInput", () => {
         paidOn: "2026-10-05",
         settles: false,
         closesLine: false,
+      fromSavings: false,
         reason: "Something",
       }).success,
     ).toBe(false);
@@ -116,6 +132,7 @@ describe("recordPaymentInput", () => {
         paidOn: "2026-10-05",
         settles: false,
         closesLine: false,
+      fromSavings: false,
       }).success,
     ).toBe(false);
   });
