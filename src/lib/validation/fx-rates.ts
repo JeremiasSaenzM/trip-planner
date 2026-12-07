@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { RateKind } from "@/lib/domain/types";
 
-import { changeReason, currencyCode, id, infoState } from "./shared";
+import { changeReason, currencyCode, id, infoState, todayUtc } from "./shared";
 
 export const rateKind = z.enum(["observed", "planning_base", "planning_conservative"] satisfies [
   RateKind,
@@ -24,12 +24,22 @@ const fxRateFields = z.object({
   sourceId: z.guid("Even a planning rate needs a source"),
 });
 
-export const createFxRateInput = fxRateFields;
+// An observed rate was seen on its date, so the date can't be ahead of
+// today; a planning rate is an assumption and may be dated ahead
+// (fx_rates_observed_rate_date_not_future).
+function observedRateNotFuture(value: { rateKind: string; rateDate: string }) {
+  return value.rateKind !== "observed" || value.rateDate <= todayUtc();
+}
+const observedRateNotFutureIssue = { path: ["rateDate"], message: "An observed rate's date can't be in the future" };
 
-export const updateFxRateInput = fxRateFields.extend({
-  id,
-  reason: changeReason,
-});
+export const createFxRateInput = fxRateFields.refine(observedRateNotFuture, observedRateNotFutureIssue);
+
+export const updateFxRateInput = fxRateFields
+  .extend({
+    id,
+    reason: changeReason,
+  })
+  .refine(observedRateNotFuture, observedRateNotFutureIssue);
 
 export type CreateFxRateInput = z.infer<typeof createFxRateInput>;
 export type UpdateFxRateInput = z.infer<typeof updateFxRateInput>;

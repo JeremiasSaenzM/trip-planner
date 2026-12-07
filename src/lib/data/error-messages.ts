@@ -28,6 +28,11 @@ const CHECK_CONSTRAINT_MESSAGES: Record<string, string> = {
   fx_rates_currency_date_kind_unique: "There's already a rate for this currency, date and kind -- edit that one instead.",
   savings_entries_amount_positive: "The amount has to be more than zero.",
   savings_entries_recorded_on_not_future: "That date can't be in the future.",
+  sources_observed_on_not_future: "When a source was observed can't be in the future.",
+  flight_options_observed_on_not_future: "When a fare was observed can't be in the future.",
+  accommodation_options_observed_on_not_future: "When a rate was observed can't be in the future.",
+  fx_rates_observed_rate_date_not_future: "An observed rate's date can't be in the future.",
+  payments_paid_from_savings_within_paid: "More can't have come out of savings than was paid.",
   flight_options_one_selected_or_booked_per_scenario:
     "This scenario already has a selected or booked flight option -- change that one first.",
   accommodation_options_one_selected_or_booked_per_stay:

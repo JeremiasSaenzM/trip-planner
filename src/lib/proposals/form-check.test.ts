@@ -98,6 +98,16 @@ describe("checkAgainstForm: creates go through the form's own schema", () => {
     expect(result.ok).toBe(false);
   });
 
+  // fx_rates_observed_rate_date_not_future, through the FX form's own schema.
+  it("refuses an observed FX rate dated in the future, and allows a planning one", () => {
+    const data = { currency: "EUR", rateToUsd: 1.1, rateDate: "2099-01-01", informationState: "estimate", source: { id: SOURCE_ID } };
+    expect(check("create_fx_rate", { data: { ...data, rateKind: "observed" } })).toEqual({
+      ok: false,
+      message: "An observed rate's date can't be in the future",
+    });
+    expect(check("create_fx_rate", { data: { ...data, rateKind: "planning_base" } })).toEqual({ ok: true });
+  });
+
   it("refuses a payload that doesn't match its operation", () => {
     expect(check("create_budget_line", { changes: {} })).toEqual({ ok: false, message: "This proposal's contents can't be read." });
   });
