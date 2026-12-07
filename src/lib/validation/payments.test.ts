@@ -18,6 +18,11 @@ describe("createPaymentInput", () => {
     timingType: "due_on_date" as const,
   };
 
+  it("accepts money paid during the trip, with no due date", () => {
+    const result = createPaymentInput.safeParse({ ...BASE, category: "E", timingType: "paid_during_trip" });
+    expect(result.success).toBe(true);
+  });
+
   it("accepts a category, with no budget line chosen", () => {
     const result = createPaymentInput.safeParse({ ...BASE, category: "C" });
     expect(result.success).toBe(true);

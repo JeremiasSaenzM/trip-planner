@@ -22,6 +22,10 @@ export const paymentTiming = z.enum([
   "due_on_date",
   "pay_before_arrival",
   "pay_at_property",
+  // Cash spent on the trip itself (food, fares, entry at the door): when
+  // it goes is known, the calendar date isn't, so it carries no due date
+  // and is saved for by departure like any undated payment.
+  "paid_during_trip",
   "unknown",
   "optional",
 ] satisfies [PaymentTiming, ...PaymentTiming[]]);
