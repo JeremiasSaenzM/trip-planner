@@ -16,8 +16,12 @@ export function potItemText(item: DeadlinePotItem): string {
       return `${item.description} — ${amount}, due ${formatDate(item.originalDueDate!)}`;
     case "moved_to_departure":
       return `${item.description} — ${amount}, due ${formatDate(item.originalDueDate!)}, needed before you leave`;
+    case "during_trip":
+      // Not a gap in knowledge: money spent on the trip is saved for by
+      // departure by rule, so it's stated as the rule.
+      return `${item.description} — ${amount}, spent during the trip, saved for by departure`;
     case "undated":
-      return `${item.description} — ${amount}, no due date, assumed due at departure`;
+      return `${item.description} — ${amount}, no date yet, assumed due at departure`;
     case "unallocated":
       return item.partlyCovered
         ? `${item.description} — ${amount}, not covered by its recorded payments, assumed due at departure`

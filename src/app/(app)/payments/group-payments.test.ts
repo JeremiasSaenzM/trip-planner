@@ -17,10 +17,11 @@ const settled = payment({ id: "settled", description: "Invented rail pass", stat
 const settledUndated = payment({ id: "settled-undated", status: "paid", dueDate: null });
 const deposit = payment({ id: "deposit", status: "planned", totalAmount: null, share: 1, paidAmount: 10000, dueDate: "2031-06-30" });
 const atProperty = payment({ id: "at-property", status: "committed", dueDate: "2031-09-15" });
-const undated = payment({ id: "undated", status: "planned", totalAmount: null, share: 1, paidAmount: 0, dueDate: null });
+const undated = payment({ id: "undated", status: "planned", totalAmount: null, share: 1, paidAmount: 0, dueDate: null, timingType: "pay_before_arrival" });
+const cash = payment({ id: "cash", status: "planned", totalAmount: null, share: 1, paidAmount: 0, dueDate: null, timingType: "paid_during_trip" });
 
 describe("groupPaymentsForPage", () => {
-  const all = [settled, settledUndated, deposit, atProperty, undated];
+  const all = [settled, settledUndated, deposit, atProperty, undated, cash];
 
   it("lists a settled payment under Paid, whatever its date", () => {
     const groups = groupPaymentsForPage(all, "2031-09-12");
@@ -31,7 +32,14 @@ describe("groupPaymentsForPage", () => {
     const groups = groupPaymentsForPage(all, "2031-09-12");
     if (!groups.split) throw new Error("expected a split");
     expect(groups.beforeYouLeave.map((p) => p.id)).toEqual(["deposit", "undated"]);
-    expect(groups.duringTrip.map((p) => p.id)).toEqual(["at-property"]);
+    expect(groups.duringTrip.map((p) => p.id)).toEqual(["at-property", "cash"]);
+  });
+
+  it("lists money spent during the trip under the trip, and any other undated payment before leaving", () => {
+    const groups = groupPaymentsForPage(all, "2031-09-12");
+    if (!groups.split) throw new Error("expected a split");
+    expect(groups.duringTrip.map((p) => p.id)).toContain("cash");
+    expect(groups.beforeYouLeave.map((p) => p.id)).toContain("undated");
   });
 
   it("puts every payment in exactly one section", () => {

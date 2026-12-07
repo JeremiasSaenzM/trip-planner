@@ -4,6 +4,7 @@ import type {
   Confidence,
   FlightBaggage,
   InfoState,
+  PaymentTiming,
   QuantityUnit,
   RateKind,
   StayKind,
@@ -11,14 +12,7 @@ import type {
 
 export type TripStatus = "planning" | "confirmed" | "completed" | "cancelled";
 export type DecidedBy = "traveler" | "choir_director" | "other";
-export type PaymentTiming =
-  | "paid_now"
-  | "due_on_date"
-  | "pay_before_arrival"
-  | "pay_at_property"
-  | "paid_during_trip"
-  | "unknown"
-  | "optional";
+export type { PaymentTiming };
 export type PaymentStatus = "planned" | "committed" | "paid" | "cancelled";
 export type Refundability = "refundable" | "partially_refundable" | "non_refundable" | "unknown";
 export type OpenItemCategory = "deadline" | "task" | "question";

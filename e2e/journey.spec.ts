@@ -757,7 +757,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     );
     const pots = page.getByTestId("deadline-pots");
     await expect(pots.getByText("Post-event hotel — $120, due Nov 15, 2029, needed before you leave")).toBeVisible();
-    await expect(pots.getByText("Choir arrangement — $80, no due date, assumed due at departure")).toBeVisible();
+    await expect(pots.getByText("Choir arrangement — $80, no date yet, assumed due at departure")).toBeVisible();
     await expect(pots.getByText("Registration fee — $300, due Feb 1, 2027")).toBeVisible();
 
     // Saved for by the last month-end income before leaving, not the

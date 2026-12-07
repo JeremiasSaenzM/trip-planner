@@ -38,12 +38,15 @@ export type DeadlinePot = {
 };
 
 // Inside one pot: what's genuinely due that day first, then what was
-// moved there and why -- so the reasons read in a stable order.
+// moved there and why -- so the reasons read in a stable order, what's
+// there by rule (moved, spent during the trip) before what's there by
+// assumption (undated, unallocated).
 const TIMING_ORDER: Record<ObligationTiming, number> = {
   on_date: 0,
   moved_to_departure: 1,
-  undated: 2,
-  unallocated: 3,
+  during_trip: 2,
+  undated: 3,
+  unallocated: 4,
 };
 
 /**

@@ -65,6 +65,7 @@ function payment(
     paidAmount: 0,
     currency,
     dueDate,
+    timingType: "unknown",
     status: "planned",
     informationState: "estimate",
     ...overrides,
@@ -113,10 +114,10 @@ function potInputs(result: Extract<ReturnType<typeof buildObligations>, { status
   };
 }
 
-function runPipeline(departureDate: string) {
+function runPipeline(departureDate: string, payments: PaymentForObligations[] = PAYMENTS) {
   const result = buildObligations({
-    payments: PAYMENTS,
-    allTripPayments: allFromSavings(PAYMENTS),
+    payments,
+    allTripPayments: allFromSavings(payments),
     budgetLines: BUDGET_LINES,
     savingsEntries: [{ amountUsd: 600, recordedOn: "2026-09-01" }],
     rates: RATES,
@@ -245,6 +246,23 @@ describe("payments due after departure, and payments with no due date", () => {
         timing: "undated",
       }),
     );
+  });
+
+  it("says a payment spent during the trip is saved for by departure by rule, not by assumption", () => {
+    const marked = PAYMENTS.map((p) => (p.id === "event-fee" ? { ...p, timingType: "paid_during_trip" as const } : p));
+    const { result } = runPipeline(TRIP_DEPARTURE, marked);
+    const departurePot = buildDeadlinePots({ ...potInputs(result), basis: "target" }).find((pot) => pot.includesDeparture)!;
+
+    expect(departurePot.items).toContainEqual(
+      expect.objectContaining({ description: "Event fee", originalDueDate: null, timing: "during_trip" }),
+    );
+    // The other undated payment is still an assumption, and says so.
+    expect(departurePot.items).toContainEqual(
+      expect.objectContaining({ description: "Event stay (choir arrangement)", timing: "undated" }),
+    );
+    // Rule before assumption, inside the pot.
+    const order = departurePot.items.map((item) => item.timing);
+    expect(order.indexOf("during_trip")).toBeLessThan(order.indexOf("undated"));
   });
 
   it("keeps a payment due before departure on its own date, saved for by the last income before it", () => {
@@ -533,6 +551,7 @@ describe("recording a full payment against a placeholder", () => {
     paidAmount: 0,
     currency: "USD",
     dueDate: "2027-02-10",
+    timingType: "unknown",
     status: "planned",
     informationState: "estimate",
   };
@@ -608,4 +627,63 @@ describe("recording a full payment against a placeholder", () => {
     expect(remainderAt("target")).toBeCloseTo(3750, 6);
     expect(remainderAt("conservative")).toBeCloseTo(10000, 6);
   });
+});
+
+// "Paid during the trip" changes what the plan says about a payment, never
+// what it computes. The same plan, every undated payment marked one way
+// and then the other: the figures themselves must be identical -- not
+// merely agree with each other -- and only the timing label may differ.
+describe("a payment's timing value never moves a figure", () => {
+  const withTiming = (timingType: PaymentForObligations["timingType"]) =>
+    PAYMENTS.map((p) => (p.dueDate === null ? { ...p, timingType } : p));
+  const unknown = runPipeline(TRIP_DEPARTURE, withTiming("unknown"));
+  const duringTrip = runPipeline(TRIP_DEPARTURE, withTiming("paid_during_trip"));
+
+  // Everything an obligation carries except the timing value it was
+  // built from.
+  const figures = (run: typeof unknown) =>
+    run.result.obligations.map(({ origin, ...rest }) => ({
+      origin: origin.kind === "payment" ? { kind: origin.kind, paymentId: origin.paymentId } : origin,
+      ...rest,
+    }));
+
+  it("leaves every obligation's amounts and dates as they were", () => {
+    expect(duringTrip.result.obligations.some((o) => o.isEstimatedDueDate && o.origin.kind === "payment")).toBe(true);
+    expect(figures(duringTrip)).toEqual(figures(unknown));
+    expect(duringTrip.result.availableUsd).toBe(unknown.result.availableUsd);
+  });
+
+  it("leaves the required saving per deadline as it was", () => {
+    expect(duringTrip.savings).toEqual(unknown.savings);
+  });
+
+  for (const basis of BASES) {
+    it(`leaves every pot's total, date and items' amounts as they were, only the label changing (${basis})`, () => {
+      const strip = (run: typeof unknown) =>
+        buildDeadlinePots({ ...potInputs(run.result), basis }).map(({ items, ...pot }) => ({
+          ...pot,
+          items: items
+            .map(({ timing: _timing, ...item }) => item)
+            .sort((a, b) => a.description.localeCompare(b.description)),
+        }));
+      expect(strip(duringTrip)).toEqual(strip(unknown));
+
+      const items = buildDeadlinePots({ ...potInputs(duringTrip.result), basis }).flatMap((pot) => pot.items);
+      expect(items.some((item) => item.timing === "during_trip")).toBe(true);
+      expect(items.some((item) => item.timing === "undated")).toBe(false);
+    });
+
+    it(`leaves the parallel plan as it was (${basis})`, () => {
+      const plan = (run: typeof unknown) =>
+        buildParallelSavingsPlan({
+          obligations: run.result.obligations,
+          availableUsd: run.result.availableUsd,
+          asOfDate: AS_OF,
+          basis,
+          incomeCadence: TRAVELLER_INCOME_CADENCE,
+          departureDate: run.result.departureSaveBy,
+        });
+      expect(plan(duringTrip)).toEqual(plan(unknown));
+    });
+  }
 });
