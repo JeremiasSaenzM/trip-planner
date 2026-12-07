@@ -16,6 +16,7 @@ export type PaymentTiming =
   | "due_on_date"
   | "pay_before_arrival"
   | "pay_at_property"
+  | "paid_during_trip"
   | "unknown"
   | "optional";
 export type PaymentStatus = "planned" | "committed" | "paid" | "cancelled";

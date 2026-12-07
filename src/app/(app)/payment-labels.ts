@@ -14,6 +14,7 @@ export const TIMING_LABELS: Record<Payment["timingType"], string> = {
   due_on_date: "Due on date",
   pay_before_arrival: "Pay before arrival",
   pay_at_property: "Pay at property",
+  paid_during_trip: "Paid during the trip",
   unknown: "Timing unknown",
   optional: "Optional",
 };

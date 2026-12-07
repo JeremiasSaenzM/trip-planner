@@ -4,7 +4,7 @@ import * as fixtures from "@/lib/data/fixtures";
 import type { ProposalOp } from "@/lib/data/types";
 
 import { checkAgainstForm, currentFields, type CurrentRows, type ResolveReference } from "./form-check";
-import { UPDATE_CHANGES, type UpdateOp } from "./schema";
+import { CREATE_DATA, UPDATE_CHANGES, type UpdateOp } from "./schema";
 
 const TRIP_ID = "20000000-0000-0000-0000-000000000001";
 const SCENARIO_ID = "50000000-0000-0000-0000-000000000001";
@@ -79,6 +79,19 @@ describe("checkAgainstForm: creates go through the form's own schema", () => {
       ok: false,
       message: "Date can't be in the future",
     });
+  });
+
+  it("accepts a payment paid during the trip, in the import format and the form", () => {
+    const data = {
+      budgetLine: { id: LINE_ID },
+      description: "Metro fares, paid in cash",
+      currency: "EUR",
+      share: 1,
+      refundability: "non_refundable",
+      timingType: "paid_during_trip",
+    };
+    expect(CREATE_DATA.create_payment.safeParse(data).success).toBe(true);
+    expect(check("create_payment", { data })).toEqual({ ok: true });
   });
 
   it("refuses a payment with neither a budget line nor a category", () => {
