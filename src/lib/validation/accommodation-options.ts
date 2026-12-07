@@ -4,7 +4,7 @@ import type { AccommodationOptionStatus } from "@/lib/data/types";
 import type { AccommodationRateUnit } from "@/lib/domain/types";
 
 import { refundability } from "./payments";
-import { changeReason, currencyCode, id, infoState } from "./shared";
+import { changeReason, currencyCode, dateNotInFuture, id, infoState } from "./shared";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a YYYY-MM-DD date");
 
@@ -44,7 +44,7 @@ const accommodationOptionFields = z
     isHostel: z.boolean(),
     informationState: infoState,
     sourceId: id,
-    observedOn: isoDate,
+    observedOn: dateNotInFuture,
     // Nullable, not just optional: a dateless guide price (no
     // observedStartDate) is legitimate -- checkObservationCoversStay's
     // "undated" -- not something to coerce into a required field.

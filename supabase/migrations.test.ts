@@ -79,11 +79,12 @@ describe("migration policy: a reason before any backfill write", () => {
       // "update"/"delete" as a bare DML statement always names a real
       // table next; "create trigger ... before/after insert or update [or
       // delete] on <table>" is the one other place those words appear,
-      // always followed by "on" or chained with "or" rather than a table
+      // always followed by "on", chained with "or", or naming columns with
+      // "update of <column>" rather than a table
       // name -- skipped explicitly so a real write later in the same file
       // still gets found, not just the first (non-)match given up on.
       const candidates = [...topLevel.matchAll(/\b(update|delete\s+from)\s+(\w+)/gi)];
-      const writeMatch = candidates.find((m) => !["on", "or"].includes(m[2].toLowerCase()));
+      const writeMatch = candidates.find((m) => !["on", "or", "of"].includes(m[2].toLowerCase()));
       if (!writeMatch) {
         return; // Nothing in this migration touches existing rows directly.
       }

@@ -39,3 +39,24 @@ describe("createFlightOptionInput", () => {
     if (!result.success) expect(firstIssueMessage(result.error)).toMatch(/mandatory fees -- 0 if there are none/);
   });
 });
+
+describe("a flight option's observation date", () => {
+  it("can't be in the future (flight_options_observed_on_not_future)", () => {
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const result = createFlightOptionInput.safeParse({
+      scenarioId: "00000000-0000-4000-8000-000000000001",
+      label: "F-test",
+      fare: 410,
+      bagFee: 0,
+      mandatoryFees: 0,
+      currency: "EUR",
+      informationState: "estimate",
+      sourceId: "00000000-0000-4000-8000-000000000002",
+      observedOn: tomorrow,
+      baggage: "included",
+      separateTickets: false,
+      refundability: "unknown",
+    });
+    expect(result.success).toBe(false);
+  });
+});
