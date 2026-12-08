@@ -105,8 +105,8 @@ select results_eq(
 );
 
 select throws_like(
-  $$ select delete_budget_line('11000000-0000-0000-0000-000000000003', 'pgTAP: trying anyway') $$,
-  '%still has stays attached%',
+  $$ select delete_budget_line('11000000-0000-0000-0000-000000000003', null, 'pgTAP: trying anyway') $$,
+  '%This budget line is still used by the stay in Testville%',
   'delete_budget_line refuses while a stay still references it'
 );
 
@@ -119,7 +119,7 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$ select delete_budget_line('11000000-0000-0000-0000-000000000003', 'pgTAP: now nothing references it') $$,
+  $$ select delete_budget_line('11000000-0000-0000-0000-000000000003', null, 'pgTAP: now nothing references it') $$,
   'delete_budget_line succeeds once the stay no longer references it'
 );
 
@@ -188,8 +188,8 @@ select results_eq(
 );
 
 select throws_like(
-  $$ select delete_budget_line('11000000-0000-0000-0000-000000000004', 'pgTAP: trying anyway') $$,
-  '%still has movements attached%',
+  $$ select delete_budget_line('11000000-0000-0000-0000-000000000004', null, 'pgTAP: trying anyway') $$,
+  '%This budget line is still used by movement 1: Home → Testville%',
   'delete_budget_line refuses while a movement still references it'
 );
 
@@ -203,7 +203,7 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$ select delete_budget_line('11000000-0000-0000-0000-000000000004', 'pgTAP: now nothing references it') $$,
+  $$ select delete_budget_line('11000000-0000-0000-0000-000000000004', null, 'pgTAP: now nothing references it') $$,
   'delete_budget_line succeeds once the movement no longer references it'
 );
 

@@ -641,7 +641,9 @@ export type UpdateBudgetLineWrite = {
   quantityUnit?: QuantityUnit;
   reason: string;
 };
-export type DeleteBudgetLineWrite = { id: string; reason: string };
+/** withPayments: true deletes the line's payments with it, false refuses
+ * if it has any, null when it has none (nothing to ask). */
+export type DeleteBudgetLineWrite = { id: string; withPayments: boolean | null; reason: string };
 /** closedOn: YYYY-MM-DD, the day the line was finished -- never in the future. */
 export type CloseBudgetLineWrite = { id: string; closedOn: string; reason: string };
 export type ReopenBudgetLineWrite = { id: string; reason: string };

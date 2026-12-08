@@ -174,6 +174,7 @@ describe("demoDataSource writes", () => {
     await expect(
       demoDataSource.deleteBudgetLine({
         id: "70000000-0000-0000-0000-000000000001",
+        withPayments: null,
         reason: "Test",
       }),
     ).rejects.toThrow(/disabled in demo mode/);

@@ -46,24 +46,6 @@ const CHECK_CONSTRAINT_MESSAGES: Record<string, string> = {
 
 const CHECK_CONSTRAINT_PATTERN = /violates (?:check|unique) constraint "([^"]+)"/;
 
-// delete_budget_line() raises these with a dynamic id interpolated in
-// (20261015110000_budget_lines_fx_rates_writes.sql, extended by
-// 20261023090000_stays_movements.sql), matched by their stable suffixes.
-const BUDGET_LINE_REFUSAL_MESSAGES: [suffix: string, message: string][] = [
-  [
-    "still has payments attached -- delete or reassign them first.",
-    "This budget line still has payments attached -- delete or reassign them first.",
-  ],
-  [
-    "still has stays attached -- delete or reassign them first.",
-    "This budget line still has stays attached -- delete or reassign them first.",
-  ],
-  [
-    "still has movements attached -- delete or reassign them first.",
-    "This budget line still has movements attached -- delete or reassign them first.",
-  ],
-];
-
 // delete_scenario()/update_scenario() raise these with a dynamic id
 // interpolated in (20261019090000_manage_competitions_scenarios.sql,
 // renamed by 20261104090000_rename_competitions_to_events.sql), matched
@@ -111,9 +93,6 @@ const NOT_FOUND_MESSAGE = "That doesn't exist, or isn't yours.";
 export function translatePostgresError(error: { message: string }): string {
   if (error.message.startsWith(REASON_REQUIRED_PREFIX)) {
     return REASON_REQUIRED_MESSAGE;
-  }
-  for (const [suffix, message] of BUDGET_LINE_REFUSAL_MESSAGES) {
-    if (error.message.endsWith(suffix)) return message;
   }
   for (const [suffix, message] of SCENARIO_REFUSAL_MESSAGES) {
     if (error.message.endsWith(suffix)) return message;

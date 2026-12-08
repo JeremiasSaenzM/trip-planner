@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createBudgetLineInput, updateBudgetLineInput } from "./budget-lines";
+import { createBudgetLineInput, deleteBudgetLineInput, updateBudgetLineInput } from "./budget-lines";
 
 const VALID_CREATE = {
   tripId: "11111111-1111-4111-8111-111111111111",
@@ -132,5 +132,22 @@ describe("updateBudgetLineInput", () => {
       reason: "Several current hotel quotes now",
     });
     expect(result.success && result.data.confidence).toBe("medium");
+  });
+});
+
+describe("deleteBudgetLineInput", () => {
+  const BASE = { id: "11111111-1111-4111-8111-111111111111", reason: "Invented: not going after all" };
+
+  it("needs to be told whether a line's payments go with it -- it's never assumed", () => {
+    expect(deleteBudgetLineInput.safeParse({ ...BASE, hasPayments: true, withPayments: null }).success).toBe(false);
+  });
+
+  it("accepts either answer when the line has payments", () => {
+    expect(deleteBudgetLineInput.safeParse({ ...BASE, hasPayments: true, withPayments: true }).success).toBe(true);
+    expect(deleteBudgetLineInput.safeParse({ ...BASE, hasPayments: true, withPayments: false }).success).toBe(true);
+  });
+
+  it("asks nothing when the line has no payments", () => {
+    expect(deleteBudgetLineInput.safeParse({ ...BASE, hasPayments: false, withPayments: null }).success).toBe(true);
   });
 });

@@ -147,14 +147,21 @@ export async function reopenBudgetLine(_previous: FormActionState, formData: For
 }
 
 export async function deleteBudgetLine(_previous: FormActionState, formData: FormData): Promise<FormActionState> {
+  const withPayments = formData.get("withPayments");
   const parsed = deleteBudgetLineInput.safeParse({
     id: formData.get("id"),
+    hasPayments: formData.get("hasPayments") === "yes",
+    withPayments: withPayments === "yes" ? true : withPayments === "no" ? false : null,
     reason: formData.get("reason"),
   });
   if (!parsed.success) return { status: "error", message: firstIssueMessage(parsed.error) };
 
   try {
-    await dataSource.deleteBudgetLine(parsed.data);
+    await dataSource.deleteBudgetLine({
+      id: parsed.data.id,
+      withPayments: parsed.data.withPayments,
+      reason: parsed.data.reason,
+    });
   } catch (error) {
     return { status: "error", message: translatePostgresError(error as { message: string }) };
   }
