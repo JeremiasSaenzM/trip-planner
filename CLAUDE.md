@@ -75,6 +75,10 @@ These come from the planning system. Encode them in the schema and in tested fun
 
 There is no un-settle and no way to edit a settled amount in place: delete and re-record is the correction. If the line was auto-created by the payment ("Create a new budget line for this payment"), deleting its only payment deletes the line too; step 3 then creates a fresh one.
 
+**Deleting a budget line with payments** is offered, not refused: the form names each payment (amount and state) and asks, with neither answer chosen, whether to delete them with the line. Yes deletes the payments and the line in one transaction (`delete_budget_line(id, with_payments, reason)`); each payment's change_log entry carries the reason plus "(deleted together with its budget line "…")". No deletes nothing. A payment is never deleted without being named. Stays, movements and open items point at a line without being part of it, so they still refuse the delete -- each named, so I know where to go (`budget_line_delete_refusal()`). Whether a payment may be deleted is one question, `payment_delete_refusal()`, asked by both paths that delete payments (`delete_payment()` and `delete_budget_line()`). The database agrees: `payments.budget_line_id` is NO ACTION like the line's other children, so nothing deletes a line's payments by cascade; `delete_scenario_cascade()` deletes them explicitly.
+
+Known gap: **a trip can't be removed.** There's no `delete_trip()` and nothing in the app to do it; deleting a trip row directly fails once any of its lines has payments.
+
 **Hard constraints (apply before cost):**
 1. No itinerary may stop in the United States or Canada (connections, technical/refueling stops, same-flight-number stops; US territories such as Puerto Rico count as US). Overflight is fine. Every other country is acceptable; their transit requirements are not evaluated.
 2. Be at the destination (landing plus onward travel) before the first official event day begins, and depart only after the final official event day has ended. Activities inside the event are irrelevant to this check.

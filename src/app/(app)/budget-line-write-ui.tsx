@@ -15,6 +15,7 @@ import {
   updateBudgetLine,
 } from "./budget-line-actions";
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "./category-labels";
+import { paymentSummaryText } from "./payment-summary-text";
 import { formatAmount, formatDate, formatUnitAmount } from "./format";
 import { buttonClass, FormError, inputClass, labelClass, secondaryButtonClass } from "./form-styles";
 import { initialFormActionState } from "./form-action-state";
@@ -301,6 +302,7 @@ export function BudgetLineList({
           unsettledPayments={
             payments.filter((p) => p.budgetLineId === line.id && p.status !== "paid" && p.status !== "cancelled").length
           }
+          linePayments={payments.filter((p) => p.budgetLineId === line.id)}
           sources={sources}
         />
       ))}
@@ -312,11 +314,15 @@ function BudgetLineRow({
   line,
   actualCost,
   unsettledPayments,
+  linePayments,
   sources,
 }: {
   line: BudgetLine;
   actualCost: ActualCost[];
   unsettledPayments: number;
+  /** Every payment on this line, any status -- what deleting it would
+   * offer to delete with it. */
+  linePayments: Payment[];
   sources: Source[];
 }) {
   const source = line.sourceId ? sources.find((candidate) => candidate.id === line.sourceId) : null;
@@ -361,7 +367,12 @@ function BudgetLineRow({
           )}
         </div>
       </div>
-      <BudgetLineRowActions line={line} unsettledPayments={unsettledPayments} sources={sources} />
+      <BudgetLineRowActions
+        line={line}
+        unsettledPayments={unsettledPayments}
+        linePayments={linePayments}
+        sources={sources}
+      />
     </div>
   );
 }
@@ -375,10 +386,12 @@ type LineRowMode = "view" | "edit" | "close" | "reopen" | "delete";
 function BudgetLineRowActions({
   line,
   unsettledPayments,
+  linePayments,
   sources,
 }: {
   line: BudgetLine;
   unsettledPayments: number;
+  linePayments: Payment[];
   sources: Source[];
 }) {
   const [mode, setMode] = useState<LineRowMode>("view");
@@ -406,7 +419,7 @@ function BudgetLineRowActions({
     return <ReopenBudgetLineForm key={attempt} line={line} onDone={() => setMode("view")} />;
   }
   if (mode === "delete") {
-    return <DeleteBudgetLineForm key={attempt} line={line} onDone={() => setMode("view")} />;
+    return <DeleteBudgetLineForm key={attempt} line={line} payments={linePayments} onDone={() => setMode("view")} />;
   }
 
   return (
@@ -726,16 +739,40 @@ function ReopenBudgetLineForm({ line, onDone }: { line: BudgetLine; onDone: () =
   );
 }
 
-function DeleteBudgetLineForm({ line, onDone }: { line: BudgetLine; onDone: () => void }) {
+function DeleteBudgetLineForm({ line, payments, onDone }: { line: BudgetLine; payments: Payment[]; onDone: () => void }) {
   const [state, formAction, pending] = useActionState(deleteBudgetLine, initialFormActionState);
   const formId = useId();
+  const count = payments.length;
 
   return (
     <form action={formAction} className="mt-2 space-y-2.5">
       <input type="hidden" name="id" value={line.id} />
+      <input type="hidden" name="hasPayments" value={count > 0 ? "yes" : "no"} />
       <p className="text-sm">
         Delete {line.category} — {line.description}?
       </p>
+      {count > 0 && (
+        // Neither answer is pre-selected: deleting payments is never
+        // assumed, and "keep them" deletes nothing at all.
+        <fieldset data-testid="delete-line-payments" className="space-y-1.5">
+          <legend className={labelClass}>
+            This line has {count === 1 ? "1 payment" : `${count} payments`}:
+          </legend>
+          <ul className="list-disc pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+            {payments.map((payment) => (
+              <li key={payment.id}>{paymentSummaryText(payment)}</li>
+            ))}
+          </ul>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="radio" name="withPayments" value="yes" required />
+            Delete {count === 1 ? "it" : "them"} with the line
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="radio" name="withPayments" value="no" required />
+            Keep {count === 1 ? "it" : "them"} (nothing is deleted)
+          </label>
+        </fieldset>
+      )}
       <div className="space-y-1.5">
         <label htmlFor={`${formId}-reason`} className={labelClass}>
           Reason for deleting this

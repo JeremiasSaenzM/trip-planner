@@ -71,13 +71,21 @@ export const updateBudgetLineInput = budgetLineFields
   })
   .superRefine(refineBudgetLine);
 
-// delete_budget_line (20261015110000_budget_lines_fx_rates_writes.sql)
-// refuses while any payment still references the line -- see its own
-// comment for why -- so this schema only has to rule out a blank reason.
-export const deleteBudgetLineInput = z.object({
-  id,
-  reason: changeReason,
-});
+// delete_budget_line (20261208090000_delete_budget_line_with_payments.sql)
+// deletes a line's payments with it only when told to. A line with
+// payments needs that answer -- yes or no, never assumed; one without
+// has nothing to ask, so withPayments stays null.
+export const deleteBudgetLineInput = z
+  .object({
+    id,
+    hasPayments: z.boolean(),
+    withPayments: z.boolean().nullable(),
+    reason: changeReason,
+  })
+  .refine((input) => !input.hasPayments || input.withPayments !== null, {
+    message: "Say whether to delete its payments with it.",
+    path: ["withPayments"],
+  });
 
 export const closeBudgetLineInput = z.object({
   id,

@@ -106,14 +106,14 @@ select results_eq(
 -- delete_budget_line
 
 select throws_like(
-  $$ select delete_budget_line('e0000000-0000-0000-0000-000000000005', '') $$,
+  $$ select delete_budget_line('e0000000-0000-0000-0000-000000000005', null, '') $$,
   '%reason is required%',
   'delete_budget_line rejects a blank reason'
 );
 
 select throws_like(
-  $$ select delete_budget_line('e0000000-0000-0000-0000-000000000005', 'pgTAP: trying anyway') $$,
-  '%still has payments attached%',
+  $$ select delete_budget_line('e0000000-0000-0000-0000-000000000005', null, 'pgTAP: trying anyway') $$,
+  '%This line has 1 payment: "pgTAP fixture payment". Say whether to delete it with it.%',
   'delete_budget_line refuses while a payment still references it'
 );
 
@@ -121,7 +121,7 @@ select set_config('app.change_reason', 'pgTAP: removing the payment first', true
 delete from payments where id = 'e0000000-0000-0000-0000-000000000006';
 
 select lives_ok(
-  $$ select delete_budget_line('e0000000-0000-0000-0000-000000000005', 'pgTAP: now nothing references it') $$,
+  $$ select delete_budget_line('e0000000-0000-0000-0000-000000000005', null, 'pgTAP: now nothing references it') $$,
   'delete_budget_line succeeds once nothing references the line'
 );
 
@@ -144,7 +144,7 @@ select throws_like(
 );
 
 select throws_like(
-  $$ select delete_budget_line('e0000000-0000-0000-0000-000000000004', 'not mine') $$,
+  $$ select delete_budget_line('e0000000-0000-0000-0000-000000000004', null, 'not mine') $$,
   '%not found%',
   'a second account deleting my budget line also gets "not found"'
 );
@@ -192,9 +192,9 @@ select ok(has_function_privilege('authenticated',
 select ok(not has_function_privilege('anon',
   'update_budget_line(uuid, budget_category, text, numeric, numeric, numeric, text, info_state, uuid, text, confidence_level, numeric, quantity_unit, text)', 'EXECUTE'),
   'anon cannot execute update_budget_line');
-select ok(has_function_privilege('authenticated', 'delete_budget_line(uuid, text)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'delete_budget_line(uuid, boolean, text)', 'EXECUTE'),
   'authenticated can execute delete_budget_line');
-select ok(not has_function_privilege('anon', 'delete_budget_line(uuid, text)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'delete_budget_line(uuid, boolean, text)', 'EXECUTE'),
   'anon cannot execute delete_budget_line');
 select ok(has_function_privilege('authenticated',
   'update_fx_rate(uuid, text, numeric, date, rate_kind, info_state, uuid, text)', 'EXECUTE'),

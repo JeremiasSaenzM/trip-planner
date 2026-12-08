@@ -248,6 +248,37 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(availableBalance).toHaveText("$0");
   });
 
+  await test.step("delete a budget line together with its payment, after naming it", async () => {
+    await page.goto("/payments");
+    await page.getByLabel("Description").fill("Throwaway taxi");
+    await page.getByLabel("Budget category").selectOption("D");
+    await page.getByLabel("Amount").fill("30");
+    await page.getByLabel("Currency", { exact: true }).fill("USD");
+    await page.getByLabel("Refundability").selectOption("unknown");
+    await page.getByLabel("Timing").selectOption("unknown");
+    await page.getByRole("button", { name: "Add payment", exact: true }).click();
+    await expect(page.getByText("Throwaway taxi", { exact: true })).toBeVisible();
+
+    await page.goto("/budget-lines");
+    const line = budgetLineRow(page, "Throwaway taxi");
+    await line.getByRole("button", { name: "Delete", exact: true }).click();
+
+    // Named, with neither answer chosen for me.
+    const offer = line.getByTestId("delete-line-payments");
+    await expect(offer).toContainText("This line has 1 payment:");
+    await expect(offer).toContainText("Throwaway taxi —");
+    await expect(line.getByLabel("Delete it with the line")).not.toBeChecked();
+    await expect(line.getByLabel("Keep it (nothing is deleted)")).not.toBeChecked();
+
+    await line.getByLabel("Delete it with the line").check();
+    await line.getByLabel("Reason for deleting this").fill("Booked by mistake");
+    await line.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(budgetLineRow(page, "Throwaway taxi")).toHaveCount(0);
+
+    await page.goto("/payments");
+    await expect(page.getByText("Throwaway taxi", { exact: true })).toHaveCount(0);
+  });
+
   await test.step("add a non-refundable payment and commit it directly", async () => {
     await page.goto("/payments");
     await page.getByLabel("Description").fill("Accommodation deposit");
