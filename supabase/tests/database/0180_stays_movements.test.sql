@@ -104,23 +104,25 @@ select results_eq(
   'the stay was actually updated'
 );
 
-select throws_like(
-  $$ select delete_budget_line('11000000-0000-0000-0000-000000000003', null, 'pgTAP: trying anyway') $$,
-  '%This budget line is still used by the stay in Testville%',
-  'delete_budget_line refuses while a stay still references it'
+-- A stay's budget line is optional: deleting the line unlinks the stay
+-- (20261209090000), it doesn't refuse.
+select lives_ok(
+  $$ select delete_budget_line('11000000-0000-0000-0000-000000000003', null, 'pgTAP: line not needed') $$,
+  'delete_budget_line succeeds while a stay references it'
 );
 
-select lives_ok(
-  $$ select update_stay(
-       '11000000-0000-0000-0000-000000000005', '11000000-0000-0000-0000-000000000012', '2027-01-01', 6, 'event',
-       null, 'estimate', null, null, null, 'pgTAP: unlinking the budget line'
-     ) $$,
-  'update_stay can clear budget_line_id'
+select results_eq(
+  $$ select budget_line_id, start_date, nights from stays where id = '11000000-0000-0000-0000-000000000005' $$,
+  $$ values (null::uuid, '2027-01-01'::date, 6::smallint) $$,
+  'the stay keeps its dates and loses the cost link'
 );
 
-select lives_ok(
-  $$ select delete_budget_line('11000000-0000-0000-0000-000000000003', null, 'pgTAP: now nothing references it') $$,
-  'delete_budget_line succeeds once the stay no longer references it'
+select is(
+  (select count(*)::int from change_log where table_name = 'stays' and action = 'update'
+     and row_id = '11000000-0000-0000-0000-000000000005'
+     and reason = 'pgTAP: line not needed (link removed: budget line "pgTAP stays guard target" was deleted)'),
+  1,
+  'the unlink is logged on the stay with its own reason'
 );
 
 select throws_like(
@@ -187,24 +189,23 @@ select results_eq(
   'the movement was actually updated'
 );
 
-select throws_like(
-  $$ select delete_budget_line('11000000-0000-0000-0000-000000000004', null, 'pgTAP: trying anyway') $$,
-  '%This budget line is still used by movement 1: Home → Testville%',
-  'delete_budget_line refuses while a movement still references it'
+select lives_ok(
+  $$ select delete_budget_line('11000000-0000-0000-0000-000000000004', null, 'pgTAP: line not needed') $$,
+  'delete_budget_line succeeds while a movement references it'
 );
 
-select lives_ok(
-  $$ select update_movement(
-       '11000000-0000-0000-0000-000000000006', 1, '11000000-0000-0000-0000-000000000011', '11000000-0000-0000-0000-000000000012',
-       '2027-01-01', null, '2027-01-01', null,
-       'train', null, 'PGT123', 'estimate', null, null, null, 'pgTAP: unlinking the budget line'
-     ) $$,
-  'update_movement can clear budget_line_id'
+select results_eq(
+  $$ select budget_line_id, depart_date, booking_reference from movements where id = '11000000-0000-0000-0000-000000000006' $$,
+  $$ values (null::uuid, '2027-01-01'::date, 'PGT123'::text) $$,
+  'the movement keeps its dates and booking reference and loses the cost link'
 );
 
-select lives_ok(
-  $$ select delete_budget_line('11000000-0000-0000-0000-000000000004', null, 'pgTAP: now nothing references it') $$,
-  'delete_budget_line succeeds once the movement no longer references it'
+select is(
+  (select count(*)::int from change_log where table_name = 'movements' and action = 'update'
+     and row_id = '11000000-0000-0000-0000-000000000006'
+     and reason = 'pgTAP: line not needed (link removed: budget line "pgTAP movements guard target" was deleted)'),
+  1,
+  'the unlink is logged on the movement with its own reason'
 );
 
 select throws_like(

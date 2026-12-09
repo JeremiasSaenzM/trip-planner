@@ -81,8 +81,8 @@ insert into stays (id, owner_id, scenario_id, location_id, start_date, nights) v
 
 select throws_like(
   $$ select delete_location('d2000000-0000-0000-0000-000000000010', 'pgTAP: trying anyway') $$,
-  '%still used by a stay%',
-  'delete_location refuses while a stay still references it'
+  '%"pgTAP Paris" is still used by the stay from 1 Jul 2027 (5 nights) in pgTAP locations trip — pgTAP locations scenario. Point those at another place%',
+  'delete_location refuses while a stay still references it, naming the stay, its trip and scenario'
 );
 
 select lives_ok(
@@ -98,8 +98,8 @@ insert into movements (id, owner_id, scenario_id, sequence, from_location_id, to
 
 select throws_like(
   $$ select delete_location('d2000000-0000-0000-0000-000000000010', 'pgTAP: trying anyway') $$,
-  '%still used by a movement%',
-  'delete_location refuses while a movement still references it'
+  '%"pgTAP Paris" is still used by movement 1: pgTAP Paris → pgTAP Paris, 1 Jul 2027 in pgTAP locations trip — pgTAP locations scenario.%',
+  'delete_location refuses while a movement still references it, naming the movement'
 );
 
 select lives_ok(
