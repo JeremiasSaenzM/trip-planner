@@ -16,6 +16,7 @@ import {
 } from "./budget-line-actions";
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "./category-labels";
 import { paymentSummaryText } from "./payment-summary-text";
+import { budgetLineLinksSentence, type BudgetLineLinks } from "./budget-line-link-text";
 import { formatAmount, formatDate, formatUnitAmount } from "./format";
 import { buttonClass, FormError, inputClass, labelClass, secondaryButtonClass } from "./form-styles";
 import { initialFormActionState } from "./form-action-state";
@@ -278,9 +279,12 @@ export function AddBudgetLineForm({
 export function BudgetLineList({
   budgetLines,
   payments,
+  lineLinks,
   sources,
 }: {
   budgetLines: BudgetLine[];
+  /** What points at each line without being part of it, by line id. */
+  lineLinks: Record<string, BudgetLineLinks>;
   /** Every payment of the trip -- what each line actually cost is
    * computed from them (calculateLineActualCost()), never stored. */
   payments: Payment[];
@@ -303,6 +307,7 @@ export function BudgetLineList({
             payments.filter((p) => p.budgetLineId === line.id && p.status !== "paid" && p.status !== "cancelled").length
           }
           linePayments={payments.filter((p) => p.budgetLineId === line.id)}
+          links={lineLinks[line.id] ?? NO_LINKS}
           sources={sources}
         />
       ))}
@@ -315,6 +320,7 @@ function BudgetLineRow({
   actualCost,
   unsettledPayments,
   linePayments,
+  links,
   sources,
 }: {
   line: BudgetLine;
@@ -323,6 +329,7 @@ function BudgetLineRow({
   /** Every payment on this line, any status -- what deleting it would
    * offer to delete with it. */
   linePayments: Payment[];
+  links: BudgetLineLinks;
   sources: Source[];
 }) {
   const source = line.sourceId ? sources.find((candidate) => candidate.id === line.sourceId) : null;
@@ -371,6 +378,7 @@ function BudgetLineRow({
         line={line}
         unsettledPayments={unsettledPayments}
         linePayments={linePayments}
+        links={links}
         sources={sources}
       />
     </div>
@@ -383,15 +391,19 @@ function BudgetLineRow({
 // its description and stay findable while editing or deleting it.
 type LineRowMode = "view" | "edit" | "close" | "reopen" | "delete";
 
+const NO_LINKS: BudgetLineLinks = { stays: [], movements: [], openItems: [] };
+
 function BudgetLineRowActions({
   line,
   unsettledPayments,
   linePayments,
+  links,
   sources,
 }: {
   line: BudgetLine;
   unsettledPayments: number;
   linePayments: Payment[];
+  links: BudgetLineLinks;
   sources: Source[];
 }) {
   const [mode, setMode] = useState<LineRowMode>("view");
@@ -419,7 +431,7 @@ function BudgetLineRowActions({
     return <ReopenBudgetLineForm key={attempt} line={line} onDone={() => setMode("view")} />;
   }
   if (mode === "delete") {
-    return <DeleteBudgetLineForm key={attempt} line={line} payments={linePayments} onDone={() => setMode("view")} />;
+    return <DeleteBudgetLineForm key={attempt} line={line} payments={linePayments} links={links} onDone={() => setMode("view")} />;
   }
 
   return (
@@ -739,10 +751,21 @@ function ReopenBudgetLineForm({ line, onDone }: { line: BudgetLine; onDone: () =
   );
 }
 
-function DeleteBudgetLineForm({ line, payments, onDone }: { line: BudgetLine; payments: Payment[]; onDone: () => void }) {
+function DeleteBudgetLineForm({
+  line,
+  payments,
+  links,
+  onDone,
+}: {
+  line: BudgetLine;
+  payments: Payment[];
+  links: BudgetLineLinks;
+  onDone: () => void;
+}) {
   const [state, formAction, pending] = useActionState(deleteBudgetLine, initialFormActionState);
   const formId = useId();
   const count = payments.length;
+  const linksSentence = budgetLineLinksSentence(links);
 
   return (
     <form action={formAction} className="mt-2 space-y-2.5">
@@ -772,6 +795,18 @@ function DeleteBudgetLineForm({ line, payments, onDone }: { line: BudgetLine; pa
             Keep {count === 1 ? "it" : "them"} (nothing is deleted)
           </label>
         </fieldset>
+      )}
+      {linksSentence && (
+        // Stated, not asked: these point at the line without being part
+        // of it, so they lose nothing they need -- only the link.
+        <div data-testid="delete-line-links" className="space-y-1">
+          <p className="text-sm">{linksSentence}</p>
+          <ul className="list-disc pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+            {[...links.stays, ...links.movements, ...links.openItems].map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </div>
       )}
       <div className="space-y-1.5">
         <label htmlFor={`${formId}-reason`} className={labelClass}>

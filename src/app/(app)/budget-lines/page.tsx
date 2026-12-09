@@ -45,7 +45,7 @@ async function BudgetLinesScreen({
       </div>
     );
 
-  const { trip, scenario, budgetLines, tripPayments, sources, fxRates, missingFxRates } = data;
+  const { trip, scenario, budgetLines, tripPayments, budgetLineLinks, sources, fxRates, missingFxRates } = data;
 
   return (
     <div className="space-y-6">
@@ -64,7 +64,7 @@ async function BudgetLinesScreen({
         <Card>
           <AddBudgetLineForm tripId={trip.id} scenarioId={scenario.id} sources={sources} />
         </Card>
-        <BudgetLineList budgetLines={budgetLines} payments={tripPayments} sources={sources} />
+        <BudgetLineList budgetLines={budgetLines} payments={tripPayments} lineLinks={budgetLineLinks} sources={sources} />
       </section>
 
       <section className="space-y-3">

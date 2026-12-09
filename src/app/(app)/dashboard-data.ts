@@ -1,4 +1,5 @@
 import "server-only";
+import { budgetLineLinks, type BudgetLineLinks } from "./budget-line-link-text";
 
 import { dataSource } from "@/lib/data";
 import type {
@@ -159,6 +160,11 @@ export type DashboardData =
       /** Owner-scoped, not trip-scoped (see 20261029090000_locations.sql)
        * -- the same place is reusable across every trip. */
       locations: Location[];
+      /** What points at each of this trip's budget lines without being
+       * part of it (stays, movements, open items), by line id -- the
+       * delete form names them before they're unlinked. Trip-wide, every
+       * scenario: a shared line can be pointed at from any of them. */
+      budgetLineLinks: Record<string, BudgetLineLinks>;
       /** The night-by-night strip the Scenario Overview page renders --
        * generated from this scenario's movements, never typed in.
        * Parameterized by Movement (not the default TimelineMovement) so
@@ -316,6 +322,13 @@ export async function loadDashboardData(params: {
   });
 
   const scenarioStays = stays.filter((stay) => stay.scenarioId === scenario.id);
+  const tripScenarioIds = new Set(tripScenarios.map((s) => s.id));
+  const lineLinks = budgetLineLinks({
+    stays: stays.filter((stay) => tripScenarioIds.has(stay.scenarioId)),
+    movements: movements.filter((movement) => tripScenarioIds.has(movement.scenarioId)),
+    openItems: openItems.filter((item) => item.tripId === trip.id),
+    locations,
+  });
   // Sorted here, once, rather than relying on the database's row order
   // (unspecified without an explicit "order by") -- every check and the
   // night-by-night strip below reads this same, now-deterministic list.
@@ -441,6 +454,7 @@ export async function loadDashboardData(params: {
       stays: scenarioStays,
       movements: scenarioMovements,
       locations,
+      budgetLineLinks: lineLinks,
       itineraryTimeline,
       stayNightsCheck,
       eventStayCoverage,
@@ -496,6 +510,7 @@ export async function loadDashboardData(params: {
     stays: scenarioStays,
     movements: scenarioMovements,
     locations,
+    budgetLineLinks: lineLinks,
     itineraryTimeline,
     stayNightsCheck,
     eventStayCoverage,
