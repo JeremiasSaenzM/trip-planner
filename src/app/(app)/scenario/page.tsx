@@ -32,6 +32,7 @@ import { DeadlinePotList } from "../deadline-pots-ui";
 import { AddFlightOptionForm, FlightOptionComparisonTable, FlightOptionList } from "../flight-write-ui";
 import { formatDate, formatObservationAge, formatUsd } from "../format";
 import { INFO_STATE_LABELS } from "../info-state-labels";
+import { ActivityList, AddActivityForm } from "../activity-write-ui";
 import { AddMovementForm, AddStayForm, LocationList, MovementList, StayList } from "../itinerary-write-ui";
 import { MOVEMENT_MODE_LABELS } from "../itinerary-labels";
 import { departureAnchorText } from "../pot-item-text";
@@ -208,6 +209,26 @@ async function ScenarioOverview({ searchParams }: { searchParams: PageProps<"/sc
               scenarioId={scenario.id}
               budgetLines={data.budgetLines}
               flightOptions={data.flightOptions}
+              sources={data.sources}
+              locations={locations}
+            />
+          </div>
+        </Card>
+
+        <Card>
+          <CardLabel>Activities</CardLabel>
+          <div className="mt-2">
+            <ActivityList
+              activities={data.activities}
+              budgetLines={data.budgetLines}
+              sources={data.sources}
+              locations={locations}
+            />
+          </div>
+          <div className="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+            <AddActivityForm
+              scenarioId={scenario.id}
+              budgetLines={data.budgetLines}
               sources={data.sources}
               locations={locations}
             />

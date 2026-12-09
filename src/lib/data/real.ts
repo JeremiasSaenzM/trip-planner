@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import type {
   AccommodationOption,
+  Activity,
   BudgetLine,
   ChangeLogEntry,
   TripEvent,
@@ -198,6 +199,25 @@ function mapStayRow(row: Record<string, unknown>): Stay {
     sourceId: row.source_id as string | null,
     notes: row.notes as string | null,
     flightOptionId: row.flight_option_id as string | null,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
+}
+
+function mapActivityRow(row: Record<string, unknown>): Activity {
+  return {
+    id: row.id as string,
+    scenarioId: row.scenario_id as string,
+    name: row.name as string,
+    activityDate: row.activity_date as string | null,
+    partOfDay: row.part_of_day as Activity["partOfDay"],
+    startTime: row.start_time as string | null,
+    locationId: row.location_id as string | null,
+    budgetLineId: row.budget_line_id as string | null,
+    bookingReference: row.booking_reference as string | null,
+    informationState: row.information_state as Activity["informationState"],
+    sourceId: row.source_id as string | null,
+    notes: row.notes as string | null,
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };
@@ -457,6 +477,13 @@ export const realDataSource: DataSource = {
     const { data, error } = await supabase.from("stays").select("*");
     if (error) throw error;
     return (data ?? []).map(mapStayRow);
+  },
+
+  async getActivities() {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("activities").select("*");
+    if (error) throw error;
+    return (data ?? []).map(mapActivityRow);
   },
 
   async getMovements() {
@@ -1013,6 +1040,59 @@ export const realDataSource: DataSource = {
     assertWritesAllowed();
     const supabase = await createClient();
     const { error } = await supabase.rpc("delete_stay", {
+      p_id: input.id,
+      p_reason: input.reason,
+    });
+    if (error) throw error;
+  },
+
+  // Unlike createStay, an RPC: creating an activity takes a reason too.
+  async createActivity(input) {
+    assertWritesAllowed();
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("create_activity", {
+      p_scenario_id: input.scenarioId,
+      p_name: input.name,
+      p_activity_date: input.activityDate ?? null,
+      p_part_of_day: input.partOfDay ?? null,
+      p_start_time: input.startTime ?? null,
+      p_location_id: input.locationId ?? null,
+      p_budget_line_id: input.budgetLineId ?? null,
+      p_booking_reference: input.bookingReference ?? null,
+      p_information_state: input.informationState,
+      p_source_id: input.sourceId ?? null,
+      p_notes: input.notes ?? null,
+      p_reason: input.reason,
+    });
+    if (error) throw error;
+    return mapActivityRow(data as Record<string, unknown>);
+  },
+
+  async updateActivity(input) {
+    assertWritesAllowed();
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("update_activity", {
+      p_id: input.id,
+      p_name: input.name,
+      p_activity_date: input.activityDate ?? null,
+      p_part_of_day: input.partOfDay ?? null,
+      p_start_time: input.startTime ?? null,
+      p_location_id: input.locationId ?? null,
+      p_budget_line_id: input.budgetLineId ?? null,
+      p_booking_reference: input.bookingReference ?? null,
+      p_information_state: input.informationState,
+      p_source_id: input.sourceId ?? null,
+      p_notes: input.notes ?? null,
+      p_reason: input.reason,
+    });
+    if (error) throw error;
+    return mapActivityRow(data as Record<string, unknown>);
+  },
+
+  async deleteActivity(input) {
+    assertWritesAllowed();
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("delete_activity", {
       p_id: input.id,
       p_reason: input.reason,
     });

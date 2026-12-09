@@ -82,6 +82,10 @@ function movementRow(page: Page, label: string) {
   return page.getByTestId("movements-list").locator("div.rounded-xl").filter({ hasText: label });
 }
 
+function activityRow(page: Page, name: string) {
+  return page.getByTestId("activities-list").locator("div.rounded-xl").filter({ hasText: name });
+}
+
 function locationRow(page: Page, name: string) {
   return page.getByTestId("locations-list").locator("div.rounded-xl").filter({ hasText: name });
 }
@@ -972,6 +976,35 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(page.getByText(/Stays total \d+ nights, but the travel window/)).not.toBeVisible();
   });
 
+  await test.step("add an activity with only a name, place it on a day, then delete it", async () => {
+    // Scoped to its own form: "Name", "Notes" and "Information state"
+    // labels repeat across the stay, movement and location forms here.
+    const form = page.getByTestId("add-activity-form");
+    await expect(form.getByLabel("Day (optional)", { exact: true })).toHaveValue("");
+    await expect(form.getByLabel("Place (optional)", { exact: true })).toHaveValue("");
+    await form.getByLabel("Name", { exact: true }).fill("Castle at dusk");
+    await form.getByLabel("Reason for adding this").fill("Heard it's worth it");
+    await form.getByRole("button", { name: "Add activity", exact: true }).click();
+
+    // Not placed yet is a group, not a problem.
+    const activity = activityRow(page, "Castle at dusk");
+    await expect(activity).toContainText("Not placed yet");
+
+    await activity.getByRole("button", { name: "Edit", exact: true }).click();
+    await activity.getByLabel("Day (optional)", { exact: true }).fill("2029-11-05");
+    await activity.getByLabel("When in the day (optional)", { exact: true }).selectOption("evening");
+    await activity.getByLabel("Place (optional)", { exact: true }).selectOption({ label: "Cardiff (no time zone yet)" });
+    await activity.getByLabel("Reason for this change").fill("Going on the 5th");
+    await activity.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(activity).toContainText("Nov 5, 2029 · Evening · Cardiff");
+
+    await activity.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(activity).toContainText("Nothing else changes.");
+    await activity.getByLabel("Reason for deleting this").fill("Closed for restoration");
+    await activity.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(activityRow(page, "Castle at dusk")).toHaveCount(0);
+  });
+
   await test.step("add accommodation options to the stay, watch the checks run, and compare", async () => {
     const stay = stayRow(page, "Cardiff");
 
@@ -1570,7 +1603,9 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     const exported = JSON.parse(readFileSync(path!, "utf-8"));
 
     expect(typeof exported.exportedAt).toBe("string");
-    expect(exported.schemaVersion).toBe(9);
+    expect(exported.schemaVersion).toBe(10);
+    // The one activity added and then deleted earlier in the journey is gone.
+    expect(exported.data.activities).toEqual([]);
     expect(exported.data.trips[0]).toMatchObject({ departureDate: "2029-11-03", returnDate: "2029-11-14" });
 
     const cardiff = exported.data.locations.find((l: { name: string }) => l.name === "Cardiff");

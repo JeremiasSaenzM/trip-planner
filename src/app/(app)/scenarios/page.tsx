@@ -44,7 +44,7 @@ async function ScenariosScreen({ searchParams }: { searchParams: PageProps<"/sce
   await getCurrentUser();
   const { trip: tripParam, scenario: scenarioParam, basis: basisParam, savings: savingsParam } = await searchParams;
 
-  const [trips, events, scenarios, sources, budgetLines, payments, flightOptions, stays, movements] =
+  const [trips, events, scenarios, sources, budgetLines, payments, flightOptions, stays, movements, activities] =
     await Promise.all([
       dataSource.getTrips(),
       dataSource.getEvents(),
@@ -55,6 +55,7 @@ async function ScenariosScreen({ searchParams }: { searchParams: PageProps<"/sce
       dataSource.getFlightOptions(),
       dataSource.getStays(),
       dataSource.getMovements(),
+      dataSource.getActivities(),
     ]);
 
   // Same fallback rule as loadDashboardData: a missing or stale ?trip=
@@ -92,6 +93,7 @@ async function ScenariosScreen({ searchParams }: { searchParams: PageProps<"/sce
       payments: ownPayments.length,
       stays: stays.filter((stay) => stay.scenarioId === scenario.id).length,
       movements: movements.filter((movement) => movement.scenarioId === scenario.id).length,
+      activities: activities.filter((activity) => activity.scenarioId === scenario.id).length,
       flightOptions: flightOptions.filter((option) => option.scenarioId === scenario.id).length,
     };
   }
@@ -109,6 +111,7 @@ async function ScenariosScreen({ searchParams }: { searchParams: PageProps<"/sce
         : null,
       counts.stays > 0 ? `${counts.stays} stay${counts.stays === 1 ? "" : "s"}` : null,
       counts.movements > 0 ? `${counts.movements} movement${counts.movements === 1 ? "" : "s"}` : null,
+      counts.activities > 0 ? `${counts.activities} activit${counts.activities === 1 ? "y" : "ies"}` : null,
     ].filter((text): text is string => text !== null);
   }
 

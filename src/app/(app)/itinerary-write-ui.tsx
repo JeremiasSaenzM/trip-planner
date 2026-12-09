@@ -41,7 +41,7 @@ function budgetLineLabel(budgetLine: BudgetLine | null | undefined): string {
 // always optional here (findMovementsMissingBudgetLine's own soft
 // warning is what flags an unpriced leg, not a required field), so
 // there's no "create a new one inline" branch the way payments have.
-function BudgetLinePicker({
+export function BudgetLinePicker({
   id,
   defaultValue,
   budgetLines,
@@ -102,30 +102,34 @@ function FlightOptionPicker({
 // A stay's location, or a movement's from/to location -- always
 // required, unlike SourcePicker/FlightOptionPicker, since every one of
 // these fields has to resolve to a real locations row (locations table,
-// 20261029090000). Same "pick existing, or add one inline" shape as
+// 20261029090000) -- except with `optional`, for an activity's place,
+// which adds a "No place yet" choice and never forces the new-location
+// sub-form. Same "pick existing, or add one inline" shape as
 // SourcePicker: submits "${name}Choice" (an existing location's id, or
 // the sentinel "__new__") plus "${name}New*" fields for the new-location
 // sub-form -- resolveLocationId() in location-actions.ts reads exactly
 // these names back off the FormData.
-function LocationPicker({
+export function LocationPicker({
   name,
   label,
   locations,
   value,
   onChange,
+  optional = false,
 }: {
   name: string;
   label: string;
   locations: Location[];
   value: string;
   onChange: (value: string) => void;
+  optional?: boolean;
 }) {
   const sorted = [...locations].sort((a, b) => a.name.localeCompare(b.name));
   const domId = useId();
   // Same reasoning as SourcePicker's mustCreate: a required picker with
   // no locations to pick from has exactly one path, so it starts there
   // rather than on an empty, unselectable placeholder.
-  const mustCreate = sorted.length === 0;
+  const mustCreate = sorted.length === 0 && !optional;
   const selected = mustCreate ? "__new__" : value;
 
   const nameId = `${domId}-name`;
@@ -142,12 +146,16 @@ function LocationPicker({
         name={`${name}Choice`}
         value={selected}
         onChange={(event) => onChange(event.target.value)}
-        required
+        required={!optional}
         className={inputClass}
       >
-        <option value="" disabled>
-          Choose a location
-        </option>
+        {optional ? (
+          <option value="">No place yet</option>
+        ) : (
+          <option value="" disabled>
+            Choose a location
+          </option>
+        )}
         {sorted.map((location) => (
           <option key={location.id} value={location.id}>
             {location.name}
@@ -200,7 +208,7 @@ function LocationPicker({
   );
 }
 
-function InfoStateSelect({ id, defaultValue }: { id: string; defaultValue: InfoState }) {
+export function InfoStateSelect({ id, defaultValue }: { id: string; defaultValue: InfoState }) {
   return (
     <select id={id} name="informationState" defaultValue={defaultValue} className={inputClass}>
       {INFO_STATE_ORDER.map((value) => (

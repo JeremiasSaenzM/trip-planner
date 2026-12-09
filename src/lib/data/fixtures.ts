@@ -1,4 +1,5 @@
 import type {
+  Activity,
   AccommodationOption,
   BudgetLine,
   ChangeLogEntry,
@@ -945,6 +946,60 @@ export const accommodationOptions: AccommodationOption[] = [
     notes: null,
     createdAt: "2026-10-05T00:00:00Z",
     updatedAt: "2026-10-05T00:00:00Z",
+  },
+];
+
+// Three activities in the festival scenario: one placed on a day with a
+// part of day, one with an exact time and a booking reference, and one
+// not placed yet -- the wish list, which is never a warning.
+export const activities: Activity[] = [
+  {
+    id: "fa000000-0000-0000-0000-000000000001",
+    scenarioId: "50000000-0000-0000-0000-000000000001",
+    name: "Old town walking tour",
+    activityDate: "2031-03-06",
+    partOfDay: "afternoon",
+    startTime: null,
+    locationId: "f4000000-0000-0000-0000-000000000002",
+    budgetLineId: null,
+    bookingReference: null,
+    informationState: "estimate",
+    sourceId: null,
+    notes: null,
+    createdAt: "2026-12-10T00:00:00Z",
+    updatedAt: "2026-12-10T00:00:00Z",
+  },
+  {
+    id: "fa000000-0000-0000-0000-000000000002",
+    scenarioId: "50000000-0000-0000-0000-000000000001",
+    name: "Organ recital",
+    activityDate: "2031-03-07",
+    partOfDay: "evening",
+    startTime: "19:30:00",
+    locationId: "f4000000-0000-0000-0000-000000000002",
+    budgetLineId: null,
+    bookingReference: "DEMO-ORGAN-12",
+    informationState: "estimate",
+    sourceId: null,
+    notes: "Doors open 19:00",
+    createdAt: "2026-12-10T00:00:00Z",
+    updatedAt: "2026-12-10T00:00:00Z",
+  },
+  {
+    id: "fa000000-0000-0000-0000-000000000003",
+    scenarioId: "50000000-0000-0000-0000-000000000001",
+    name: "Cheese museum",
+    activityDate: null,
+    partOfDay: null,
+    startTime: null,
+    locationId: null,
+    budgetLineId: null,
+    bookingReference: null,
+    informationState: "estimate",
+    sourceId: null,
+    notes: null,
+    createdAt: "2026-12-10T00:00:00Z",
+    updatedAt: "2026-12-10T00:00:00Z",
   },
 ];
 
