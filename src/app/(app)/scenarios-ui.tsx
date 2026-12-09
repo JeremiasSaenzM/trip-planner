@@ -29,6 +29,7 @@ export type ScenarioCascadeCounts = {
   payments: number;
   stays: number;
   movements: number;
+  activities: number;
   flightOptions: number;
 };
 
@@ -202,11 +203,14 @@ function DeleteScenarioCascadeForm({
     [counts.payments, "payment"],
     [counts.stays, "stay"],
     [counts.movements, "movement"],
+    [counts.activities, "activity"],
     [counts.flightOptions, "flight option"],
   ];
   const destroyed = items
     .filter(([count]) => count > 0)
-    .map(([count, noun]) => `${count} ${noun}${count === 1 ? "" : "s"}`);
+    .map(([count, noun]) =>
+      count === 1 ? `1 ${noun}` : noun === "activity" ? `${count} activities` : `${count} ${noun}s`,
+    );
 
   return (
     <form action={formAction} className="mt-2 space-y-2.5 rounded-lg border border-red-300 p-3 dark:border-red-800">

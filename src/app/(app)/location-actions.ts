@@ -37,6 +37,15 @@ export async function resolveLocationId(formData: FormData, name: string): Promi
   return location.id;
 }
 
+// The same picker with a "No place yet" choice (an empty value), for a
+// field where the place is optional -- an activity's. Empty stays
+// undefined; anything else resolves exactly as above.
+export async function resolveOptionalLocationId(formData: FormData, name: string): Promise<string | undefined> {
+  const choice = String(formData.get(`${name}Choice`) ?? "");
+  if (choice === "") return undefined;
+  return resolveLocationId(formData, name);
+}
+
 // Edits an existing location in place -- name, timezone, notes -- the
 // only form that reaches update_location/updateLocation (resolveLocationId
 // above only ever creates). Lives wherever a location shows "(no time

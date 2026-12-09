@@ -7,12 +7,14 @@ import type {
   PaymentTiming,
   QuantityUnit,
   RateKind,
+  PartOfDay,
   StayKind,
 } from "@/lib/domain/types";
 
 export type TripStatus = "planning" | "confirmed" | "completed" | "cancelled";
 export type DecidedBy = "traveler" | "choir_director" | "other";
 export type { PaymentTiming };
+export type { PartOfDay };
 export type PaymentStatus = "planned" | "committed" | "paid" | "cancelled";
 export type Refundability = "refundable" | "partially_refundable" | "non_refundable" | "unknown";
 export type OpenItemCategory = "deadline" | "task" | "question";
@@ -288,6 +290,29 @@ export type Stay = {
    * the Paris-arrival-night case the Costs section describes. The link
    * itself is the "route-caused" flag; there's no separate boolean. */
   flightOptionId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// What I do on the trip, and when (20261210090000_activities.sql). A
+// leaf: nothing points at one. Only the scenario and the name are
+// required; an activity with no date is "not placed yet", never a
+// problem.
+export type Activity = {
+  id: string;
+  scenarioId: string;
+  name: string;
+  activityDate: string | null;
+  partOfDay: PartOfDay | null;
+  /** Local time of day, HH:MM:SS -- a note to myself, read only to sort
+   * within a day's group. */
+  startTime: string | null;
+  locationId: string | null;
+  budgetLineId: string | null;
+  bookingReference: string | null;
+  informationState: InfoState;
+  sourceId: string | null;
+  notes: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -672,6 +697,23 @@ export type CreateStayWrite = StayFieldsWrite & { scenarioId: string };
 export type UpdateStayWrite = StayFieldsWrite & { id: string; reason: string };
 export type DeleteStayWrite = { id: string; reason: string };
 
+type ActivityFieldsWrite = {
+  name: string;
+  activityDate?: string;
+  partOfDay?: PartOfDay;
+  startTime?: string;
+  locationId?: string;
+  budgetLineId?: string;
+  bookingReference?: string;
+  informationState: InfoState;
+  sourceId?: string;
+  notes?: string;
+  reason: string;
+};
+export type CreateActivityWrite = ActivityFieldsWrite & { scenarioId: string };
+export type UpdateActivityWrite = ActivityFieldsWrite & { id: string };
+export type DeleteActivityWrite = { id: string; reason: string };
+
 type MovementFieldsWrite = {
   sequence: number;
   fromLocationId: string;
@@ -820,6 +862,7 @@ export type DataSource = {
   getFlightOptions(): Promise<FlightOption[]>;
   getFlightSegments(): Promise<FlightSegment[]>;
   getStays(): Promise<Stay[]>;
+  getActivities(): Promise<Activity[]>;
   getMovements(): Promise<Movement[]>;
   getLocations(): Promise<Location[]>;
   getAccommodationOptions(): Promise<AccommodationOption[]>;
@@ -855,6 +898,9 @@ export type DataSource = {
   createStay(input: CreateStayWrite): Promise<Stay>;
   updateStay(input: UpdateStayWrite): Promise<Stay>;
   deleteStay(input: DeleteStayWrite): Promise<void>;
+  createActivity(input: CreateActivityWrite): Promise<Activity>;
+  updateActivity(input: UpdateActivityWrite): Promise<Activity>;
+  deleteActivity(input: DeleteActivityWrite): Promise<void>;
   createMovement(input: CreateMovementWrite): Promise<Movement>;
   updateMovement(input: UpdateMovementWrite): Promise<Movement>;
   deleteMovement(input: DeleteMovementWrite): Promise<void>;

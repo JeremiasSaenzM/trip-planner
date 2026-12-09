@@ -1,4 +1,5 @@
 import type {
+  Activity,
   BudgetLine,
   ChangeLogEntry,
   TripEvent,
@@ -34,7 +35,8 @@ import type {
 //        trips' own (Phase 6.7)
 //   9 -- competitions renamed to events, with acceptanceStatus/
 //        acceptanceDecidedOn/acceptanceSourceId dropped (Phase 6.9)
-export const EXPORT_SCHEMA_VERSION = 9;
+//  10 -- activities
+export const EXPORT_SCHEMA_VERSION = 10;
 
 export type ExportPayload = {
   exportedAt: string;
@@ -54,6 +56,7 @@ export type ExportPayload = {
     flightSegments: FlightSegment[];
     stays: Stay[];
     movements: Movement[];
+    activities: Activity[];
     locations: Location[];
     proposalBatches: ProposalBatch[];
     proposalItems: ProposalItem[];

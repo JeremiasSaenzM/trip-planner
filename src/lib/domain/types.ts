@@ -44,6 +44,11 @@ export type AccommodationRateUnit = "per_night" | "per_stay";
  * in src/lib/data/types.ts, which no domain function branches on). */
 export type StayKind = "event" | "independent" | "transit";
 
+/** When in the day an activity happens, when that's known -- how the
+ * traveller plans. Optional, and nothing compares it with an activity's
+ * exact time: the time is a note, read only to sort within a group. */
+export type PartOfDay = "morning" | "afternoon" | "evening";
+
 /** What a budget line's quantity counts, when it has one -- a rate
  * times a count ("Paris nights (13)") rather than a flat amount. Null
  * means flat; see budget_lines_quantity_pair (06.4b migration). */

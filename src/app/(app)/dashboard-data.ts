@@ -3,6 +3,7 @@ import { budgetLineLinks, type BudgetLineLinks } from "./budget-line-link-text";
 
 import { dataSource } from "@/lib/data";
 import type {
+  Activity,
   AccommodationOption,
   BudgetLine,
   TripEvent,
@@ -157,6 +158,8 @@ export type DashboardData =
        * scenario_id is not null, with no shared/null option). */
       stays: Stay[];
       movements: Movement[];
+      /** Scenario-scoped, same rule as stays and movements. */
+      activities: Activity[];
       /** Owner-scoped, not trip-scoped (see 20261029090000_locations.sql)
        * -- the same place is reusable across every trip. */
       locations: Location[];
@@ -229,6 +232,7 @@ export async function loadDashboardData(params: {
     sources,
     stays,
     movements,
+    activities,
     locations,
     flightOptions,
     flightSegments,
@@ -245,6 +249,7 @@ export async function loadDashboardData(params: {
     dataSource.getSources(),
     dataSource.getStays(),
     dataSource.getMovements(),
+    dataSource.getActivities(),
     dataSource.getLocations(),
     dataSource.getFlightOptions(),
     dataSource.getFlightSegments(),
@@ -322,10 +327,12 @@ export async function loadDashboardData(params: {
   });
 
   const scenarioStays = stays.filter((stay) => stay.scenarioId === scenario.id);
+  const scenarioActivities = activities.filter((activity) => activity.scenarioId === scenario.id);
   const tripScenarioIds = new Set(tripScenarios.map((s) => s.id));
   const lineLinks = budgetLineLinks({
     stays: stays.filter((stay) => tripScenarioIds.has(stay.scenarioId)),
     movements: movements.filter((movement) => tripScenarioIds.has(movement.scenarioId)),
+    activities: activities.filter((activity) => tripScenarioIds.has(activity.scenarioId)),
     openItems: openItems.filter((item) => item.tripId === trip.id),
     locations,
   });
@@ -453,6 +460,7 @@ export async function loadDashboardData(params: {
       missingFxRates,
       stays: scenarioStays,
       movements: scenarioMovements,
+      activities: scenarioActivities,
       locations,
       budgetLineLinks: lineLinks,
       itineraryTimeline,
@@ -509,6 +517,7 @@ export async function loadDashboardData(params: {
     missingFxRates,
     stays: scenarioStays,
     movements: scenarioMovements,
+    activities: scenarioActivities,
     locations,
     budgetLineLinks: lineLinks,
     itineraryTimeline,

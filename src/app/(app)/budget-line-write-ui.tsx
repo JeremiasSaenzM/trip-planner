@@ -391,7 +391,7 @@ function BudgetLineRow({
 // its description and stay findable while editing or deleting it.
 type LineRowMode = "view" | "edit" | "close" | "reopen" | "delete";
 
-const NO_LINKS: BudgetLineLinks = { stays: [], movements: [], openItems: [] };
+const NO_LINKS: BudgetLineLinks = { stays: [], movements: [], activities: [], openItems: [] };
 
 function BudgetLineRowActions({
   line,
@@ -802,7 +802,7 @@ function DeleteBudgetLineForm({
         <div data-testid="delete-line-links" className="space-y-1">
           <p className="text-sm">{linksSentence}</p>
           <ul className="list-disc pl-5 text-sm text-zinc-600 dark:text-zinc-400">
-            {[...links.stays, ...links.movements, ...links.openItems].map((text) => (
+            {[...links.stays, ...links.movements, ...links.activities, ...links.openItems].map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
