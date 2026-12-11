@@ -208,7 +208,7 @@ select is(
 
 select throws_ok(
   $$ select delete_scenario('f5000000-0000-0000-0000-000000000002', 'pgTAP: plain delete') $$,
-  'Scenario "pgTAP activities scenario" still has 2 activities (Scenario Overview): "pgTAP boat tour" (3 Sep 2027, morning); "pgTAP lighthouse walk" (not placed yet). Delete them first, or delete the scenario together with everything in it.',
+  'Scenario "pgTAP activities scenario" still has 2 activities. Activities (Scenario Overview): "pgTAP boat tour" (3 Sep 2027, morning); "pgTAP lighthouse walk" (not placed yet). Delete them first, or delete the scenario together with everything in it ("Delete everything in this scenario").',
   'the plain scenario delete refuses over activities, naming each one with its day'
 );
 
