@@ -709,10 +709,11 @@ type ActivityFieldsWrite = {
   informationState: InfoState;
   sourceId?: string;
   notes?: string;
-  reason: string;
 };
+// Creating takes no reason, the same as a stay or a movement: a new row
+// destroys nothing. Changing or removing one does.
 export type CreateActivityWrite = ActivityFieldsWrite & { scenarioId: string };
-export type UpdateActivityWrite = ActivityFieldsWrite & { id: string };
+export type UpdateActivityWrite = ActivityFieldsWrite & { id: string; reason: string };
 export type DeleteActivityWrite = { id: string; reason: string };
 
 type MovementFieldsWrite = {

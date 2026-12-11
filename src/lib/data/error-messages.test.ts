@@ -44,22 +44,11 @@ describe("translatePostgresError", () => {
     expect(message).toBe("Give both event dates (first and final day), or neither.");
   });
 
-  it("translates delete_scenario's refusals by their suffix", () => {
-    expect(
-      translatePostgresError({
-        message: "Scenario a1000000-0000-0000-0000-000000000012 still has budget lines -- delete them first.",
-      }),
-    ).toMatch(/^This scenario still has budget lines/);
-    expect(
-      translatePostgresError({
-        message: "Scenario a1000000-0000-0000-0000-000000000013 still has payments -- delete them first.",
-      }),
-    ).toMatch(/^This scenario still has payments/);
-    expect(
-      translatePostgresError({
-        message: "Scenario a1000000-0000-0000-0000-000000000014 still has flight options -- delete them first.",
-      }),
-    ).toMatch(/^This scenario still has flight options/);
+  it("passes delete_scenario's refusal through as written: it already names everything in the way", () => {
+    const message =
+      'Scenario "Invented plan" still has 1 budget line (Budget page): "Registration". 1 stay (Scenario Overview): ' +
+      "the stay from 1 Jan 2027 (2 nights) in Testville. Delete them first, or delete the scenario together with everything in it.";
+    expect(translatePostgresError({ message })).toBe(message);
   });
 
   it("translates the change-reason trigger's raised exception", () => {

@@ -644,7 +644,8 @@ export const realDataSource: DataSource = {
     if (error) throw error;
   },
 
-  // Unlike createStay, an RPC: creating an activity takes a reason too.
+  // An RPC rather than createStay's plain insert, so the name is trimmed
+  // and checked with a readable message. No reason, the same as a stay.
   async createActivity(input) {
     assertWritesAllowed();
     const supabase = await createClient();
@@ -660,7 +661,6 @@ export const realDataSource: DataSource = {
       p_information_state: input.informationState,
       p_source_id: input.sourceId ?? null,
       p_notes: input.notes ?? null,
-      p_reason: input.reason,
     });
     if (error) throw error;
     return mapActivityRow(data as Record<string, unknown>);

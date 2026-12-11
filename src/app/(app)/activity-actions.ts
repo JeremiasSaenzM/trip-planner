@@ -13,8 +13,8 @@ import { firstIssueMessage, optionalText } from "./server-action-helpers";
 import { resolveSourceId } from "./source-actions";
 
 // Server Actions behind the Scenario Overview page's Activities card
-// (activity-write-ui.tsx). All three go through RPCs that take a reason
-// (20261210090000_activities.sql) -- creating one included.
+// (activity-write-ui.tsx). All three go through RPCs; update and delete
+// take a reason, create doesn't (20261211090000_activity_create_without_reason.sql).
 function revalidateAll() {
   revalidatePath("/scenario");
 }
@@ -31,7 +31,6 @@ function activityFields(formData: FormData) {
     bookingReference: optionalText(formData.get("bookingReference")),
     informationState: formData.get("informationState"),
     notes: optionalText(formData.get("notes")),
-    reason: formData.get("reason"),
   };
 }
 
@@ -78,6 +77,7 @@ export async function updateActivity(_previous: FormActionState, formData: FormD
   const parsed = updateActivityInput.safeParse({
     id: formData.get("id"),
     ...activityFields(formData),
+    reason: formData.get("reason"),
     ...links,
   });
   if (!parsed.success) return { status: "error", message: firstIssueMessage(parsed.error) };
