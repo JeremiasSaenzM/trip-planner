@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(76);
+select plan(88);
 
 select has_table('proposal_batches', 'proposal_batches exists');
 select has_table('proposal_items', 'proposal_items exists');
@@ -18,8 +18,9 @@ select enum_has_labels('proposal_op', array[
   'create_flight_option', 'create_flight_segment', 'update_flight_option',
   'create_location', 'update_location',
   'create_accommodation_option', 'update_accommodation_option',
-  'create_trip', 'update_trip'
-], 'proposal_op is exactly the twenty-five operations (v1 plus stays/movements, flights, locations, accommodation, and trips)');
+  'create_trip', 'update_trip',
+  'create_activity', 'update_activity'
+], 'proposal_op is exactly the twenty-seven operations (v1 plus stays/movements, flights, locations, accommodation, trips, and activities)');
 select enum_has_labels('proposal_status', array['pending', 'approved', 'rejected'], 'proposal_status is pending / approved / rejected');
 select ok((select relrowsecurity from pg_class where oid = 'proposal_batches'::regclass), 'RLS is on for proposal_batches');
 select ok((select relrowsecurity from pg_class where oid = 'proposal_items'::regclass), 'RLS is on for proposal_items');
@@ -566,6 +567,110 @@ select throws_like(
   $$ select reject_proposal((select id from proposal_items where ref = 'b3-scn'), 'again', false) $$,
   '%was already rejected%',
   'an item can''t be decided twice'
+);
+
+-- Activities (20261213090100_proposal_ops_activities.sql): create runs
+-- create_activity() -- no reason of its own, but the proposal's reason
+-- and actor claude still reach change_log -- and update runs
+-- update_activity() under the same "from" check as every other update.
+-- A batch of their own, so batch one's positions stay as they are.
+
+insert into activities (id, scenario_id, name, activity_date, information_state) values (
+  'b2000000-0000-0000-0000-000000000040', 'b2000000-0000-0000-0000-000000000004',
+  'pgTAP existing activity', '2027-07-02', 'estimate'
+);
+
+select throws_like(
+  $$ select create_proposal_batch('b2000000-0000-0000-0000-000000000001', 'pgTAP activities, wrong target', '{}',
+       '[{"position": 0, "op": "update_activity", "reason": "pgTAP: no such activity",
+          "targetId": "b2000000-0000-0000-0000-0000000000ff",
+          "payload": {"changes": {"name": {"from": "x", "to": "y"}}}}]'::jsonb) $$,
+  '%the row it updates was not found (or not yours)%',
+  'an activity update must target an activity of the batch''s own trip'
+);
+
+select lives_ok(
+  $$ select create_proposal_batch('b2000000-0000-0000-0000-000000000001', 'pgTAP activities', '{}',
+       '[
+         {"position": 0, "ref": "b4-act", "op": "create_activity", "reason": "pgTAP: a tour worth doing",
+          "payload": {"data": {"scenario": {"id": "b2000000-0000-0000-0000-000000000004"}, "name": "  Proposed tour  ",
+            "location": {"id": "b2000000-0000-0000-0000-00000000000b"}, "informationState": "estimate"}}},
+         {"position": 1, "ref": "b4-update", "op": "update_activity", "reason": "pgTAP: moved to an evening, day not settled",
+          "targetId": "b2000000-0000-0000-0000-000000000040",
+          "payload": {"changes": {"activityDate": {"from": "2027-07-02", "to": null},
+            "partOfDay": {"from": null, "to": "evening"}, "startTime": {"from": null, "to": "19:30"}}}},
+         {"position": 2, "ref": "b4-stale", "op": "update_activity", "reason": "pgTAP: written against old data",
+          "targetId": "b2000000-0000-0000-0000-000000000040",
+          "payload": {"changes": {"name": {"from": "Some other name", "to": "Renamed"}}}},
+         {"position": 3, "ref": "b4-blank", "op": "create_activity", "reason": "pgTAP: a blank name",
+          "payload": {"data": {"scenario": {"id": "b2000000-0000-0000-0000-000000000004"}, "name": "   ",
+            "informationState": "estimate"}}}
+       ]'::jsonb) $$,
+  'a batch of activity proposals saves'
+);
+
+select lives_ok(
+  $$ select approve_proposal((select id from proposal_items where ref = 'b4-act')) $$,
+  'an activity create is approved'
+);
+
+select results_eq(
+  $$ select name, scenario_id, location_id, activity_date, part_of_day::text
+     from activities where id = (select result_id from proposal_items where ref = 'b4-act') $$,
+  $$ values ('Proposed tour'::text, 'b2000000-0000-0000-0000-000000000004'::uuid,
+             'b2000000-0000-0000-0000-00000000000b'::uuid, null::date, null::text) $$,
+  'the activity was created through create_activity(): name trimmed, everything not proposed left empty'
+);
+
+select results_eq(
+  $$ select actor, reason from change_log
+     where table_name = 'activities' and action = 'insert'
+       and row_id = (select result_id from proposal_items where ref = 'b4-act') $$,
+  $$ values ('claude'::text, 'pgTAP: a tour worth doing'::text) $$,
+  'create_activity takes no reason, but the insert is still logged with the proposal''s reason and actor claude'
+);
+
+select lives_ok(
+  $$ select approve_proposal((select id from proposal_items where ref = 'b4-update')) $$,
+  'an activity update whose "from" still matches is approved'
+);
+
+select results_eq(
+  $$ select activity_date, part_of_day::text, start_time from activities where id = 'b2000000-0000-0000-0000-000000000040' $$,
+  $$ values (null::date, 'evening'::text, '19:30'::time) $$,
+  'the update went through: the day was cleared (not placed yet), the part of day and time filled in'
+);
+
+select results_eq(
+  $$ select actor, reason, old_data ->> 'activity_date', new_data ->> 'part_of_day'
+     from change_log
+     where table_name = 'activities' and action = 'update' and row_id = 'b2000000-0000-0000-0000-000000000040' $$,
+  $$ values ('claude'::text, 'pgTAP: moved to an evening, day not settled'::text, '2027-07-02'::text, 'evening'::text) $$,
+  'change_log has the before and after, the proposal''s reason, and actor claude'
+);
+
+select throws_like(
+  $$ select approve_proposal((select id from proposal_items where ref = 'b4-stale')) $$,
+  '%Proposal is out of date: name is now%',
+  'an activity update whose "from" no longer matches is refused'
+);
+
+select is(
+  (select name from activities where id = 'b2000000-0000-0000-0000-000000000040'),
+  'pgTAP existing activity',
+  'the stale update changed nothing'
+);
+
+select throws_ok(
+  $$ select approve_proposal((select id from proposal_items where ref = 'b4-blank')) $$,
+  'An activity needs a name.',
+  'a blank name is refused by create_activity() itself, with the form''s message'
+);
+
+select is(
+  (select status::text from proposal_items where ref = 'b4-blank'),
+  'pending',
+  'a refused approval leaves the proposal pending'
 );
 
 -- Grants
