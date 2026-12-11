@@ -252,6 +252,7 @@ export type FlightSegment = {
   departAt: string;
   arriveAt: string;
   isTechnicalStop: boolean;
+  createdAt: string;
 };
 
 // A scenario's itinerary identity (Phase 6.4): where the traveller

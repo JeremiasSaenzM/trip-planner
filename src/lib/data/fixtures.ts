@@ -736,6 +736,7 @@ export const flightSegments: FlightSegment[] = [
     departAt: "2031-03-04T09:00:00+02:00",
     arriveAt: "2031-03-04T15:00:00+03:00",
     isTechnicalStop: false,
+    createdAt: "2026-10-05T00:00:00Z",
   },
   {
     id: "d0000000-0000-0000-0000-000000000002",
@@ -750,6 +751,7 @@ export const flightSegments: FlightSegment[] = [
     departAt: "2031-03-04T17:00:00+03:00",
     arriveAt: "2031-03-04T22:30:00+02:00",
     isTechnicalStop: false,
+    createdAt: "2026-10-05T00:00:00Z",
   },
   {
     id: "d0000000-0000-0000-0000-000000000003",
@@ -764,6 +766,7 @@ export const flightSegments: FlightSegment[] = [
     departAt: "2031-03-12T10:00:00+02:00",
     arriveAt: "2031-03-12T20:00:00+03:00",
     isTechnicalStop: false,
+    createdAt: "2026-10-05T00:00:00Z",
   },
   {
     id: "d0000000-0000-0000-0000-000000000004",
@@ -778,6 +781,7 @@ export const flightSegments: FlightSegment[] = [
     departAt: "2031-03-12T22:00:00+03:00",
     arriveAt: "2031-03-13T03:30:00+02:00",
     isTechnicalStop: false,
+    createdAt: "2026-10-05T00:00:00Z",
   },
   {
     id: "d0000000-0000-0000-0000-000000000005",
@@ -792,6 +796,7 @@ export const flightSegments: FlightSegment[] = [
     departAt: "2031-03-04T10:00:00+02:00",
     arriveAt: "2031-03-04T13:00:00-04:00",
     isTechnicalStop: false,
+    createdAt: "2026-10-05T00:00:00Z",
   },
   {
     id: "d0000000-0000-0000-0000-000000000006",
@@ -806,6 +811,7 @@ export const flightSegments: FlightSegment[] = [
     departAt: "2031-03-04T13:30:00-04:00",
     arriveAt: "2031-03-05T02:30:00+02:00",
     isTechnicalStop: false,
+    createdAt: "2026-10-05T00:00:00Z",
   },
   {
     id: "d0000000-0000-0000-0000-000000000007",
@@ -820,6 +826,7 @@ export const flightSegments: FlightSegment[] = [
     departAt: "2031-03-12T11:00:00+02:00",
     arriveAt: "2031-03-12T13:30:00-04:00",
     isTechnicalStop: false,
+    createdAt: "2026-10-05T00:00:00Z",
   },
   {
     id: "d0000000-0000-0000-0000-000000000008",
@@ -834,6 +841,7 @@ export const flightSegments: FlightSegment[] = [
     departAt: "2031-03-12T22:00:00-04:00",
     arriveAt: "2031-03-13T11:30:00+02:00",
     isTechnicalStop: false,
+    createdAt: "2026-10-05T00:00:00Z",
   },
 ];
 

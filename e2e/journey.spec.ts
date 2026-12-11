@@ -1603,7 +1603,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     const exported = JSON.parse(readFileSync(path!, "utf-8"));
 
     expect(typeof exported.exportedAt).toBe("string");
-    expect(exported.schemaVersion).toBe(10);
+    expect(exported.schemaVersion).toBe(11);
     // The one activity added and then deleted earlier in the journey is gone.
     expect(exported.data.activities).toEqual([]);
     expect(exported.data.trips[0]).toMatchObject({ departureDate: "2029-11-03", returnDate: "2029-11-14" });
@@ -1612,6 +1612,12 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     const home = exported.data.locations.find((l: { name: string }) => l.name === "Home");
     const exportedStay = exported.data.stays.find((stay: { locationId: string }) => stay.locationId === cardiff?.id);
     expect(exportedStay).toMatchObject({ nights: 11, kind: "event" });
+    // Missing from the export from Phase 6.6 until schema version 11.
+    expect(
+      exported.data.accommodationOptions.find(
+        (option: { propertyName: string }) => option.propertyName === "Hotel e2e",
+      ),
+    ).toMatchObject({ label: "A-e2e-1", stayId: exportedStay.id });
     expect(
       exported.data.movements.some(
         (movement: { fromLocationId: string; toLocationId: string }) =>
