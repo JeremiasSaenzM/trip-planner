@@ -26,6 +26,7 @@ const rows: CurrentRows = {
   flightOptions: fixtures.flightOptions,
   flightSegments: fixtures.flightSegments,
   accommodationOptions: fixtures.accommodationOptions,
+  activities: fixtures.activities,
 };
 
 const resolveIds: ResolveReference = (reference) => ("id" in reference ? reference.id : null);
@@ -225,6 +226,29 @@ describe("checkAgainstForm: creates go through the form's own schema", () => {
   it("refuses a blank trip name", () => {
     expect(check("create_trip", { data: { name: "  " } }).ok).toBe(false);
   });
+
+  it("accepts an activity with only its scenario and a name", () => {
+    const scenario = { id: fixtures.scenarios[0].id };
+    expect(
+      check("create_activity", { data: { scenario, name: "Invented lighthouse tour", informationState: "estimate" } }),
+    ).toEqual({ ok: true });
+  });
+
+  it("accepts an activity whose time disagrees with its part of day -- nothing compares them", () => {
+    const scenario = { id: fixtures.scenarios[0].id };
+    expect(
+      check("create_activity", {
+        data: { scenario, name: "Late show", partOfDay: "morning", startTime: "21:00", informationState: "estimate" },
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("refuses a confirmed activity with no source, as the form does", () => {
+    const scenario = { id: fixtures.scenarios[0].id };
+    expect(
+      check("create_activity", { data: { scenario, name: "Sure thing", informationState: "confirmed" } }).ok,
+    ).toBe(false);
+  });
 });
 
 describe("checkAgainstForm: updates are checked as the row would end up", () => {
@@ -335,6 +359,26 @@ describe("checkAgainstForm: updates are checked as the row would end up", () => 
     expect(result).toEqual({ ok: true });
   });
 
+  it("clears an activity's day and part of day: back to not placed yet", () => {
+    const activity = fixtures.activities.find((a) => a.activityDate !== null && a.partOfDay !== null)!;
+    const result = check(
+      "update_activity",
+      {
+        changes: {
+          activityDate: { from: activity.activityDate, to: null },
+          partOfDay: { from: activity.partOfDay, to: null },
+        },
+      },
+      activity.id,
+    );
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("refuses a blank activity name on update", () => {
+    const activity = fixtures.activities[0];
+    expect(check("update_activity", { changes: { name: { from: activity.name, to: " " } } }, activity.id).ok).toBe(false);
+  });
+
   it("refuses a blank trip name on update too", () => {
     const trip = fixtures.trips[0];
     const result = check("update_trip", { changes: { name: { from: trip.name, to: "  " } } }, trip.id);
@@ -359,6 +403,7 @@ describe("currentFields", () => {
     update_location: fixtures.locations[0].id,
     update_accommodation_option: fixtures.accommodationOptions[0].id,
     update_trip: fixtures.trips[0].id,
+    update_activity: fixtures.activities[0].id,
   };
 
   it.each(Object.keys(targets) as UpdateOp[])("covers exactly the fields %s can change", (op) => {

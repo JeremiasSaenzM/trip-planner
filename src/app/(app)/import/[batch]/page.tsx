@@ -48,6 +48,7 @@ async function BatchScreen({ params }: { params: PageProps<"/import/[batch]">["p
     flightOptions,
     flightSegments,
     accommodationOptions,
+    activities,
   ] = await Promise.all([
     dataSource.getProposalBatches(),
     dataSource.getProposalItems(),
@@ -65,6 +66,7 @@ async function BatchScreen({ params }: { params: PageProps<"/import/[batch]">["p
     dataSource.getFlightOptions(),
     dataSource.getFlightSegments(),
     dataSource.getAccommodationOptions(),
+    dataSource.getActivities(),
   ]);
 
   const batch = batches.find((candidate) => candidate.id === batchId);
@@ -85,6 +87,7 @@ async function BatchScreen({ params }: { params: PageProps<"/import/[batch]">["p
     flightOptions,
     flightSegments,
     accommodationOptions,
+    activities,
   });
   const pendingCount = reviews.filter((review) => review.item.status === "pending").length;
   const readyCount = reviews.filter((review) => review.state.kind === "ready").length;

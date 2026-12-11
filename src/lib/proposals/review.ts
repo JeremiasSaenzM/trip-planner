@@ -161,7 +161,8 @@ function scenarioLabelFor(
       case "create_payment":
       case "create_stay":
       case "create_movement":
-      case "create_flight_option": {
+      case "create_flight_option":
+      case "create_activity": {
         const reference = data.scenario as Reference | undefined;
         if (!reference) return { kind: "trip_level" };
         const label = labelReference(reference, "scenario", items, rows);
@@ -180,6 +181,8 @@ function scenarioLabelFor(
       return scenarioLabelForId(rows.stays.find((s) => s.id === item.targetId)?.scenarioId ?? null, items, rows);
     case "update_movement":
       return scenarioLabelForId(rows.movements.find((m) => m.id === item.targetId)?.scenarioId ?? null, items, rows);
+    case "update_activity":
+      return scenarioLabelForId(rows.activities.find((a) => a.id === item.targetId)?.scenarioId ?? null, items, rows);
     case "update_budget_line":
       return scenarioLabelForId(rows.budgetLines.find((l) => l.id === item.targetId)?.scenarioId ?? null, items, rows);
     case "update_payment": {
@@ -276,6 +279,8 @@ function resultStillExists(item: ProposalItem, rows: ReviewRows): boolean {
       return rows.accommodationOptions.some((o) => o.id === item.resultId);
     case "create_trip":
       return rows.trips.some((t) => t.id === item.resultId);
+    case "create_activity":
+      return rows.activities.some((a) => a.id === item.resultId);
   }
 }
 
@@ -449,6 +454,10 @@ function describeTarget(op: ProposalItem["op"], id: string, rows: ReviewRows): s
     }
     case "update_trip":
       return rows.trips.find((t) => t.id === id)?.name ?? null;
+    case "update_activity": {
+      const activity = rows.activities.find((a) => a.id === id);
+      return activity ? `${activity.name}, ${activity.activityDate ?? "not placed yet"}` : null;
+    }
     default:
       return null;
   }

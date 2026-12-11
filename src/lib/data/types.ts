@@ -438,7 +438,9 @@ export type ProposalOp =
   | "create_accommodation_option"
   | "update_accommodation_option"
   | "create_trip"
-  | "update_trip";
+  | "update_trip"
+  | "create_activity"
+  | "update_activity";
 export type ProposalStatus = "pending" | "approved" | "rejected";
 
 export type ProposalBatch = {

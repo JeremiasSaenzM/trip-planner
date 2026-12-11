@@ -7,7 +7,7 @@ import { CATEGORY_LABELS } from "./category-labels";
 import { CONFIDENCE_LABELS, CONFIDENCE_NOT_ASSESSED } from "./confidence-labels";
 import { FLIGHT_BAGGAGE_LABELS, FLIGHT_OPTION_STATUS_LABELS } from "./flight-labels";
 import { INFO_STATE_LABELS } from "./info-state-labels";
-import { MOVEMENT_MODE_LABELS, STAY_KIND_LABELS } from "./itinerary-labels";
+import { MOVEMENT_MODE_LABELS, PART_OF_DAY_LABELS, STAY_KIND_LABELS } from "./itinerary-labels";
 import { REFUNDABILITY_LABELS, TIMING_LABELS } from "./payment-labels";
 import { QUANTITY_UNIT_LABELS } from "./quantity-unit-labels";
 import { TRIP_STATUS_LABELS } from "./trip-labels";
@@ -42,6 +42,8 @@ export const OP_LABELS: Record<ProposalOp, string> = {
   update_accommodation_option: "Change accommodation option",
   create_trip: "New trip",
   update_trip: "Change trip",
+  create_activity: "New activity",
+  update_activity: "Change activity",
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -105,6 +107,9 @@ const FIELD_LABELS: Record<string, string> = {
   sequence: "Order in the chain",
   mode: "Mode",
   bookingReference: "Booking reference",
+  activityDate: "Day",
+  partOfDay: "When in the day",
+  startTime: "Time",
   label: "Label",
   fare: "Fare",
   bagFee: "Checked bag fee",
@@ -196,6 +201,8 @@ export function formatProposalValue(field: string, value: unknown): string {
         TRIP_STATUS_LABELS[value as TripStatus] ??
         value
       );
+    case "partOfDay":
+      return PART_OF_DAY_LABELS[value as keyof typeof PART_OF_DAY_LABELS] ?? value;
     case "rateUnit":
       return ACCOMMODATION_RATE_UNIT_LABELS[value as keyof typeof ACCOMMODATION_RATE_UNIT_LABELS] ?? value;
     default:

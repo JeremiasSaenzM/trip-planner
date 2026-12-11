@@ -23,6 +23,7 @@ const rows: ReviewRows = {
   flightOptions: fixtures.flightOptions,
   flightSegments: fixtures.flightSegments,
   accommodationOptions: fixtures.accommodationOptions,
+  activities: fixtures.activities,
 };
 
 // The demo batch: 0 creates a source; 1 updates Round-trip flight's

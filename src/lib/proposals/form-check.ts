@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import type {
   AccommodationOption,
+  Activity,
   BudgetLine,
   TripEvent,
   FlightOption,
@@ -18,6 +19,7 @@ import type {
 } from "@/lib/data/types";
 import { checkObservationCoversStay, describeObservationMismatch } from "@/lib/domain/check-observation-covers-stay";
 import { createAccommodationOptionInput, updateAccommodationOptionInput } from "@/lib/validation/accommodation-options";
+import { createActivityInput, updateActivityInput } from "@/lib/validation/activities";
 import { createBudgetLineInput, updateBudgetLineInput } from "@/lib/validation/budget-lines";
 import { createEventInput, updateEventInput } from "@/lib/validation/events";
 import { createFlightOptionInput, updateFlightOptionInput } from "@/lib/validation/flight-options";
@@ -57,6 +59,7 @@ export type CurrentRows = {
   flightSegments: FlightSegment[];
   locations: Location[];
   accommodationOptions: AccommodationOption[];
+  activities: Activity[];
 };
 
 export type StoredPayload = { data: Record<string, unknown> } | { changes: Record<string, FieldChange> };
@@ -253,6 +256,23 @@ export function currentFields(op: UpdateOp, targetId: string, rows: CurrentRows)
       const row = rows.trips.find((t) => t.id === targetId);
       return row ? { name: row.name, status: row.status } : null;
     }
+    case "update_activity": {
+      const row = rows.activities.find((a) => a.id === targetId);
+      return row
+        ? {
+            name: row.name,
+            activityDate: row.activityDate,
+            partOfDay: row.partOfDay,
+            startTime: row.startTime,
+            location: row.locationId,
+            budgetLine: row.budgetLineId,
+            bookingReference: row.bookingReference,
+            informationState: row.informationState,
+            source: row.sourceId,
+            notes: row.notes,
+          }
+        : null;
+    }
   }
 }
 
@@ -413,6 +433,18 @@ function checkCreate(
     // parent of its own to attach to -- it's what tripId means.
     case "create_trip":
       return result(createTripInput.safeParse(data as CreateData<"create_trip">));
+    case "create_activity": {
+      const { scenario, location, budgetLine, source, ...rest } = data as CreateData<"create_activity">;
+      return result(
+        createActivityInput.safeParse({
+          ...rest,
+          scenarioId: ref(scenario),
+          locationId: ref(location),
+          budgetLineId: ref(budgetLine),
+          sourceId: ref(source),
+        }),
+      );
+    }
   }
 }
 
@@ -630,6 +662,23 @@ function checkUpdate(
           id,
           name: merged.name,
           status: merged.status,
+          reason,
+        }),
+      );
+    case "update_activity":
+      return result(
+        updateActivityInput.safeParse({
+          id,
+          name: merged.name,
+          activityDate: absent(merged.activityDate),
+          partOfDay: absent(merged.partOfDay),
+          startTime: absent(merged.startTime),
+          locationId: absent(merged.location),
+          budgetLineId: absent(merged.budgetLine),
+          bookingReference: absent(merged.bookingReference),
+          informationState: merged.informationState,
+          sourceId: absent(merged.source),
+          notes: absent(merged.notes),
           reason,
         }),
       );
