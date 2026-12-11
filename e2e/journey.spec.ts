@@ -755,7 +755,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await card.getByRole("button", { name: "Delete", exact: true }).click();
 
     // Named, with where to go: not "Scenario <id> still has budget lines".
-    await expect(card.getByRole("alert")).toContainText(/still has \d+ budget lines? \(Budget page\): "/);
+    await expect(card.getByRole("alert")).toContainText(/still has \d+ budget lines?\b.*Budget lines? \(Budget page\)/);
     await expect(scenarioCard(page, "Host TBA scenario")).toHaveCount(1);
 
     // Back to view mode, where "Delete" and "Delete everything in this

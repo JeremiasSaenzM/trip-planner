@@ -223,19 +223,19 @@ select throws_like(
 
 select throws_ok(
   $$ select delete_scenario('a1000000-0000-0000-0000-000000000012', 'pgTAP: trying anyway') $$,
-  'Scenario "Has a line (renamed)" still has 1 budget line (Budget page): "Registration". Delete it first, or delete the scenario together with everything in it.',
+  'Scenario "Has a line (renamed)" still has 1 budget line. Budget line (Budget page): "Registration". Delete it first, or delete the scenario together with everything in it ("Delete everything in this scenario").',
   'delete_scenario refuses while budget lines reference it, naming each'
 );
 
 select throws_ok(
   $$ select delete_scenario('a1000000-0000-0000-0000-000000000013', 'pgTAP: trying anyway') $$,
-  'Scenario "Has a payment" still has 1 payment (Payments page): "Lodging deposit" (planned). Delete it first, or delete the scenario together with everything in it.',
+  'Scenario "Has a payment" still has 1 payment. Payment (Payments page): "Lodging deposit" (planned). Delete it first, or delete the scenario together with everything in it ("Delete everything in this scenario").',
   'delete_scenario refuses while payments reference it, naming each with its status'
 );
 
 select throws_ok(
   $$ select delete_scenario('a1000000-0000-0000-0000-000000000014', 'pgTAP: trying anyway') $$,
-  'Scenario "Has a flight" still has 1 flight option (Scenario Overview): "pgTAP fixture option". Delete it first, or delete the scenario together with everything in it.',
+  'Scenario "Has a flight" still has 1 flight option. Flight option (Scenario Overview): "pgTAP fixture option". Delete it first, or delete the scenario together with everything in it ("Delete everything in this scenario").',
   'delete_scenario refuses while flight options reference it (they would cascade away silently), naming each'
 );
 

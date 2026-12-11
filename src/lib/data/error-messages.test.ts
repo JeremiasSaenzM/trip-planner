@@ -44,10 +44,11 @@ describe("translatePostgresError", () => {
     expect(message).toBe("Give both event dates (first and final day), or neither.");
   });
 
-  it("passes delete_scenario's refusal through as written: it already names everything in the way", () => {
+  it("passes delete_scenario's refusal through as written: it already names what's in the way", () => {
     const message =
-      'Scenario "Invented plan" still has 1 budget line (Budget page): "Registration". 1 stay (Scenario Overview): ' +
-      "the stay from 1 Jan 2027 (2 nights) in Testville. Delete them first, or delete the scenario together with everything in it.";
+      'Scenario "Invented plan" still has 1 budget line and 1 stay. Budget line (Budget page): "Registration". ' +
+      "Stay (Scenario Overview): the stay from 1 Jan 2027 (2 nights) in Testville. Delete them first, or delete the " +
+      'scenario together with everything in it ("Delete everything in this scenario").';
     expect(translatePostgresError({ message })).toBe(message);
   });
 
