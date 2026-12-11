@@ -29,6 +29,13 @@ import {
   type PathContinuityIssue,
   type UnaccountedNight,
 } from "@/lib/domain/build-itinerary-timeline";
+import {
+  type ActivityNotWhereYouAre,
+  buildDayPlan,
+  type DayPlan,
+  findActivitiesNotWhereYouAre,
+  findActivitiesWithoutBudgetLine,
+} from "@/lib/domain/build-day-plan";
 import type { BuiltObligation, MissingObligationRate } from "@/lib/domain/build-obligations";
 import type { BuildParallelSavingsPlanResult } from "@/lib/domain/build-parallel-savings-plan";
 import type { CalculateRequiredSavingsResult } from "@/lib/domain/calculate-required-savings";
@@ -174,6 +181,14 @@ export type DashboardData =
        * each day's own movements keep their mode, times and reference
        * ids for display. */
       itineraryTimeline: ItineraryDay<Movement>[];
+      /** The day-by-day strip beside it: this scenario's activities over
+       * the resolved travel window, plus the "not placed yet" and
+       * "outside the travel window" groups (buildDayPlan()). */
+      dayPlan: DayPlan<Activity>;
+      /** The activity warnings -- they tell, never stop. Warning 2
+       * (outside the window) is dayPlan.outsideWindow itself. */
+      activitiesNotWhereYouAre: ActivityNotWhereYouAre<Activity>[];
+      activitiesWithoutBudgetLine: Activity[];
       /** Phase 6.4's five itinerary checks -- warnings, not blocks. */
       stayNightsCheck: StayNightsCheckResult;
       eventStayCoverage: EventStayCoverageResult;
@@ -344,6 +359,17 @@ export async function loadDashboardData(params: {
     .sort((a, b) => a.sequence - b.sequence);
 
   const itineraryTimeline = buildItineraryTimeline(scenarioMovements);
+  const dayPlan = buildDayPlan({
+    activities: scenarioActivities,
+    departureDate: travelWindow.departureDate,
+    returnDate: travelWindow.returnDate,
+  });
+  const activitiesNotWhereYouAre = findActivitiesNotWhereYouAre({
+    activities: scenarioActivities,
+    stays: scenarioStays,
+    movements: scenarioMovements,
+  });
+  const activitiesWithoutBudgetLine = findActivitiesWithoutBudgetLine(scenarioActivities);
   // Mirrors travelWindow's own dates exactly, never departure's own
   // resolveDepartureDate() fallback -- see this check's own comment for
   // why a consistency check can't guess what the savings plan is allowed
@@ -464,6 +490,9 @@ export async function loadDashboardData(params: {
       locations,
       budgetLineLinks: lineLinks,
       itineraryTimeline,
+      dayPlan,
+      activitiesNotWhereYouAre,
+      activitiesWithoutBudgetLine,
       stayNightsCheck,
       eventStayCoverage,
       pathContinuityIssues,
@@ -521,6 +550,9 @@ export async function loadDashboardData(params: {
     locations,
     budgetLineLinks: lineLinks,
     itineraryTimeline,
+    dayPlan,
+    activitiesNotWhereYouAre,
+    activitiesWithoutBudgetLine,
     stayNightsCheck,
     eventStayCoverage,
     pathContinuityIssues,

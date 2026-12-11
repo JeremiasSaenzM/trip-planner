@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { getCurrentUser } from "@/lib/auth";
-import type { BudgetLine, TripEvent, Location, Movement } from "@/lib/data/types";
+import type { Activity, BudgetLine, TripEvent, Location, Movement } from "@/lib/data/types";
 import type { InfoState } from "@/lib/domain/types";
 
+import type { DayPlan, DaySlot } from "@/lib/domain/build-day-plan";
 import { countDaysOnGround, type ItineraryDay } from "@/lib/domain/build-itinerary-timeline";
 import { buildUnconfirmedDateFacts, type UnconfirmedDateFact } from "@/lib/domain/build-unconfirmed-date-facts";
 import { describeObservationMismatch } from "@/lib/domain/check-observation-covers-stay";
@@ -34,7 +35,7 @@ import { formatDate, formatObservationAge, formatUsd } from "../format";
 import { INFO_STATE_LABELS } from "../info-state-labels";
 import { ActivityList, AddActivityForm } from "../activity-write-ui";
 import { AddMovementForm, AddStayForm, LocationList, MovementList, StayList } from "../itinerary-write-ui";
-import { MOVEMENT_MODE_LABELS } from "../itinerary-labels";
+import { MOVEMENT_MODE_LABELS, PART_OF_DAY_LABELS } from "../itinerary-labels";
 import { departureAnchorText } from "../pot-item-text";
 import { ParallelSavingsComparisonChart } from "../savings-plan-charts";
 import { ScenarioComparisonChart } from "../scenario-comparison-chart";
@@ -160,6 +161,10 @@ async function ScenarioOverview({ searchParams }: { searchParams: PageProps<"/sc
             <CardLabel>Night by night</CardLabel>
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{daysAwayText(data.movements)}</p>
             <ItineraryStrip days={data.itineraryTimeline} locations={locations} />
+          </div>
+          <div className="mt-4">
+            <CardLabel>Day by day</CardLabel>
+            <DayPlanStrip plan={data.dayPlan} travelWindow={travelWindow} locations={locations} />
           </div>
         </Card>
 
@@ -560,6 +565,10 @@ function ItineraryChecks({ data }: { data: Extract<DashboardData, { status: "rea
     overlappingStays,
     accommodationOptionEvaluations,
     locations,
+    dayPlan,
+    activitiesNotWhereYouAre,
+    activitiesWithoutBudgetLine,
+    travelWindow,
   } = data;
   const locationName = (locationId: string) => locations.find((l) => l.id === locationId)?.name ?? locationId;
 
@@ -581,7 +590,10 @@ function ItineraryChecks({ data }: { data: Extract<DashboardData, { status: "rea
     budgetLineNightsAddUp.status !== "mismatch" &&
     budgetLineDaysAddUp.status !== "mismatch" &&
     overlappingStays.length === 0 &&
-    observationMismatches.length === 0;
+    observationMismatches.length === 0 &&
+    activitiesNotWhereYouAre.length === 0 &&
+    dayPlan.outsideWindow.length === 0 &&
+    activitiesWithoutBudgetLine.length === 0;
 
   return (
     <div className="space-y-2">
@@ -670,6 +682,35 @@ function ItineraryChecks({ data }: { data: Extract<DashboardData, { status: "rea
           .
         </Caveat>
       )}
+      {activitiesNotWhereYouAre.length > 0 && (
+        <Caveat>
+          {activityCount(activitiesNotWhereYouAre.length)} somewhere the stays and movements don&apos;t put you that
+          day:{" "}
+          {activitiesNotWhereYouAre
+            .map(
+              ({ activity, placesThatDay }) =>
+                `"${activity.name}" on ${formatDate(activity.activityDate as string)} in ${locationName(activity.locationId as string)} (you're in ${placesThatDay.map(locationName).join(" and ")})`,
+            )
+            .join("; ")}
+          .
+        </Caveat>
+      )}
+      {dayPlan.outsideWindow.length > 0 && travelWindow.departureDate && travelWindow.returnDate && (
+        <Caveat>
+          {activityCount(dayPlan.outsideWindow.length)} outside the travel window ({formatDate(travelWindow.departureDate)}{" "}
+          – {formatDate(travelWindow.returnDate)}):{" "}
+          {dayPlan.outsideWindow
+            .map((activity) => `"${activity.name}" (${formatDate(activity.activityDate as string)})`)
+            .join(", ")}
+          .
+        </Caveat>
+      )}
+      {activitiesWithoutBudgetLine.length > 0 && (
+        <Caveat>
+          No budget line on {activityCount(activitiesWithoutBudgetLine.length)} -- fine for anything free:{" "}
+          {activitiesWithoutBudgetLine.map((activity) => `"${activity.name}"`).join(", ")}.
+        </Caveat>
+      )}
       {observationMismatches.map((evaluation) => (
         <Caveat key={evaluation.option.id} tone="danger">
           &quot;{evaluation.option.label}&quot;: {describeObservationMismatch(evaluation.observationCoversStay)}
@@ -722,6 +763,110 @@ function ItineraryStrip({ days, locations }: { days: ItineraryDay<Movement>[]; l
         </li>
       ))}
     </ol>
+  );
+}
+
+function activityCount(count: number): string {
+  return count === 1 ? "1 activity" : `${count} activities`;
+}
+
+const DAY_SLOT_LABELS: Record<DaySlot, string> = { ...PART_OF_DAY_LABELS, any_time: "Any time" };
+
+// One activity's line in the day-by-day strip: its name, then whatever
+// of the exact time, place and booking reference it has.
+function DayPlanActivityText({ activity, locations }: { activity: Activity; locations: Location[] }) {
+  const place = activity.locationId ? locations.find((l) => l.id === activity.locationId)?.name : null;
+  const details = [
+    activity.startTime ? activity.startTime.slice(0, 5) : null,
+    place ?? null,
+    activity.bookingReference ? `ref ${activity.bookingReference}` : null,
+  ].filter((detail): detail is string => detail !== null);
+  return (
+    <>
+      {activity.name}
+      {details.length > 0 && <span className="text-zinc-500 dark:text-zinc-400"> ({details.join(", ")})</span>}
+    </>
+  );
+}
+
+// Generated from the activities over the resolved travel window
+// (buildDayPlan()), beside the night-by-night strip above. Undated
+// activities are their own group, not a problem; ones dated outside the
+// window get their own group here and a warning in the checks above.
+function DayPlanStrip({
+  plan,
+  travelWindow,
+  locations,
+}: {
+  plan: DayPlan<Activity>;
+  travelWindow: ResolvedTravelWindow;
+  locations: Location[];
+}) {
+  const nothing = plan.days.length === 0 && plan.notPlacedYet.length === 0 && plan.outsideWindow.length === 0;
+  if (nothing) {
+    return <Missing>No activities recorded yet.</Missing>;
+  }
+
+  return (
+    <div data-testid="day-plan" className="mt-2 space-y-3 text-sm">
+      {!plan.hasWindow && (
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Travel window not set -- showing only the days that have something on them.
+        </p>
+      )}
+      {plan.days.length > 0 && (
+        <ol className="space-y-1.5">
+          {plan.days.map((day) => (
+            <li key={day.date}>
+              <span className="font-medium">{formatDate(day.date)}</span>
+              {day.slots.length === 0 ? (
+                <span className="ml-1 text-zinc-500 dark:text-zinc-400">Nothing planned.</span>
+              ) : (
+                <ul className="ml-4 space-y-0.5">
+                  {day.slots.map(({ slot, activities }) => (
+                    <li key={slot}>
+                      <span className="text-zinc-600 dark:text-zinc-400">{DAY_SLOT_LABELS[slot]}:</span>{" "}
+                      {activities.map((activity, index) => (
+                        <span key={activity.id}>
+                          {index > 0 ? "; " : ""}
+                          <DayPlanActivityText activity={activity} locations={locations} />
+                        </span>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {plan.outsideWindow.length > 0 && travelWindow.departureDate && (
+        <div data-testid="day-plan-outside-window">
+          <p className="font-medium">Outside the travel window</p>
+          <ul className="ml-4 space-y-0.5">
+            {plan.outsideWindow.map((activity) => (
+              <li key={activity.id}>
+                {formatDate(activity.activityDate as string)}
+                {activity.partOfDay ? `, ${PART_OF_DAY_LABELS[activity.partOfDay].toLowerCase()}` : ""}:{" "}
+                <DayPlanActivityText activity={activity} locations={locations} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {plan.notPlacedYet.length > 0 && (
+        <div data-testid="day-plan-not-placed">
+          <p className="font-medium">Not placed yet</p>
+          <ul className="ml-4 space-y-0.5">
+            {plan.notPlacedYet.map((activity) => (
+              <li key={activity.id}>
+                <DayPlanActivityText activity={activity} locations={locations} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
