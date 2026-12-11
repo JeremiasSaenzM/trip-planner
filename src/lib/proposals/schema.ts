@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { ProposalOp } from "@/lib/data/types";
 import { accommodationOptionStatus, accommodationRateUnit } from "@/lib/validation/accommodation-options";
+import { partOfDay } from "@/lib/validation/activities";
 import { budgetCategory, quantityUnit } from "@/lib/validation/budget-lines";
 import { flightBaggage, flightOptionStatus } from "@/lib/validation/flight-options";
 import { airportCode, countryCode, flightDirection, isoInstant } from "@/lib/validation/flight-segments";
@@ -52,6 +53,8 @@ export const PROPOSAL_OPS = [
   "update_accommodation_option",
   "create_trip",
   "update_trip",
+  "create_activity",
+  "update_activity",
 ] as const satisfies readonly ProposalOp[];
 
 export type CreateOp = Extract<ProposalOp, `create_${string}`>;
@@ -118,6 +121,10 @@ export const REFERENCE_FIELDS: Record<ProposalOp, Record<string, ReferenceKind>>
   // nothing on it refers to another row.
   create_trip: {},
   update_trip: {},
+  // Nothing refers to an activity (it's a leaf), so it's never a
+  // ReferenceKind itself -- only these point out of it.
+  create_activity: { scenario: "scenario", location: "location", budgetLine: "budget_line", source: "source" },
+  update_activity: { location: "location", budgetLine: "budget_line", source: "source" },
 };
 
 // Ids are compared as text against what Postgres returns (always lower
@@ -325,6 +332,21 @@ export const CREATE_DATA = {
   create_trip: z.strictObject({
     name,
   }),
+  // Only the scenario and the name are required, as in the form; every
+  // other field is optional and independent of the rest.
+  create_activity: z.strictObject({
+    scenario: reference,
+    name,
+    activityDate: isoDate.optional(),
+    partOfDay: partOfDay.optional(),
+    startTime: isoTime.optional(),
+    location: reference.optional(),
+    budgetLine: reference.optional(),
+    bookingReference: freeText.optional(),
+    informationState: infoState,
+    source: reference.optional(),
+    notes: freeText.optional(),
+  }),
 } satisfies Record<CreateOp, z.ZodType>;
 
 // What each update operation may change, field by field, as {"from":
@@ -492,6 +514,21 @@ export const UPDATE_CHANGES = {
       status: change(tripStatus).optional(),
     })
     .refine(atLeastOneChange, "An update needs at least one change"),
+  // Clearing an optional field (to: null) is as easy as filling it.
+  update_activity: z
+    .strictObject({
+      name: change(name).optional(),
+      activityDate: change(isoDate.nullable()).optional(),
+      partOfDay: change(partOfDay.nullable()).optional(),
+      startTime: change(isoTime.nullable()).optional(),
+      location: referenceChange.optional(),
+      budgetLine: referenceChange.optional(),
+      bookingReference: change(freeText.nullable()).optional(),
+      informationState: change(infoState).optional(),
+      source: referenceChange.optional(),
+      notes: change(freeText.nullable()).optional(),
+    })
+    .refine(atLeastOneChange, "An update needs at least one change"),
 } satisfies Record<UpdateOp, z.ZodType>;
 
 export type CreateData<Op extends CreateOp> = z.infer<(typeof CREATE_DATA)[Op]>;
@@ -532,6 +569,8 @@ export const pastedItem = z.discriminatedUnion("op", [
   updateItem("update_accommodation_option"),
   createItem("create_trip"),
   updateItem("update_trip"),
+  createItem("create_activity"),
+  updateItem("update_activity"),
 ]);
 export type PastedItem = z.infer<typeof pastedItem>;
 

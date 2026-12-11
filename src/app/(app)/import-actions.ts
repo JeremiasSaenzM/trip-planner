@@ -53,6 +53,7 @@ async function loadRows(): Promise<ReviewRows> {
     flightSegments,
     locations,
     accommodationOptions,
+    activities,
   ] = await Promise.all([
     dataSource.getTrips(),
     dataSource.getSources(),
@@ -68,6 +69,7 @@ async function loadRows(): Promise<ReviewRows> {
     dataSource.getFlightSegments(),
     dataSource.getLocations(),
     dataSource.getAccommodationOptions(),
+    dataSource.getActivities(),
   ]);
   return {
     trips,
@@ -84,6 +86,7 @@ async function loadRows(): Promise<ReviewRows> {
     flightSegments,
     locations,
     accommodationOptions,
+    activities,
   };
 }
 
