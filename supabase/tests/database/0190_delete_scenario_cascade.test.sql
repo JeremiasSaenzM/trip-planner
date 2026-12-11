@@ -228,7 +228,7 @@ insert into stays (id, owner_id, scenario_id, location_id, start_date, nights) v
 );
 select throws_ok(
   $$ select delete_scenario('c2000000-0000-0000-0000-000000000030', 'pgTAP: trying anyway') $$,
-  'Scenario "pgTAP stay-only scenario" still has 1 stay (Scenario Overview): the stay from 1 Jan 2027 (2 nights) in Testville. Delete it first, or delete the scenario together with everything in it.',
+  'Scenario "pgTAP stay-only scenario" still has 1 stay. Stay (Scenario Overview): the stay from 1 Jan 2027 (2 nights) in Testville. Delete it first, or delete the scenario together with everything in it ("Delete everything in this scenario").',
   'delete_scenario refuses while stays reference it, naming each by its dates and place'
 );
 
@@ -243,11 +243,12 @@ insert into movements (id, owner_id, scenario_id, sequence, from_location_id, to
 );
 select throws_ok(
   $$ select delete_scenario('c2000000-0000-0000-0000-000000000032', 'pgTAP: trying anyway') $$,
-  'Scenario "pgTAP movement-only scenario" still has 1 movement (Scenario Overview): movement 1: Home → Testville, 1 Jan 2027. Delete it first, or delete the scenario together with everything in it.',
+  'Scenario "pgTAP movement-only scenario" still has 1 movement. Movement (Scenario Overview): movement 1: Home → Testville, 1 Jan 2027. Delete it first, or delete the scenario together with everything in it ("Delete everything in this scenario").',
   'delete_scenario refuses while movements reference it, naming each'
 );
 
--- Everything in the way at once, not one kind per attempt.
+-- Everything in the way at once, not one kind per attempt -- counted by
+-- kind, the first two of each named, the rest counted.
 insert into stays (id, owner_id, scenario_id, location_id, start_date, nights) values (
   'c2000000-0000-0000-0000-000000000034', '10000000-0000-0000-0000-000000000001',
   'c2000000-0000-0000-0000-000000000032', 'c2000000-0000-0000-0000-00000000001a', '2027-01-01', 1
@@ -256,11 +257,15 @@ insert into movements (id, owner_id, scenario_id, sequence, from_location_id, to
   'c2000000-0000-0000-0000-000000000035', '10000000-0000-0000-0000-000000000001',
   'c2000000-0000-0000-0000-000000000032', 2, 'c2000000-0000-0000-0000-00000000001a', 'c2000000-0000-0000-0000-00000000001b',
   '2027-01-02', '2027-01-02'
+), (
+  'c2000000-0000-0000-0000-000000000036', '10000000-0000-0000-0000-000000000001',
+  'c2000000-0000-0000-0000-000000000032', 3, 'c2000000-0000-0000-0000-00000000001b', 'c2000000-0000-0000-0000-00000000001a',
+  '2027-01-03', '2027-01-03'
 );
 select throws_ok(
   $$ select delete_scenario('c2000000-0000-0000-0000-000000000032', 'pgTAP: trying anyway') $$,
-  'Scenario "pgTAP movement-only scenario" still has 1 stay (Scenario Overview): the stay from 1 Jan 2027 (1 night) in Testville. 2 movements (Scenario Overview): movement 1: Home → Testville, 1 Jan 2027; movement 2: Testville → Home, 2 Jan 2027. Delete them first, or delete the scenario together with everything in it.',
-  'one refusal names everything in the way, grouped by kind'
+  'Scenario "pgTAP movement-only scenario" still has 1 stay and 3 movements. Stay (Scenario Overview): the stay from 1 Jan 2027 (1 night) in Testville. Movements (Scenario Overview) include: movement 1: Home → Testville, 1 Jan 2027; movement 2: Testville → Home, 2 Jan 2027 and 1 more. Delete them first, or delete the scenario together with everything in it ("Delete everything in this scenario").',
+  'one refusal counts everything in the way by kind, names the first two of each, and counts the rest'
 );
 
 -- Cross-account isolation
