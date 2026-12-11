@@ -991,6 +991,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     // Not placed yet is a group, not a problem.
     const activity = activityRow(page, "Castle at dusk");
     await expect(activity).toContainText("Not placed yet");
+    await expect(page.getByTestId("day-plan-not-placed")).toContainText("Castle at dusk");
 
     await activity.getByRole("button", { name: "Edit", exact: true }).click();
     await activity.getByLabel("Day (optional)", { exact: true }).fill("2029-11-05");
@@ -999,6 +1000,17 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await activity.getByLabel("Reason for this change").fill("Going on the 5th");
     await activity.getByRole("button", { name: "Save", exact: true }).click();
     await expect(activity).toContainText("Nov 5, 2029 · Evening · Cardiff");
+
+    // On the day-by-day strip now, in its evening. Cardiff is where the
+    // stay puts me that night, so no "not where you are" warning; it has
+    // no budget line, which is listed, not treated as an error.
+    const dayPlan = page.getByTestId("day-plan");
+    await expect(dayPlan.getByRole("listitem").filter({ hasText: "Nov 5, 2029" })).toContainText(
+      "Evening: Castle at dusk (Cardiff)",
+    );
+    await expect(page.getByTestId("day-plan-not-placed")).toHaveCount(0);
+    await expect(page.getByText(/somewhere the stays and movements don't put you/)).toHaveCount(0);
+    await expect(page.getByText(/No budget line on 1 activity -- fine for anything free: "Castle at dusk"/)).toBeVisible();
 
     await activity.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(activity).toContainText("Nothing else changes.");
