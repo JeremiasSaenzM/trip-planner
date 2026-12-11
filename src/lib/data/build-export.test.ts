@@ -20,6 +20,7 @@ describe("buildExportPayload", () => {
       flightOptions: fixtures.flightOptions,
       flightSegments: fixtures.flightSegments,
       stays: fixtures.stays,
+      accommodationOptions: fixtures.accommodationOptions,
       movements: fixtures.movements,
       activities: fixtures.activities,
       locations: fixtures.locations,
@@ -30,9 +31,9 @@ describe("buildExportPayload", () => {
 
     expect(result.exportedAt).toBe("2026-10-15T12:00:00.000Z");
     expect(result.schemaVersion).toBe(EXPORT_SCHEMA_VERSION);
-    // Pinned: adding activities changed the exported shape, so this has
-    // to have moved past 9.
-    expect(EXPORT_SCHEMA_VERSION).toBe(10);
+    // Pinned: adding accommodation options changed the exported shape, so
+    // this has to have moved past 10.
+    expect(EXPORT_SCHEMA_VERSION).toBe(11);
     expect(result.data.trips).toBe(fixtures.trips);
     expect(result.data.changeLog).toBe(fixtures.changeLog);
     expect(Object.keys(result.data)).toEqual([
@@ -49,6 +50,7 @@ describe("buildExportPayload", () => {
       "flightOptions",
       "flightSegments",
       "stays",
+      "accommodationOptions",
       "movements",
       "activities",
       "locations",
@@ -74,6 +76,7 @@ describe("buildExportPayload", () => {
       flightOptions: [],
       flightSegments: [],
       stays: [],
+      accommodationOptions: [],
       movements: [],
       activities: [],
       locations: [],
@@ -103,6 +106,7 @@ describe("buildExportPayload", () => {
       flightOptions: [],
       flightSegments: [],
       stays: [],
+      accommodationOptions: [],
       movements: [],
       activities: [],
       locations: [],

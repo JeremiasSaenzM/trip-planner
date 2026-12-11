@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
 import { dataSource } from "@/lib/data";
-import { buildExportPayload } from "@/lib/data/build-export";
+import { buildExportPayload, gatherExportData } from "@/lib/data/build-export";
 
 // The actual file behind /export's "Download my data" link. A plain GET,
 // not a Server Action, so the browser can save the response natively via
@@ -13,70 +13,10 @@ import { buildExportPayload } from "@/lib/data/build-export";
 export async function GET() {
   await getCurrentUser();
 
-  const [
-    trips,
-    events,
-    scenarios,
-    sources,
-    budgetLines,
-    payments,
-    savingsEntries,
-    fxRates,
-    decisions,
-    openItems,
-    flightOptions,
-    flightSegments,
-    stays,
-    movements,
-    activities,
-    locations,
-    proposalBatches,
-    proposalItems,
-    changeLog,
-  ] = await Promise.all([
-    dataSource.getTrips(),
-    dataSource.getEvents(),
-    dataSource.getScenarios(),
-    dataSource.getSources(),
-    dataSource.getBudgetLines(),
-    dataSource.getPayments(),
-    dataSource.getSavingsEntries(),
-    dataSource.getFxRates(),
-    dataSource.getDecisions(),
-    dataSource.getOpenItems(),
-    dataSource.getFlightOptions(),
-    dataSource.getFlightSegments(),
-    dataSource.getStays(),
-    dataSource.getMovements(),
-    dataSource.getActivities(),
-    dataSource.getLocations(),
-    dataSource.getProposalBatches(),
-    dataSource.getProposalItems(),
-    dataSource.getChangeLog(),
-  ]);
-
   const now = new Date();
   const payload = buildExportPayload({
     exportedAt: now.toISOString(),
-    trips,
-    events,
-    scenarios,
-    sources,
-    budgetLines,
-    payments,
-    savingsEntries,
-    fxRates,
-    decisions,
-    openItems,
-    flightOptions,
-    flightSegments,
-    stays,
-    movements,
-    activities,
-    locations,
-    proposalBatches,
-    proposalItems,
-    changeLog,
+    ...(await gatherExportData(dataSource)),
   });
 
   const filename = `trip-planner-export-${now.toISOString().slice(0, 10)}.json`;
