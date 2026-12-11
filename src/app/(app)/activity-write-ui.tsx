@@ -155,12 +155,15 @@ function ActivityFields({
         <input id={field("notes")} name="notes" defaultValue={activity?.notes ?? ""} className={inputClass} />
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor={field("reason")} className={labelClass}>
-          {activity ? "Reason for this change" : "Reason for adding this"}
-        </label>
-        <input id={field("reason")} name="reason" required className={inputClass} />
-      </div>
+      {/* Editing asks why; adding doesn't, same as a stay or a movement. */}
+      {activity && (
+        <div className="space-y-1.5">
+          <label htmlFor={field("reason")} className={labelClass}>
+            Reason for this change
+          </label>
+          <input id={field("reason")} name="reason" required className={inputClass} />
+        </div>
+      )}
     </>
   );
 }

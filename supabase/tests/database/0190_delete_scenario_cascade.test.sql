@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(26);
+select plan(27);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
@@ -226,10 +226,10 @@ insert into stays (id, owner_id, scenario_id, location_id, start_date, nights) v
   'c2000000-0000-0000-0000-000000000031', '10000000-0000-0000-0000-000000000001',
   'c2000000-0000-0000-0000-000000000030', 'c2000000-0000-0000-0000-00000000001a', '2027-01-01', 2
 );
-select throws_like(
+select throws_ok(
   $$ select delete_scenario('c2000000-0000-0000-0000-000000000030', 'pgTAP: trying anyway') $$,
-  '%still has stays%',
-  'delete_scenario now refuses while stays reference it'
+  'Scenario "pgTAP stay-only scenario" still has 1 stay (Scenario Overview): the stay from 1 Jan 2027 (2 nights) in Testville. Delete it first, or delete the scenario together with everything in it.',
+  'delete_scenario refuses while stays reference it, naming each by its dates and place'
 );
 
 insert into scenarios (id, owner_id, trip_id, name) values (
@@ -241,10 +241,26 @@ insert into movements (id, owner_id, scenario_id, sequence, from_location_id, to
   'c2000000-0000-0000-0000-000000000032', 1, 'c2000000-0000-0000-0000-00000000001b', 'c2000000-0000-0000-0000-00000000001a',
   '2027-01-01', '2027-01-01'
 );
-select throws_like(
+select throws_ok(
   $$ select delete_scenario('c2000000-0000-0000-0000-000000000032', 'pgTAP: trying anyway') $$,
-  '%still has movements%',
-  'delete_scenario now refuses while movements reference it'
+  'Scenario "pgTAP movement-only scenario" still has 1 movement (Scenario Overview): movement 1: Home → Testville, 1 Jan 2027. Delete it first, or delete the scenario together with everything in it.',
+  'delete_scenario refuses while movements reference it, naming each'
+);
+
+-- Everything in the way at once, not one kind per attempt.
+insert into stays (id, owner_id, scenario_id, location_id, start_date, nights) values (
+  'c2000000-0000-0000-0000-000000000034', '10000000-0000-0000-0000-000000000001',
+  'c2000000-0000-0000-0000-000000000032', 'c2000000-0000-0000-0000-00000000001a', '2027-01-01', 1
+);
+insert into movements (id, owner_id, scenario_id, sequence, from_location_id, to_location_id, depart_date, arrive_date) values (
+  'c2000000-0000-0000-0000-000000000035', '10000000-0000-0000-0000-000000000001',
+  'c2000000-0000-0000-0000-000000000032', 2, 'c2000000-0000-0000-0000-00000000001a', 'c2000000-0000-0000-0000-00000000001b',
+  '2027-01-02', '2027-01-02'
+);
+select throws_ok(
+  $$ select delete_scenario('c2000000-0000-0000-0000-000000000032', 'pgTAP: trying anyway') $$,
+  'Scenario "pgTAP movement-only scenario" still has 1 stay (Scenario Overview): the stay from 1 Jan 2027 (1 night) in Testville. 2 movements (Scenario Overview): movement 1: Home → Testville, 1 Jan 2027; movement 2: Testville → Home, 2 Jan 2027. Delete them first, or delete the scenario together with everything in it.',
+  'one refusal names everything in the way, grouped by kind'
 );
 
 -- Cross-account isolation

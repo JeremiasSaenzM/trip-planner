@@ -46,21 +46,9 @@ const CHECK_CONSTRAINT_MESSAGES: Record<string, string> = {
 
 const CHECK_CONSTRAINT_PATTERN = /violates (?:check|unique) constraint "([^"]+)"/;
 
-// delete_scenario()/update_scenario() raise these with a dynamic id
-// interpolated in (20261019090000_manage_competitions_scenarios.sql,
-// renamed by 20261104090000_rename_competitions_to_events.sql), matched
-// by their stable suffixes.
-const SCENARIO_REFUSAL_MESSAGES: [suffix: string, message: string][] = [
-  [
-    "still has budget lines -- delete them first.",
-    "This scenario still has budget lines -- delete them first (on the Budget page, with this scenario selected).",
-  ],
-  [
-    "still has payments -- delete them first.",
-    "This scenario still has payments -- delete them first (on the Payments page, with this scenario selected).",
-  ],
-  ["still has flight options -- delete them first.", "This scenario still has flight options -- delete them first."],
-];
+// delete_scenario()'s refusal needs no translation: since
+// 20261211090000 it's written for a person already, naming everything in
+// the way and the page each kind is managed on.
 
 // approve_proposal() and its helpers (20261021090000_import_proposals.sql)
 // -- each raised with dynamic details interpolated in, so matched by a
@@ -93,9 +81,6 @@ const NOT_FOUND_MESSAGE = "That doesn't exist, or isn't yours.";
 export function translatePostgresError(error: { message: string }): string {
   if (error.message.startsWith(REASON_REQUIRED_PREFIX)) {
     return REASON_REQUIRED_MESSAGE;
-  }
-  for (const [suffix, message] of SCENARIO_REFUSAL_MESSAGES) {
-    if (error.message.endsWith(suffix)) return message;
   }
   for (const [prefix, message] of PROPOSAL_MESSAGES) {
     if (error.message.startsWith(prefix)) return message;

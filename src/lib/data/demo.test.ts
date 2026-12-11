@@ -232,7 +232,6 @@ describe("demoDataSource writes", () => {
         scenarioId: "50000000-0000-0000-0000-000000000001",
         name: "Test",
         informationState: "estimate",
-        reason: "Test",
       }),
     ).rejects.toThrow(/disabled in demo mode/);
     await expect(

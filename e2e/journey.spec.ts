@@ -754,7 +754,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await card.getByLabel("Reason for deleting this").fill("Trying anyway");
     await card.getByRole("button", { name: "Delete", exact: true }).click();
 
-    await expect(card.getByRole("alert")).toContainText("still has budget lines");
+    // Named, with where to go: not "Scenario <id> still has budget lines".
+    await expect(card.getByRole("alert")).toContainText(/still has \d+ budget lines? \(Budget page\): "/);
     await expect(scenarioCard(page, "Host TBA scenario")).toHaveCount(1);
 
     // Back to view mode, where "Delete" and "Delete everything in this
@@ -983,7 +984,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(form.getByLabel("Day (optional)", { exact: true })).toHaveValue("");
     await expect(form.getByLabel("Place (optional)", { exact: true })).toHaveValue("");
     await form.getByLabel("Name", { exact: true }).fill("Castle at dusk");
-    await form.getByLabel("Reason for adding this").fill("Heard it's worth it");
+    // Quick capture: adding asks for no reason.
+    await expect(form.getByLabel(/Reason/)).toHaveCount(0);
     await form.getByRole("button", { name: "Add activity", exact: true }).click();
 
     // Not placed yet is a group, not a problem.

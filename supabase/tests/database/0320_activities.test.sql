@@ -1,4 +1,5 @@
--- Activities (20261210090000_activities.sql): a leaf, with only a
+-- Activities (20261210090000_activities.sql; 20261211090000 for creating
+-- without a reason and the named scenario refusal): a leaf, with only a
 -- scenario and a name required, whose optional fields never make it --
 -- or anything it points at -- harder to change or delete.
 --
@@ -42,7 +43,7 @@ insert into budget_lines (
 
 select lives_ok(
   $$ select create_activity('f5000000-0000-0000-0000-000000000002', 'pgTAP lighthouse walk',
-       null, null, null, null, null, null, 'estimate', null, null, 'pgTAP: on the wish list') $$,
+       null, null, null, null, null, null, 'estimate', null, null) $$,
   'an activity with only a name is created: no date, no time, no place, no line'
 );
 
@@ -55,16 +56,15 @@ select results_eq(
 
 select throws_like(
   $$ select create_activity('f5000000-0000-0000-0000-000000000002', '   ',
-       null, null, null, null, null, null, 'estimate', null, null, 'pgTAP: nameless') $$,
+       null, null, null, null, null, null, 'estimate', null, null) $$,
   '%An activity needs a name.%',
   'a blank name is refused'
 );
 
-select throws_like(
-  $$ select create_activity('f5000000-0000-0000-0000-000000000002', 'pgTAP no reason',
-       null, null, null, null, null, null, 'estimate', null, null, '') $$,
-  '%reason is required%',
-  'creating without a reason is refused'
+select lives_ok(
+  $$ select create_activity('f5000000-0000-0000-0000-000000000003', 'pgTAP quick capture',
+       null, null, null, null, null, null, 'estimate', null, null) $$,
+  'creating takes no reason, the same as a stay or a movement'
 );
 
 select throws_like(
@@ -81,34 +81,33 @@ select throws_like(
 select lives_ok(
   $$ select create_activity('f5000000-0000-0000-0000-000000000002', 'pgTAP boat tour',
        '2027-09-03', 'morning', '09:30', 'f5000000-0000-0000-0000-000000000011',
-       'f5000000-0000-0000-0000-000000000020', 'PGT-BOAT-7', 'estimate', null, 'Bring a jacket',
-       'pgTAP: booked a slot') $$,
+       'f5000000-0000-0000-0000-000000000020', 'PGT-BOAT-7', 'estimate', null, 'Bring a jacket') $$,
   'an activity with every field is created'
 );
 
-select is(
-  (select reason from change_log where table_name = 'activities' and action = 'insert'
-     and new_data ->> 'name' = 'pgTAP boat tour'),
-  'pgTAP: booked a slot',
-  'the creation is logged with its reason'
+select results_eq(
+  $$ select action::text, reason from change_log where table_name = 'activities'
+       and new_data ->> 'name' = 'pgTAP boat tour' and action = 'insert' $$,
+  $$ values ('insert'::text, null::text) $$,
+  'the creation is still logged, with no reason'
 );
 
 select lives_ok(
   $$ select create_activity('f5000000-0000-0000-0000-000000000002', 'pgTAP concert',
-       '2027-09-03', 'morning', '21:00', null, null, null, 'estimate', null, null, 'pgTAP: a 9pm show') $$,
+       '2027-09-03', 'morning', '21:00', null, null, null, 'estimate', null, null) $$,
   'a time that disagrees with the part of day is nobody''s business but mine'
 );
 
 select throws_like(
   $$ select create_activity('f5000000-0000-0000-0000-000000000002', 'pgTAP wrong line',
-       null, null, null, null, 'f5000000-0000-0000-0000-000000000021', null, 'estimate', null, null, 'pgTAP: wrong scenario') $$,
+       null, null, null, null, 'f5000000-0000-0000-0000-000000000021', null, 'estimate', null, null) $$,
   '%This activity%its budget line%',
   'a budget line from another scenario is refused: the link would be false'
 );
 
 select throws_like(
   $$ select create_activity('f5000000-0000-0000-0000-000000000002', 'pgTAP confirmed, no source',
-       null, null, null, null, null, null, 'confirmed', null, null, 'pgTAP: sure of it') $$,
+       null, null, null, null, null, null, 'confirmed', null, null) $$,
   '%activities_confirmed_needs_source%',
   'a confirmed state needs a source, as everywhere'
 );
@@ -207,10 +206,10 @@ select is(
 -- It belongs to its scenario.
 -- ---------------------------------------------------------------------
 
-select throws_like(
+select throws_ok(
   $$ select delete_scenario('f5000000-0000-0000-0000-000000000002', 'pgTAP: plain delete') $$,
-  '%still has activities%',
-  'the plain scenario delete refuses over activities, as it does over stays'
+  'Scenario "pgTAP activities scenario" still has 2 activities (Scenario Overview): "pgTAP boat tour" (3 Sep 2027, morning); "pgTAP lighthouse walk" (not placed yet). Delete them first, or delete the scenario together with everything in it.',
+  'the plain scenario delete refuses over activities, naming each one with its day'
 );
 
 select lives_ok(
@@ -259,7 +258,7 @@ select results_eq(
 
 select lives_ok(
   $$ select create_activity('f5000000-0000-0000-0000-000000000003', 'pgTAP market',
-       null, 'morning', null, null, null, null, 'estimate', null, null, 'pgTAP: Saturday market') $$,
+       null, 'morning', null, null, null, null, 'estimate', null, null) $$,
   'one more, in the surviving scenario'
 );
 
@@ -271,13 +270,13 @@ select is_empty(
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 
 select ok(
-  has_function_privilege('authenticated', 'create_activity(uuid, text, date, activity_part_of_day, time, uuid, uuid, text, info_state, uuid, text, text)', 'EXECUTE')
+  has_function_privilege('authenticated', 'create_activity(uuid, text, date, activity_part_of_day, time, uuid, uuid, text, info_state, uuid, text)', 'EXECUTE')
   and has_function_privilege('authenticated', 'update_activity(uuid, text, date, activity_part_of_day, time, uuid, uuid, text, info_state, uuid, text, text)', 'EXECUTE')
   and has_function_privilege('authenticated', 'delete_activity(uuid, text)', 'EXECUTE'),
   'authenticated can execute create, update and delete'
 );
 select ok(
-  not has_function_privilege('anon', 'create_activity(uuid, text, date, activity_part_of_day, time, uuid, uuid, text, info_state, uuid, text, text)', 'EXECUTE')
+  not has_function_privilege('anon', 'create_activity(uuid, text, date, activity_part_of_day, time, uuid, uuid, text, info_state, uuid, text)', 'EXECUTE')
   and not has_function_privilege('anon', 'update_activity(uuid, text, date, activity_part_of_day, time, uuid, uuid, text, info_state, uuid, text, text)', 'EXECUTE')
   and not has_function_privilege('anon', 'delete_activity(uuid, text)', 'EXECUTE'),
   'anon can execute none of them'

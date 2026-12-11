@@ -221,22 +221,22 @@ select throws_like(
   'delete_scenario rejects a blank reason'
 );
 
-select throws_like(
+select throws_ok(
   $$ select delete_scenario('a1000000-0000-0000-0000-000000000012', 'pgTAP: trying anyway') $$,
-  '%still has budget lines%',
-  'delete_scenario refuses while budget lines reference it'
+  'Scenario "Has a line (renamed)" still has 1 budget line (Budget page): "Registration". Delete it first, or delete the scenario together with everything in it.',
+  'delete_scenario refuses while budget lines reference it, naming each'
 );
 
-select throws_like(
+select throws_ok(
   $$ select delete_scenario('a1000000-0000-0000-0000-000000000013', 'pgTAP: trying anyway') $$,
-  '%still has payments%',
-  'delete_scenario refuses while payments reference it'
+  'Scenario "Has a payment" still has 1 payment (Payments page): "Lodging deposit" (planned). Delete it first, or delete the scenario together with everything in it.',
+  'delete_scenario refuses while payments reference it, naming each with its status'
 );
 
-select throws_like(
+select throws_ok(
   $$ select delete_scenario('a1000000-0000-0000-0000-000000000014', 'pgTAP: trying anyway') $$,
-  '%still has flight options%',
-  'delete_scenario refuses while flight options reference it (they would cascade away silently)'
+  'Scenario "Has a flight" still has 1 flight option (Scenario Overview): "pgTAP fixture option". Delete it first, or delete the scenario together with everything in it.',
+  'delete_scenario refuses while flight options reference it (they would cascade away silently), naming each'
 );
 
 select is(

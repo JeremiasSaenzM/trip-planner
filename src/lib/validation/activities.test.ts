@@ -6,7 +6,6 @@ const BASE = {
   scenarioId: "11111111-1111-4111-8111-111111111111",
   name: "Invented harbour walk",
   informationState: "estimate" as const,
-  reason: "On the wish list",
 };
 
 describe("createActivityInput", () => {
@@ -18,8 +17,10 @@ describe("createActivityInput", () => {
     expect(createActivityInput.safeParse({ ...BASE, name: "   " }).success).toBe(false);
   });
 
-  it("requires a reason", () => {
-    expect(createActivityInput.safeParse({ ...BASE, reason: " " }).success).toBe(false);
+  it("asks for no reason: creating destroys nothing", () => {
+    const result = createActivityInput.safeParse(BASE);
+    expect(result.success).toBe(true);
+    expect(result.data).not.toHaveProperty("reason");
   });
 
   it("accepts any combination of the optional fields, without checking them against each other", () => {
@@ -52,10 +53,10 @@ describe("createActivityInput", () => {
 
 describe("updateActivityInput and deleteActivityInput", () => {
   it("update needs the id and a reason; delete needs the same", () => {
-    const { name, informationState, reason } = BASE;
-    expect(
-      updateActivityInput.safeParse({ id: "44444444-4444-4444-8444-444444444444", name, informationState, reason }).success,
-    ).toBe(true);
+    const { name, informationState } = BASE;
+    const id = "44444444-4444-4444-8444-444444444444";
+    expect(updateActivityInput.safeParse({ id, name, informationState, reason: "Moved it" }).success).toBe(true);
+    expect(updateActivityInput.safeParse({ id, name, informationState }).success).toBe(false);
     expect(deleteActivityInput.safeParse({ id: "44444444-4444-4444-8444-444444444444", reason: "" }).success).toBe(false);
   });
 });
