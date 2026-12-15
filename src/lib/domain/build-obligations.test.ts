@@ -5,6 +5,7 @@ import { rollUpBudgetByScenario, type BudgetLineForRollup } from "./roll-up-budg
 import {
   buildObligations,
   lineIsClosed,
+  obligationTiming,
   paymentAmountIsFixed,
   paymentAmountsByBasis,
   paymentRemaindersByBasis,
@@ -482,10 +483,39 @@ describe("buildObligations at the minimum basis", () => {
     });
     if (result.status !== "ready") throw new Error("expected ready");
     const hotel = result.obligations[0];
-    expect(hotel.origin).toEqual({ kind: "unallocated", budgetLineId: "L1", partlyCovered: false });
+    expect(hotel.origin).toEqual({ kind: "unallocated", budgetLineId: "L1", partlyCovered: false, contingencyReserve: false });
     expect(hotel.amountMinimumUsd).toBeCloseTo(300 * 1.1, 5);
     expect(hotel.amountTargetUsd).toBeCloseTo(400 * 1.1, 5);
     expect(hotel.amountConservativeUsd).toBeCloseTo(500 * 1.15, 5);
+  });
+
+  it("holds the contingency reserve at departure, by rule, under its own name", () => {
+    const result = buildObligations({
+      ...base,
+      payments: [],
+      allTripPayments: [],
+      budgetLines: [
+        {
+          id: "reserve",
+          description: "Contingency reserve",
+          amountMin: 40,
+          amountTarget: 50,
+          amountConservative: 70,
+          currency: "USD",
+          closedOn: null,
+          isContingencyReserve: true,
+        },
+      ],
+      rates,
+    });
+    if (result.status !== "ready") throw new Error("expected ready");
+    const [reserve] = result.obligations;
+    expect(reserve.origin).toEqual({ kind: "unallocated", budgetLineId: "reserve", partlyCovered: false, contingencyReserve: true });
+    expect(reserve.description).toBe("Contingency reserve");
+    expect(obligationTiming(reserve)).toBe("contingency_reserve");
+    expect(reserve.owedDate).toBe(DEPARTURE);
+    expect(reserve.dueDate).toBe(DEPARTURE_SAVE_BY);
+    expect([reserve.amountMinimumUsd, reserve.amountTargetUsd, reserve.amountConservativeUsd]).toEqual([40, 50, 70]);
   });
 
   it("counts a payment at its real remaining amount: a quote, not a projection", () => {
@@ -519,7 +549,7 @@ describe("buildObligations at the minimum basis", () => {
     if (result.status !== "ready") throw new Error("expected ready");
     const remainder = result.obligations.find((o) => o.description === "Hotel (unallocated)")!;
     expect(remainder).toMatchObject({ amountMinimumUsd: 0, amountTargetUsd: 50, amountConservativeUsd: 150 });
-    expect(remainder.origin).toEqual({ kind: "unallocated", budgetLineId: "L1", partlyCovered: true });
+    expect(remainder.origin).toEqual({ kind: "unallocated", budgetLineId: "L1", partlyCovered: true, contingencyReserve: false });
   });
 
   it("satisfies (sum of obligations) - availableUsd === (scenario total) - (total savings) at the minimum too", () => {

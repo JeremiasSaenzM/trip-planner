@@ -16,3 +16,8 @@ export const CATEGORY_LABELS: Record<BudgetCategory, string> = {
 };
 
 export const CATEGORY_ORDER: BudgetCategory[] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+
+// What a budget line can be typed into: every category but J. The
+// contingency reserve is computed (calculateContingencyReserve()), and
+// the database refuses a stored J line.
+export const ENTERABLE_CATEGORY_ORDER: BudgetCategory[] = CATEGORY_ORDER.filter((category) => category !== "J");

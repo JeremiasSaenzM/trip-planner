@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 
 import { AddBudgetLineForm, BudgetLineList } from "../budget-line-write-ui";
+import { ContingencyReserveRow } from "../contingency-reserve-row";
 import { Card, EmptyState } from "../dashboard-ui";
 import { DashboardControls, TripSwitcher } from "../dashboard-controls";
 import { loadDashboardData } from "../dashboard-data";
@@ -45,7 +46,7 @@ async function BudgetLinesScreen({
       </div>
     );
 
-  const { trip, scenario, budgetLines, tripPayments, budgetLineLinks, sources, fxRates, missingFxRates } = data;
+  const { trip, scenario, budgetLines, contingency, tripPayments, budgetLineLinks, sources, fxRates, missingFxRates } = data;
 
   return (
     <div className="space-y-6">
@@ -65,6 +66,7 @@ async function BudgetLinesScreen({
           <AddBudgetLineForm tripId={trip.id} scenarioId={scenario.id} sources={sources} />
         </Card>
         <BudgetLineList budgetLines={budgetLines} payments={tripPayments} lineLinks={budgetLineLinks} sources={sources} />
+        <ContingencyReserveRow contingency={contingency} />
       </section>
 
       <section className="space-y-3">

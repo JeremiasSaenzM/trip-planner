@@ -23,6 +23,12 @@ describe("createBudgetLineInput", () => {
     expect(result.success).toBe(false);
   });
 
+  it("refuses category J, naming why: the contingency reserve is computed", () => {
+    const result = createBudgetLineInput.safeParse({ ...VALID_CREATE, category: "J" });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe("J (contingency) is computed as 10% of categories A to I, never entered.");
+  });
+
   it("rejects a 4-letter currency", () => {
     expect(createBudgetLineInput.safeParse({ ...VALID_CREATE, currency: "USDD" }).success).toBe(false);
   });

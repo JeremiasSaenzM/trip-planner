@@ -249,7 +249,7 @@ insert into budget_lines (
 ) values (
   '11000000-0000-0000-0000-000000000016', '10000000-0000-0000-0000-000000000001',
   '11000000-0000-0000-0000-000000000001', null,
-  'J', 'pgTAP trip-level budget line', 50, 50, 50, 'USD', 'estimate'
+  'I', 'pgTAP trip-level budget line', 50, 50, 50, 'USD', 'estimate'
 );
 
 insert into flight_options (
