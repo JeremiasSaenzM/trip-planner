@@ -60,6 +60,11 @@ export type BudgetLineForObligations = {
   /** YYYY-MM-DD, the day the traveller finished the line; null while
    * it's open (lineIsClosed()). */
   closedOn: string | null;
+  /** True only for the computed contingency reserve
+   * (calculateContingencyReserve()), which no payment ever covers: its
+   * obligation says so instead of reading as a line missing its payment.
+   * Absent on every stored line. */
+  isContingencyReserve?: boolean;
 };
 
 /**
@@ -146,10 +151,12 @@ export type BuiltObligation = {
    * remainder, or the part of a budget line no payment covers yet. Lets
    * a caller check every payment ended up in exactly one deadline.
    * partlyCovered: the line has active payments, just not enough to
-   * cover it -- as opposed to no payment recorded against it at all. */
+   * cover it -- as opposed to no payment recorded against it at all.
+   * contingencyReserve: the line is the computed reserve, which is held,
+   * not paid, so no payment is missing from it. */
   origin:
     | { kind: "payment"; paymentId: string; timingType: PaymentTiming }
-    | { kind: "unallocated"; budgetLineId: string; partlyCovered: boolean };
+    | { kind: "unallocated"; budgetLineId: string; partlyCovered: boolean; contingencyReserve: boolean };
   description: string;
   amountMinimumUsd: number;
   amountTargetUsd: number;
@@ -182,7 +189,13 @@ export type BuiltObligation = {
   clampedToDeparture: boolean;
 };
 
-export type ObligationTiming = "on_date" | "moved_to_departure" | "during_trip" | "undated" | "unallocated";
+export type ObligationTiming =
+  | "on_date"
+  | "moved_to_departure"
+  | "during_trip"
+  | "contingency_reserve"
+  | "undated"
+  | "unallocated";
 
 /**
  * How an obligation's place in the plan relates to its own due date, so
@@ -192,6 +205,8 @@ export type ObligationTiming = "on_date" | "moved_to_departure" | "during_trip" 
  *   during_trip        -- a payment with no due date, spent during the trip
  *                         (timing "paid_during_trip"): saved for by
  *                         departure by rule, not by assumption
+ *   contingency_reserve -- the computed reserve: held for the unexpected,
+ *                         so it's saved for by departure by rule
  *   undated            -- any other payment with no due date; assumed due
  *                         at departure
  *   unallocated        -- part of a budget line no payment covers yet;
@@ -200,7 +215,9 @@ export type ObligationTiming = "on_date" | "moved_to_departure" | "during_trip" 
 export function obligationTiming(
   obligation: Pick<BuiltObligation, "origin" | "clampedToDeparture" | "isEstimatedDueDate">,
 ): ObligationTiming {
-  if (obligation.origin.kind === "unallocated") return "unallocated";
+  if (obligation.origin.kind === "unallocated") {
+    return obligation.origin.contingencyReserve ? "contingency_reserve" : "unallocated";
+  }
   if (obligation.clampedToDeparture) return "moved_to_departure";
   if (obligation.isEstimatedDueDate) {
     return obligation.origin.kind === "payment" && obligation.origin.timingType === "paid_during_trip"
@@ -487,8 +504,13 @@ export function buildObligations(input: BuildObligationsInput): BuildObligations
     if (remainderMinimumUsd === 0 && remainderTargetUsd === 0 && remainderConservativeUsd === 0) continue;
 
     obligations.push({
-      origin: { kind: "unallocated", budgetLineId: line.id, partlyCovered: linkedPayments.length > 0 },
-      description: `${line.description} (unallocated)`,
+      origin: {
+        kind: "unallocated",
+        budgetLineId: line.id,
+        partlyCovered: linkedPayments.length > 0,
+        contingencyReserve: line.isContingencyReserve === true,
+      },
+      description: line.isContingencyReserve ? line.description : `${line.description} (unallocated)`,
       // The remainder is netted in USD (its payments may be in another
       // currency than the line), so there's no original-currency figure
       // for it -- its USD remainders stand in, per basis.

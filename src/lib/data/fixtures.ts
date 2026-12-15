@@ -423,27 +423,6 @@ export const budgetLines: BudgetLine[] = [
     createdAt: "2026-09-25T00:00:00Z",
     updatedAt: "2026-09-25T00:00:00Z",
   },
-  {
-    id: "70000000-0000-0000-0000-000000000010",
-    tripId: "20000000-0000-0000-0000-000000000001",
-    scenarioId: null,
-    category: "J",
-    description: "Contingency buffer",
-    amountMin: 100,
-    amountTarget: 150,
-    amountConservative: 250,
-    currency: "EUR",
-    informationState: "assumption",
-    sourceId: null,
-    notes: null,
-    confidence: null,
-    quantity: null,
-    quantityUnit: null,
-    autoCreated: false,
-    closedOn: null,
-    createdAt: "2026-09-25T00:00:00Z",
-    updatedAt: "2026-09-25T00:00:00Z",
-  },
 ];
 
 // Currency matches each payment's own budget line.

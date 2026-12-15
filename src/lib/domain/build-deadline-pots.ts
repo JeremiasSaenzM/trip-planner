@@ -45,8 +45,9 @@ const TIMING_ORDER: Record<ObligationTiming, number> = {
   on_date: 0,
   moved_to_departure: 1,
   during_trip: 2,
-  undated: 3,
-  unallocated: 4,
+  contingency_reserve: 3,
+  undated: 4,
+  unallocated: 5,
 };
 
 /**

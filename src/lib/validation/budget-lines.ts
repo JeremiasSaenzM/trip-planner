@@ -14,10 +14,20 @@ import {
   infoState,
 } from "./shared";
 
-export const budgetCategory = z.enum(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"] satisfies [
+// Every category a budget line can be typed into -- all but J. The
+// contingency reserve is computed (calculateContingencyReserve()), never
+// entered, and the database refuses a stored J line
+// (budget_lines_contingency_is_computed). Used by every input that names
+// a category: the budget line forms, a payment's new line, /import.
+export const budgetCategory = z.enum(["A", "B", "C", "D", "E", "F", "G", "H", "I"] satisfies [
   BudgetCategory,
   ...BudgetCategory[],
-]);
+], {
+  error: (issue) =>
+    issue.input === "J"
+      ? "J (contingency) is computed as 10% of categories A to I, never entered."
+      : "Choose a budget category from A to I.",
+});
 
 export const quantityUnit = z.enum(["night", "day", "person", "item"] satisfies [
   QuantityUnit,

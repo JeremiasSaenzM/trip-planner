@@ -14,7 +14,7 @@ import {
   reopenBudgetLine,
   updateBudgetLine,
 } from "./budget-line-actions";
-import { CATEGORY_LABELS, CATEGORY_ORDER } from "./category-labels";
+import { CATEGORY_LABELS, ENTERABLE_CATEGORY_ORDER } from "./category-labels";
 import { paymentSummaryText } from "./payment-summary-text";
 import { budgetLineLinksSentence, type BudgetLineLinks } from "./budget-line-link-text";
 import { formatAmount, formatDate, formatUnitAmount } from "./format";
@@ -158,7 +158,7 @@ export function AddBudgetLineForm({
           <option value="" disabled>
             Choose a category
           </option>
-          {CATEGORY_ORDER.map((category) => (
+          {ENTERABLE_CATEGORY_ORDER.map((category) => (
             <option key={category} value={category}>
               {category} — {CATEGORY_LABELS[category]}
             </option>
@@ -516,7 +516,7 @@ function EditBudgetLineForm({
           New category
         </label>
         <select id={`${formId}-category`} name="category" required defaultValue={line.category} className={inputClass}>
-          {CATEGORY_ORDER.map((category) => (
+          {ENTERABLE_CATEGORY_ORDER.map((category) => (
             <option key={category} value={category}>
               {category} — {CATEGORY_LABELS[category]}
             </option>

@@ -1,7 +1,13 @@
 import type { DeadlinePot, DeadlinePotItem } from "@/lib/domain/build-deadline-pots";
 import type { ResolvedDeparture } from "@/lib/domain/resolve-departure-date";
 
+import { CONTINGENCY_RATE } from "@/lib/domain/contingency-reserve";
+
 import { formatAmountCompact, formatDate } from "./format";
+
+function contingencyShare(): string {
+  return `${Math.round(CONTINGENCY_RATE * 100)}%`;
+}
 
 // One line per obligation in a savings pot, saying in words what
 // buildObligations() did with it -- so a payment that was moved, or
@@ -20,6 +26,10 @@ export function potItemText(item: DeadlinePotItem): string {
       // Not a gap in knowledge: money spent on the trip is saved for by
       // departure by rule, so it's stated as the rule.
       return `${item.description} — ${amount}, spent during the trip, saved for by departure`;
+    case "contingency_reserve":
+      // Held for the unexpected, never paid to anyone: there's no payment
+      // missing from it, and it's needed by the day you leave by rule.
+      return `${item.description} — ${amount}, ${contingencyShare()} of everything else, held by departure`;
     case "undated":
       return `${item.description} — ${amount}, no date yet, assumed due at departure`;
     case "unallocated":

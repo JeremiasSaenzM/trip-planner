@@ -6,7 +6,7 @@ import type { BudgetLine, Payment, Source } from "@/lib/data/types";
 import { paymentAmountIsFixed } from "@/lib/domain/build-obligations";
 import type { InfoState } from "@/lib/domain/types";
 
-import { CATEGORY_LABELS, CATEGORY_ORDER } from "./category-labels";
+import { CATEGORY_LABELS, ENTERABLE_CATEGORY_ORDER } from "./category-labels";
 import { formatAmount } from "./format";
 import {
   buttonClass,
@@ -92,7 +92,7 @@ export function AddPaymentForm({
             <option value="" disabled>
               Choose a category
             </option>
-            {CATEGORY_ORDER.map((category) => (
+            {ENTERABLE_CATEGORY_ORDER.map((category) => (
               <option key={category} value={category}>
                 {category} — {CATEGORY_LABELS[category]}
               </option>

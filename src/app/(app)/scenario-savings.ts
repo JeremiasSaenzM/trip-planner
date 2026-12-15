@@ -4,10 +4,16 @@ import { buildDeadlinePots, type DeadlinePot } from "@/lib/domain/build-deadline
 import { buildObligations, type BuildObligationsResult } from "@/lib/domain/build-obligations";
 import { buildParallelSavingsPlan, type BuildParallelSavingsPlanResult } from "@/lib/domain/build-parallel-savings-plan";
 import { calculateRequiredSavings, type CalculateRequiredSavingsResult } from "@/lib/domain/calculate-required-savings";
+import {
+  calculateContingencyReserve,
+  CONTINGENCY_BASE_CATEGORIES,
+  type ContingencyReserve,
+} from "@/lib/domain/contingency-reserve";
 import { cumulativeRequiredSeries, type CumulativeRequiredPoint } from "@/lib/domain/cumulative-required-series";
 import { TRAVELLER_INCOME_CADENCE } from "@/lib/domain/income-cadence";
 import { resolveDepartureDate, type ResolvedDeparture } from "@/lib/domain/resolve-departure-date";
 import { resolveTravelWindow, type ResolvedTravelWindow } from "@/lib/domain/resolve-travel-window";
+import { rollUpBudgetByScenario, type RollUpBudgetByScenarioResult } from "@/lib/domain/roll-up-budget-by-scenario";
 import type { Basis } from "@/lib/domain/types";
 
 export type ScenarioSavingsInput = {
@@ -30,8 +36,17 @@ export type ScenarioSavings = {
   travelWindow: ResolvedTravelWindow;
   departure: ResolvedDeparture | null;
   tripBudgetLines: BudgetLine[];
-  /** This scenario's own lines plus the trip's shared (scenario-less) ones. */
+  /** This scenario's own stored lines plus the trip's shared
+   * (scenario-less) ones -- what can be edited, picked and checked. */
   scenarioBudgetLines: BudgetLine[];
+  /** The computed contingency reserve, in category J. Never stored. */
+  contingency: ScenarioContingency;
+  /** scenarioBudgetLines plus contingency.line: what the plan costs.
+   * The trip cost range (rollup) and every savings figure are built from
+   * this one list, so they can't disagree about the reserve. */
+  plannedBudgetLines: PlannedBudgetLine[];
+  /** The trip cost range, over plannedBudgetLines. */
+  rollup: RollUpBudgetByScenarioResult;
   tripPayments: Payment[];
   scenarioPayments: Payment[];
   tripSavingsEntries: SavingsEntry[];
@@ -44,6 +59,24 @@ export type ScenarioSavings = {
   /** "One pot per payment" at input.basis. null when there's no departure date. */
   parallelPlan: BuildParallelSavingsPlanResult | null;
 };
+
+/** A budget line as the plan counts it: a stored one, or the computed
+ * contingency reserve (isContingencyReserve). */
+export type PlannedBudgetLine = BudgetLine & { isContingencyReserve?: boolean };
+
+export type ScenarioContingency = {
+  reserve: ContingencyReserve;
+  /** The reserve as a line of the plan: category J, in USD, no payments.
+   * Its id isn't a database id -- nothing may write to it. */
+  line: PlannedBudgetLine;
+  /** False when a line in A to I has no FX rate: it's left out of the
+   * base, so the reserve sits too low by 10% of it. */
+  baseComplete: boolean;
+};
+
+export function contingencyReserveLineId(scenarioId: string): string {
+  return `contingency-reserve:${scenarioId}`;
+}
 
 /**
  * One scenario's savings plan, from raw rows to everything the savings
@@ -76,6 +109,56 @@ export function buildScenarioSavings(input: ScenarioSavingsInput): ScenarioSavin
   );
   const tripSavingsEntries = input.savingsEntries.filter((entry) => entry.tripId === trip.id);
 
+  // The reserve is 10% of what the stored lines in A to I add up to,
+  // counted the way the cost range counts them (closed lines at what they
+  // cost). Then it joins the plan as one more line, so the cost range and
+  // every savings figure below take it from the same list.
+  const baseRollup = rollUpBudgetByScenario({
+    tripId: trip.id,
+    scenarioId: scenario.id,
+    asOfDate,
+    budgetLines: scenarioBudgetLines,
+    payments: tripPayments,
+    rates: input.rates,
+  });
+  const reserve = calculateContingencyReserve(baseRollup.byCategory);
+  const contingency: ScenarioContingency = {
+    reserve,
+    line: {
+      id: contingencyReserveLineId(scenario.id),
+      tripId: trip.id,
+      scenarioId: scenario.id,
+      category: "J",
+      description: "Contingency reserve",
+      amountMin: reserve.min,
+      amountTarget: reserve.target,
+      amountConservative: reserve.conservative,
+      currency: "USD",
+      // The rate is a decision; the figure is that decision applied.
+      informationState: "decision",
+      sourceId: null,
+      notes: null,
+      confidence: null,
+      quantity: null,
+      quantityUnit: null,
+      autoCreated: false,
+      closedOn: null,
+      createdAt: asOfDate,
+      updatedAt: asOfDate,
+      isContingencyReserve: true,
+    },
+    baseComplete: !baseRollup.missingRates.some((missing) => CONTINGENCY_BASE_CATEGORIES.includes(missing.category)),
+  };
+  const plannedBudgetLines: PlannedBudgetLine[] = [...scenarioBudgetLines, contingency.line];
+  const rollup = rollUpBudgetByScenario({
+    tripId: trip.id,
+    scenarioId: scenario.id,
+    asOfDate,
+    budgetLines: plannedBudgetLines,
+    payments: tripPayments,
+    rates: input.rates,
+  });
+
   const event = scenario.eventId ? input.events.find((e) => e.id === scenario.eventId) ?? null : null;
   const travelWindow = resolveTravelWindow(scenario, trip);
   const departure = resolveDepartureDate({
@@ -89,7 +172,7 @@ export function buildScenarioSavings(input: ScenarioSavingsInput): ScenarioSavin
   const obligationsResult = buildObligations({
     payments: scenarioPayments,
     allTripPayments: tripPayments,
-    budgetLines: scenarioBudgetLines,
+    budgetLines: plannedBudgetLines,
     savingsEntries: tripSavingsEntries.map((entry) => ({ amountUsd: entry.amount, recordedOn: entry.recordedOn })),
     rates: input.rates,
     departureDate: departure?.date ?? null,
@@ -105,6 +188,9 @@ export function buildScenarioSavings(input: ScenarioSavingsInput): ScenarioSavin
       departure,
       tripBudgetLines,
       scenarioBudgetLines,
+      contingency,
+      plannedBudgetLines,
+      rollup,
       tripPayments,
       scenarioPayments,
       tripSavingsEntries,
@@ -145,6 +231,9 @@ export function buildScenarioSavings(input: ScenarioSavingsInput): ScenarioSavin
     departure,
     tripBudgetLines,
     scenarioBudgetLines,
+    contingency,
+    plannedBudgetLines,
+    rollup,
     tripPayments,
     scenarioPayments,
     tripSavingsEntries,

@@ -57,13 +57,18 @@ import {
 import { findOverlappingStays, type OverlappingStaysResult } from "@/lib/domain/find-overlapping-stays";
 import type { ResolvedDeparture } from "@/lib/domain/resolve-departure-date";
 import type { ResolvedTravelWindow } from "@/lib/domain/resolve-travel-window";
-import { rollUpBudgetByScenario, type RollUpBudgetByScenarioResult } from "@/lib/domain/roll-up-budget-by-scenario";
+import type { RollUpBudgetByScenarioResult } from "@/lib/domain/roll-up-budget-by-scenario";
 import type { Basis } from "@/lib/domain/types";
 
 import { evaluateAccommodationOption, type AccommodationOptionEvaluation } from "./accommodation-evaluation";
 import { parseBasis } from "./dashboard-query";
 import { parseSavingsView, type SavingsView } from "./savings-view";
-import { buildScenarioComparison, buildScenarioSavings, type ScenarioComparisonLine } from "./scenario-savings";
+import {
+  buildScenarioComparison,
+  buildScenarioSavings,
+  type ScenarioComparisonLine,
+  type ScenarioContingency,
+} from "./scenario-savings";
 import { evaluateFlightOption, type FlightOptionEvaluation } from "./flight-evaluation";
 import { sortScenarios } from "./scenario-order";
 import { sortTrips } from "./trip-order";
@@ -139,6 +144,10 @@ export type DashboardData =
       /** Scenario-scoped, same rule as payments -- the "add a payment"
        * form's existing-budget-line picker. */
       budgetLines: BudgetLine[];
+      /** The computed contingency reserve -- not in budgetLines (nothing
+       * may pick, edit or delete it), but in rollup and every savings
+       * figure (buildScenarioSavings()). */
+      contingency: ScenarioContingency;
       /** Trip-scoped (open items aren't scenario-specific). */
       openItems: OpenItem[];
       /** Trip-scoped (money set aside isn't scenario-specific either). */
@@ -296,6 +305,8 @@ export async function loadDashboardData(params: {
     departure,
     tripBudgetLines,
     scenarioBudgetLines,
+    contingency,
+    rollup,
     tripPayments,
     scenarioPayments,
     tripSavingsEntries,
@@ -323,15 +334,6 @@ export async function loadDashboardData(params: {
     currencies: [...tripBudgetLines.map((line) => line.currency), ...tripPayments.map((payment) => payment.currency)],
     rates,
     asOfDate,
-  });
-
-  const rollup = rollUpBudgetByScenario({
-    tripId: trip.id,
-    scenarioId: scenario.id,
-    asOfDate,
-    budgetLines: scenarioBudgetLines,
-    payments: tripPayments,
-    rates,
   });
 
   const travelWindowIssues = checkTravelWindow({
@@ -477,6 +479,7 @@ export async function loadDashboardData(params: {
       payments: scenarioPayments,
       tripPayments,
       budgetLines: scenarioBudgetLines,
+      contingency,
       openItems: tripOpenItems,
       savingsEntries: tripSavingsEntries,
       missingPaymentRates: obligationsResult.missingRates,
@@ -537,6 +540,7 @@ export async function loadDashboardData(params: {
     payments: scenarioPayments,
     tripPayments,
     budgetLines: scenarioBudgetLines,
+    contingency,
     openItems: tripOpenItems,
     savingsEntries: tripSavingsEntries,
     missingPaymentRates: obligationsResult.missingRates,
