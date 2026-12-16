@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Itinerary — week grid (reference mockup)</title>
+<style>
+  body{margin:0;background:#EEECE6;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  .board{width:1280px;height:840px;box-sizing:border-box;padding:44px 48px 36px;background:#FBFAF6;display:flex;flex-direction:column;gap:22px;margin:24px auto}
+  .cell{min-height:104px;border-top:1px solid #E6E4DC;padding:10px 0;display:flex;flex-direction:column;gap:8px}
+  .card{background:#FFFFFF;border:1px solid #E0DED5;border-radius:9px;padding:10px 11px}
+  .card-act{border-color:#E3C4AC;box-shadow:inset 3px 0 0 #A8552A}
+  .nm{font-size:13.5px;font-weight:600;color:#1C1B18;line-height:1.28;letter-spacing:-0.005em}
+  .sub{font-size:11px;color:#6E6B61;line-height:1.35;margin-top:5px}
+  .tag{display:inline-block;font-size:10px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#8A4420;background:#F6E8DD;border-radius:4px;padding:2px 6px;margin-top:7px}
+  .tm{font-size:11px;font-weight:700;color:#A8552A;font-variant-numeric:tabular-nums;letter-spacing:0.02em}
+  .slot{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B685E;padding-top:18px}
+  .eyebrow{font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#6B685E}
+  h1{margin:7px 0 0;font-size:31px;font-weight:650;color:#1C1B18;letter-spacing:-0.02em;line-height:1.1}
+  .wd{font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6B685E}
+  .dn{font-size:21px;font-weight:600;color:#1C1B18;letter-spacing:-0.01em;margin-top:2px}
+  .chip{font-size:10.5px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:#56534B;background:#EDEBE2;border-radius:4px;padding:2px 6px;display:inline-block;margin-top:6px}
+  .grid{display:grid;grid-template-columns:76px repeat(6, minmax(0,1fr));column-gap:12px;align-items:start}
+  .dayhead{padding-bottom:9px}
+  .legend{display:flex;gap:22px;align-items:center;padding-bottom:4px}
+  .legend span.sw{width:12px;height:12px;border-radius:3px;background:#FFFFFF;border:1px solid #E0DED5;display:inline-block}
+  .legend span.sw.act{box-shadow:inset 3px 0 0 #A8552A;border-color:#E3C4AC}
+  .legend .lbl{font-size:11.5px;color:#56534B}
+  .nights{display:grid;grid-template-columns:76px repeat(6, minmax(0,1fr));column-gap:12px;align-items:center;border-top:1px solid #E6E4DC;padding-top:14px;margin-top:4px}
+  .bar{background:#F3F1E9;border:1px solid #E6E4DC;border-radius:7px;padding:9px 12px;display:flex;align-items:baseline;gap:10px}
+  .bar .h{font-size:13px;font-weight:600;color:#1C1B18}
+  .bar .d{font-size:11px;color:#6E6B61}
+</style>
+</head>
+<body>
+<div class="board">
+
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px">
+    <div>
+      <div class="eyebrow">Calmoor &middot; Scenario B</div>
+      <h1>Itinerary &middot; 7&ndash;12 June 2027</h1>
+    </div>
+    <div class="legend">
+      <div style="display:flex;align-items:center;gap:7px"><span class="sw act"></span><span class="lbl">Pay before you go</span></div>
+      <div style="display:flex;align-items:center;gap:7px"><span class="sw"></span><span class="lbl">Decided, nothing to arrange</span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <div></div>
+    <div class="dayhead"><div class="wd">Mon</div><div class="dn">7 Jun</div><div class="chip">Arrive</div></div>
+    <div class="dayhead"><div class="wd">Tue</div><div class="dn">8 Jun</div></div>
+    <div class="dayhead"><div class="wd">Wed</div><div class="dn">9 Jun</div></div>
+    <div class="dayhead"><div class="wd">Thu</div><div class="dn">10 Jun</div></div>
+    <div class="dayhead"><div class="wd">Fri</div><div class="dn">11 Jun</div></div>
+    <div class="dayhead"><div class="wd">Sat</div><div class="dn">12 Jun</div><div class="chip">Return</div></div>
+
+    <div class="slot">Morning</div>
+    <div class="cell"></div>
+    <div class="cell">
+      <div class="card"><div class="nm">City History Museum</div><div class="sub">Entry for two &middot; shared entries line</div></div>
+    </div>
+    <div class="cell">
+      <div class="card"><div class="nm">Hill Country day trip</div><div class="sub">Outside the city &middot; entry and coach</div></div>
+    </div>
+    <div class="cell">
+      <div class="card card-act"><div class="nm">Glass House Gallery</div><div class="sub">Timed entry &middot; sells out weeks ahead</div><span class="tag">Pay before you go</span></div>
+    </div>
+    <div class="cell">
+      <div class="card"><div class="nm">Old Opera House</div><div class="sub">Entry for two</div></div>
+    </div>
+    <div class="cell"></div>
+
+    <div class="slot">Afternoon</div>
+    <div class="cell"></div>
+    <div class="cell">
+      <div class="card"><div class="nm">Botanical Garden</div><div class="sub">No cost</div></div>
+    </div>
+    <div class="cell"></div>
+    <div class="cell">
+      <div class="card"><div class="nm">Harbour boat tour</div><div class="sub">Whole boat &middot; two hours assumed</div></div>
+    </div>
+    <div class="cell">
+      <div class="card"><div class="nm">Stone Quarter Museum</div><div class="sub">Entry for two &middot; no weekend discount</div></div>
+      <div class="card"><div class="nm">Main Square</div><div class="sub">No cost</div></div>
+    </div>
+    <div class="cell"></div>
+
+    <div class="slot">Evening</div>
+    <div class="cell">
+      <div class="card"><div class="nm">Riverside market</div><div class="sub">No cost</div></div>
+    </div>
+    <div class="cell"></div>
+    <div class="cell">
+      <div class="card card-act"><div class="tm">20:30</div><div class="nm">Stadium show</div><div class="sub">Two seats, mid-tier &middot; taxi there and back</div><span class="tag">Pay before you go</span></div>
+    </div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+
+  </div>
+
+  <div class="nights">
+    <div class="slot" style="padding-top:0">Nights</div>
+    <div class="bar" style="grid-column:2 / span 5"><span class="h">Harbour View Rooms</span><span class="d">5 nights &middot; paid in advance on 20 May</span></div>
+    <div class="d" style="font-size:11px;color:#6E6B61">Check out</div>
+  </div>
+
+</div>
+</body>
+</html>
