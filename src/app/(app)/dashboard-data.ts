@@ -70,6 +70,7 @@ import {
   type ScenarioContingency,
 } from "./scenario-savings";
 import { evaluateFlightOption, type FlightOptionEvaluation } from "./flight-evaluation";
+import { buildItineraryGrid, type ItineraryGrid } from "./itinerary-grid";
 import { sortScenarios } from "./scenario-order";
 import { sortTrips } from "./trip-order";
 
@@ -194,6 +195,10 @@ export type DashboardData =
        * the resolved travel window, plus the "not placed yet" and
        * "outside the travel window" groups (buildDayPlan()). */
       dayPlan: DayPlan<Activity>;
+      /** dayPlan laid out for the itinerary grid and the phone day view
+       * (buildItineraryGrid()): rows of seven days, the stays' nights
+       * band, and the "Pay before you go" tags. */
+      itineraryGrid: ItineraryGrid;
       /** The activity warnings -- they tell, never stop. Warning 2
        * (outside the window) is dayPlan.outsideWindow itself. */
       activitiesNotWhereYouAre: ActivityNotWhereYouAre<Activity>[];
@@ -449,6 +454,15 @@ export async function loadDashboardData(params: {
     }),
   );
 
+  const itineraryGrid = buildItineraryGrid({
+    dayPlan,
+    stays: scenarioStays,
+    locations,
+    accommodationOptions: scenarioAccommodationOptions,
+    budgetLines: scenarioBudgetLines,
+    payments: tripPayments,
+  });
+
   const tripOpenItems = openItems.filter((item) => item.tripId === trip.id);
 
   if (obligationsResult.status === "no_departure_date") {
@@ -494,6 +508,7 @@ export async function loadDashboardData(params: {
       budgetLineLinks: lineLinks,
       itineraryTimeline,
       dayPlan,
+      itineraryGrid,
       activitiesNotWhereYouAre,
       activitiesWithoutBudgetLine,
       stayNightsCheck,
@@ -555,6 +570,7 @@ export async function loadDashboardData(params: {
     budgetLineLinks: lineLinks,
     itineraryTimeline,
     dayPlan,
+    itineraryGrid,
     activitiesNotWhereYouAre,
     activitiesWithoutBudgetLine,
     stayNightsCheck,

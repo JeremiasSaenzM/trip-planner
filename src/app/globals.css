@@ -28,6 +28,14 @@
      (see charts.tsx) -- these feed its contentStyle so it adapts too. */
   --chart-tooltip-bg: #ffffff;
   --chart-tooltip-border: #e4e4e7; /* zinc-200, matches --chart-grid */
+
+  /* "Pay before you go" on the itinerary (activityNeedsPrepayment()):
+     money that has to move before departure. Its own hue -- cyan already
+     means "target" and amber "warning". --prepay is the card's edge
+     stripe, its time and the tag's text; --prepay-soft is the tag's
+     background. Tag text on its background: 5.18:1. */
+  --prepay: #9a4a22;
+  --prepay-soft: #f6e8dd;
 }
 
 @theme inline {
@@ -38,6 +46,8 @@
   --color-chart-minimum: var(--chart-minimum);
   --color-chart-neutral: var(--chart-neutral);
   --color-chart-danger: var(--chart-danger);
+  --color-prepay: var(--prepay);
+  --color-prepay-soft: var(--prepay-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -53,6 +63,11 @@
   --chart-grid: #3f3f46; /* zinc-700 */
   --chart-tooltip-bg: #18181b; /* zinc-900 */
   --chart-tooltip-border: #3f3f46; /* zinc-700, matches --chart-grid */
+  /* Chosen for contrast on a near-black page, not darkened from the
+     light pair: tag text on its background 6.81:1, the time on a
+     zinc-900 card 8.34:1. */
+  --prepay: #e8a27a;
+  --prepay-soft: #3b2417;
 }
 
 body {

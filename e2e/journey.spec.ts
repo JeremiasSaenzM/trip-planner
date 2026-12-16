@@ -1001,13 +1001,16 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await activity.getByRole("button", { name: "Save", exact: true }).click();
     await expect(activity).toContainText("Nov 5, 2029 · Evening · Cardiff");
 
-    // On the day-by-day strip now, in its evening. Cardiff is where the
-    // stay puts me that night, so no "not where you are" warning; it has
-    // no budget line, which is listed, not treated as an error.
-    const dayPlan = page.getByTestId("day-plan");
-    await expect(dayPlan.getByRole("listitem").filter({ hasText: "Nov 5, 2029" })).toContainText(
-      "Evening: Castle at dusk (Cardiff)",
-    );
+    // On the itinerary grid now, in its day's evening, with its place
+    // under the name. Cardiff is where the stay puts me that night, so no
+    // "not where you are" warning; it has no budget line, which is
+    // listed, not treated as an error -- and so no "Pay before you go".
+    const evening = page
+      .getByTestId("itinerary-week-grid")
+      .locator('[data-testid="itinerary-cell-evening"][data-date="2029-11-05"]');
+    const card = evening.getByTestId("itinerary-card").filter({ hasText: "Castle at dusk" });
+    await expect(card).toContainText("Cardiff");
+    await expect(card).not.toContainText("Pay before you go");
     await expect(page.getByTestId("day-plan-not-placed")).toHaveCount(0);
     await expect(page.getByText(/somewhere the stays and movements don't put you/)).toHaveCount(0);
     await expect(page.getByText(/No budget line on 1 activity -- fine for anything free: "Castle at dusk"/)).toBeVisible();
