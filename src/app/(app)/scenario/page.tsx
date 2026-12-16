@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import type { Activity, BudgetLine, TripEvent, Location, Movement } from "@/lib/data/types";
 import type { InfoState } from "@/lib/domain/types";
 
-import type { DayPlan, DaySlot } from "@/lib/domain/build-day-plan";
+import type { DayPlan } from "@/lib/domain/build-day-plan";
 import { countDaysOnGround, type ItineraryDay } from "@/lib/domain/build-itinerary-timeline";
 import { buildUnconfirmedDateFacts, type UnconfirmedDateFact } from "@/lib/domain/build-unconfirmed-date-facts";
 import { describeObservationMismatch } from "@/lib/domain/check-observation-covers-stay";
@@ -31,11 +31,12 @@ import {
 } from "../dashboard-ui";
 import { DeadlinePotList } from "../deadline-pots-ui";
 import { AddFlightOptionForm, FlightOptionComparisonTable, FlightOptionList } from "../flight-write-ui";
-import { formatDate, formatObservationAge, formatUsd } from "../format";
+import { formatDate, formatDateRange, formatObservationAge, formatUsd } from "../format";
 import { INFO_STATE_LABELS } from "../info-state-labels";
 import { ActivityList, AddActivityForm } from "../activity-write-ui";
 import { AddMovementForm, AddStayForm, LocationList, MovementList, StayList } from "../itinerary-write-ui";
 import { MOVEMENT_MODE_LABELS, PART_OF_DAY_LABELS } from "../itinerary-labels";
+import { ItineraryHeader, ItineraryWeekGrid } from "../itinerary-week-grid";
 import { departureAnchorText } from "../pot-item-text";
 import { ParallelSavingsComparisonChart } from "../savings-plan-charts";
 import { ScenarioComparisonChart } from "../scenario-comparison-chart";
@@ -162,11 +163,9 @@ async function ScenarioOverview({ searchParams }: { searchParams: PageProps<"/sc
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{daysAwayText(data.movements)}</p>
             <ItineraryStrip days={data.itineraryTimeline} locations={locations} />
           </div>
-          <div className="mt-4">
-            <CardLabel>Day by day</CardLabel>
-            <DayPlanStrip plan={data.dayPlan} travelWindow={travelWindow} locations={locations} />
-          </div>
         </Card>
+
+        <ItinerarySection data={data} />
 
         <Card>
           <CardLabel>Locations</CardLabel>
@@ -770,10 +769,9 @@ function activityCount(count: number): string {
   return count === 1 ? "1 activity" : `${count} activities`;
 }
 
-const DAY_SLOT_LABELS: Record<DaySlot, string> = { ...PART_OF_DAY_LABELS, any_time: "Any time" };
-
-// One activity's line in the day-by-day strip: its name, then whatever
-// of the exact time, place and booking reference it has.
+// One activity's line in the groups under the itinerary (not placed
+// yet, outside the window): its name, then whatever of the exact time,
+// place and booking reference it has.
 function DayPlanActivityText({ activity, locations }: { activity: Activity; locations: Location[] }) {
   const place = activity.locationId ? locations.find((l) => l.id === activity.locationId)?.name : null;
   const details = [
@@ -789,11 +787,46 @@ function DayPlanActivityText({ activity, locations }: { activity: Activity; loca
   );
 }
 
-// Generated from the activities over the resolved travel window
-// (buildDayPlan()), beside the night-by-night strip above. Undated
-// activities are their own group, not a problem; ones dated outside the
-// window get their own group here and a warning in the checks above.
-function DayPlanStrip({
+// The itinerary: buildDayPlan()'s days as a week grid (buildItineraryGrid()),
+// widened past the page's column on md and up -- seven days need the
+// room. Undated activities and ones dated outside the window stay listed
+// below it, so nothing drops out of view.
+function ItinerarySection({ data }: { data: Extract<DashboardData, { status: "ready" }> }) {
+  const { dayPlan, itineraryGrid, travelWindow, locations } = data;
+  const title =
+    travelWindow.departureDate && travelWindow.returnDate
+      ? `Itinerary · ${formatDateRange(travelWindow.departureDate, travelWindow.returnDate)}`
+      : "Itinerary";
+  const nothing = dayPlan.days.length === 0 && dayPlan.notPlacedYet.length === 0 && dayPlan.outsideWindow.length === 0;
+
+  return (
+    <div data-testid="day-plan" className="space-y-4">
+      <div className="md:relative md:left-1/2 md:w-[min(76rem,calc(100vw-3rem))] md:-translate-x-1/2">
+        <div className="space-y-[22px] rounded-xl border border-zinc-200 p-4 md:px-8 md:py-7 dark:border-zinc-800">
+          <ItineraryHeader eyebrow={`${data.trip.name} · ${data.scenario.name}`} title={title} />
+          {nothing ? (
+            <Missing>No activities recorded yet.</Missing>
+          ) : (
+            <>
+              {!dayPlan.hasWindow && (
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Travel window not set -- showing only the days that have something on them.
+                </p>
+              )}
+              {itineraryGrid.rows.length > 0 && <ItineraryWeekGrid grid={itineraryGrid} />}
+            </>
+          )}
+        </div>
+      </div>
+      <DayPlanGroups plan={dayPlan} travelWindow={travelWindow} locations={locations} />
+    </div>
+  );
+}
+
+// What the grid can't place: activities dated outside the travel window
+// (also a warning in the checks above), and undated ones -- a group, not
+// a problem.
+function DayPlanGroups({
   plan,
   travelWindow,
   locations,
@@ -802,71 +835,39 @@ function DayPlanStrip({
   travelWindow: ResolvedTravelWindow;
   locations: Location[];
 }) {
-  const nothing = plan.days.length === 0 && plan.notPlacedYet.length === 0 && plan.outsideWindow.length === 0;
-  if (nothing) {
-    return <Missing>No activities recorded yet.</Missing>;
-  }
+  if (plan.outsideWindow.length === 0 && plan.notPlacedYet.length === 0) return null;
 
   return (
-    <div data-testid="day-plan" className="mt-2 space-y-3 text-sm">
-      {!plan.hasWindow && (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Travel window not set -- showing only the days that have something on them.
-        </p>
-      )}
-      {plan.days.length > 0 && (
-        <ol className="space-y-1.5">
-          {plan.days.map((day) => (
-            <li key={day.date}>
-              <span className="font-medium">{formatDate(day.date)}</span>
-              {day.slots.length === 0 ? (
-                <span className="ml-1 text-zinc-500 dark:text-zinc-400">Nothing planned.</span>
-              ) : (
-                <ul className="ml-4 space-y-0.5">
-                  {day.slots.map(({ slot, activities }) => (
-                    <li key={slot}>
-                      <span className="text-zinc-600 dark:text-zinc-400">{DAY_SLOT_LABELS[slot]}:</span>{" "}
-                      {activities.map((activity, index) => (
-                        <span key={activity.id}>
-                          {index > 0 ? "; " : ""}
-                          <DayPlanActivityText activity={activity} locations={locations} />
-                        </span>
-                      ))}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-      {plan.outsideWindow.length > 0 && travelWindow.departureDate && (
-        <div data-testid="day-plan-outside-window">
-          <p className="font-medium">Outside the travel window</p>
-          <ul className="ml-4 space-y-0.5">
-            {plan.outsideWindow.map((activity) => (
-              <li key={activity.id}>
-                {formatDate(activity.activityDate as string)}
-                {activity.partOfDay ? `, ${PART_OF_DAY_LABELS[activity.partOfDay].toLowerCase()}` : ""}:{" "}
-                <DayPlanActivityText activity={activity} locations={locations} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {plan.notPlacedYet.length > 0 && (
-        <div data-testid="day-plan-not-placed">
-          <p className="font-medium">Not placed yet</p>
-          <ul className="ml-4 space-y-0.5">
-            {plan.notPlacedYet.map((activity) => (
-              <li key={activity.id}>
-                <DayPlanActivityText activity={activity} locations={locations} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
+    <Card>
+      <div className="space-y-3 text-sm">
+        {plan.outsideWindow.length > 0 && travelWindow.departureDate && (
+          <div data-testid="day-plan-outside-window">
+            <p className="font-medium">Outside the travel window</p>
+            <ul className="ml-4 space-y-0.5">
+              {plan.outsideWindow.map((activity) => (
+                <li key={activity.id}>
+                  {formatDate(activity.activityDate as string)}
+                  {activity.partOfDay ? `, ${PART_OF_DAY_LABELS[activity.partOfDay].toLowerCase()}` : ""}:{" "}
+                  <DayPlanActivityText activity={activity} locations={locations} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {plan.notPlacedYet.length > 0 && (
+          <div data-testid="day-plan-not-placed">
+            <p className="font-medium">Not placed yet</p>
+            <ul className="ml-4 space-y-0.5">
+              {plan.notPlacedYet.map((activity) => (
+                <li key={activity.id}>
+                  <DayPlanActivityText activity={activity} locations={locations} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </Card>
   );
 }
 
