@@ -36,6 +36,7 @@ import { INFO_STATE_LABELS } from "../info-state-labels";
 import { ActivityList, AddActivityForm } from "../activity-write-ui";
 import { AddMovementForm, AddStayForm, LocationList, MovementList, StayList } from "../itinerary-write-ui";
 import { MOVEMENT_MODE_LABELS, PART_OF_DAY_LABELS } from "../itinerary-labels";
+import { ItineraryPhoneDay } from "../itinerary-phone-day";
 import { ItineraryHeader, ItineraryWeekGrid } from "../itinerary-week-grid";
 import { departureAnchorText } from "../pot-item-text";
 import { ParallelSavingsComparisonChart } from "../savings-plan-charts";
@@ -789,7 +790,7 @@ function DayPlanActivityText({ activity, locations }: { activity: Activity; loca
 
 // The itinerary: buildDayPlan()'s days as a week grid (buildItineraryGrid()),
 // widened past the page's column on md and up -- seven days need the
-// room. Undated activities and ones dated outside the window stay listed
+// room -- and one day at a time below md. Undated activities and ones dated outside the window stay listed
 // below it, so nothing drops out of view.
 function ItinerarySection({ data }: { data: Extract<DashboardData, { status: "ready" }> }) {
   const { dayPlan, itineraryGrid, travelWindow, locations } = data;
@@ -802,7 +803,7 @@ function ItinerarySection({ data }: { data: Extract<DashboardData, { status: "re
   return (
     <div data-testid="day-plan" className="space-y-4">
       <div className="md:relative md:left-1/2 md:w-[min(76rem,calc(100vw-3rem))] md:-translate-x-1/2">
-        <div className="space-y-[22px] rounded-xl border border-zinc-200 p-4 md:px-8 md:py-7 dark:border-zinc-800">
+        <div className="space-y-[22px] overflow-hidden rounded-xl border border-zinc-200 p-4 md:px-8 md:py-7 dark:border-zinc-800">
           <ItineraryHeader eyebrow={`${data.trip.name} · ${data.scenario.name}`} title={title} />
           {nothing ? (
             <Missing>No activities recorded yet.</Missing>
@@ -813,7 +814,19 @@ function ItinerarySection({ data }: { data: Extract<DashboardData, { status: "re
                   Travel window not set -- showing only the days that have something on them.
                 </p>
               )}
-              {itineraryGrid.rows.length > 0 && <ItineraryWeekGrid grid={itineraryGrid} />}
+              {itineraryGrid.rows.length > 0 && (
+                <>
+                  <div className="hidden md:block">
+                    <ItineraryWeekGrid grid={itineraryGrid} />
+                  </div>
+                  <div className="md:hidden">
+                    <ItineraryPhoneDay
+                      days={itineraryGrid.rows.flatMap((row) => row.days)}
+                      hasUnscheduled={itineraryGrid.hasUnscheduled}
+                    />
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>
