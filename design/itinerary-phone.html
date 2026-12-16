@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Itinerary — phone (reference mockup)</title>
+<style>
+  body{margin:0;background:#EEECE6;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  .phone{width:390px;height:844px;box-sizing:border-box;background:#FBFAF6;display:flex;flex-direction:column;margin:24px auto;border-radius:14px;overflow:hidden}
+  .eyebrow{font-size:10.5px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#6B685E}
+  h1{margin:6px 0 0;font-size:23px;font-weight:650;color:#1C1B18;letter-spacing:-0.02em;line-height:1.15}
+  .pills{display:flex;gap:7px;padding:0 20px 16px;overflow-x:auto}
+  .pill{border-radius:9px;padding:7px 11px;cursor:pointer;font:inherit;text-align:center;flex:0 0 auto}
+  .pill .pd{font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;opacity:.75}
+  .pill .pn{font-size:15px;font-weight:650;margin-top:1px}
+  .slot{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#6B685E;padding-top:2px}
+  .card{background:#FFFFFF;border:1px solid #E0DED5;border-radius:9px;padding:10px 11px}
+  .card-act{border-color:#E3C4AC;box-shadow:inset 3px 0 0 #A8552A}
+  .nm{font-size:13.5px;font-weight:600;color:#1C1B18;line-height:1.28}
+  .sub{font-size:11px;color:#6E6B61;line-height:1.35;margin-top:5px}
+  .tag{display:inline-block;font-size:10px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#8A4420;background:#F6E8DD;border-radius:4px;padding:2px 6px;margin-top:7px}
+  .tm{font-size:11px;font-weight:700;color:#A8552A;font-variant-numeric:tabular-nums}
+  .none{font-size:12px;color:#76736A}
+  .row{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:12px;padding:13px 0;border-top:1px solid #EDEBE2}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div style="padding:26px 20px 14px">
+    <div class="eyebrow">Calmoor &middot; Scenario B</div>
+    <h1>Itinerary</h1>
+  </div>
+
+  <div class="pills" id="pills"></div>
+
+  <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 20px 0;border-top:1px solid #E6E4DC">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:16px 0 4px">
+      <div id="longName" style="font-size:18px;font-weight:650;color:#1C1B18;letter-spacing:-0.015em"></div>
+      <div id="dayNote" style="font-size:11px;color:#6B685E"></div>
+    </div>
+    <div id="slots"></div>
+  </div>
+
+  <div style="border-top:1px solid #D8D5CA;background:#F3F1E9;padding:13px 20px 24px">
+    <div class="eyebrow" style="letter-spacing:0.08em">Tonight</div>
+    <div id="night" style="font-size:13.5px;font-weight:600;color:#1C1B18;margin-top:4px"></div>
+  </div>
+
+</div>
+
+<script>
+const HOTEL = 'Harbour View Rooms';
+const card = (nm, sub, o) => ({ nm, sub, act: !!(o && o.act), time: (o && o.time) || '' });
+const slot = (label, items) => ({ label, items });
+
+const DAYS = [
+  { wd:'Mon', dn:'7',  long:'Monday 7 June',    note:'Arrival day', night:HOTEL, slots:[
+    slot('Morning', []), slot('Afternoon', []),
+    slot('Evening', [card('Riverside market','No cost')]) ]},
+  { wd:'Tue', dn:'8',  long:'Tuesday 8 June',   note:'', night:HOTEL, slots:[
+    slot('Morning', [card('City History Museum','Entry for two · shared entries line')]),
+    slot('Afternoon', [card('Botanical Garden','No cost')]),
+    slot('Evening', []) ]},
+  { wd:'Wed', dn:'9',  long:'Wednesday 9 June', note:'', night:HOTEL, slots:[
+    slot('Morning', [card('Hill Country day trip','Outside the city · entry and coach')]),
+    slot('Afternoon', []),
+    slot('Evening', [card('Stadium show','Two seats, mid-tier · taxi there and back',{act:true,time:'20:30'})]) ]},
+  { wd:'Thu', dn:'10', long:'Thursday 10 June', note:'', night:HOTEL, slots:[
+    slot('Morning', [card('Glass House Gallery','Timed entry · sells out weeks ahead',{act:true})]),
+    slot('Afternoon', [card('Harbour boat tour','Whole boat · two hours assumed')]),
+    slot('Evening', []) ]},
+  { wd:'Fri', dn:'11', long:'Friday 11 June',   note:'Last night', night:HOTEL, slots:[
+    slot('Morning', [card('Old Opera House','Entry for two')]),
+    slot('Afternoon', [card('Stone Quarter Museum','Entry for two · no weekend discount'), card('Main Square','No cost')]),
+    slot('Evening', []) ]},
+  { wd:'Sat', dn:'12', long:'Saturday 12 June', note:'Return day', night:'Check out — flying home', slots:[
+    slot('Morning', []), slot('Afternoon', []), slot('Evening', []) ]}
+];
+
+let selected = 2;
+const ON  = 'background:#1C1B18;color:#FBFAF6;border:1px solid #1C1B18';
+const OFF = 'background:#FFFFFF;color:#56534B;border:1px solid #E0DED5';
+
+function render() {
+  const pills = document.getElementById('pills');
+  pills.innerHTML = '';
+  DAYS.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.className = 'pill';
+    b.setAttribute('style', i === selected ? ON : OFF);
+    b.innerHTML = '<div class="pd">' + d.wd + '</div><div class="pn">' + d.dn + '</div>';
+    b.onclick = () => { selected = i; render(); };
+    pills.appendChild(b);
+  });
+
+  const day = DAYS[selected];
+  document.getElementById('longName').textContent = day.long;
+  document.getElementById('dayNote').textContent = day.note;
+  document.getElementById('night').textContent = day.night;
+
+  const host = document.getElementById('slots');
+  host.innerHTML = '';
+  day.slots.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    let inner = '<div class="slot">' + s.label + '</div><div style="display:flex;flex-direction:column;gap:8px">';
+    if (s.items.length === 0) {
+      inner += '<div class="none">Nothing planned</div>';
+    } else {
+      s.items.forEach(it => {
+        inner += '<div class="' + (it.act ? 'card card-act' : 'card') + '">';
+        if (it.time) inner += '<div class="tm">' + it.time + '</div>';
+        inner += '<div class="nm">' + it.nm + '</div><div class="sub">' + it.sub + '</div>';
+        if (it.act) inner += '<span class="tag">Pay before you go</span>';
+        inner += '</div>';
+      });
+    }
+    inner += '</div>';
+    row.innerHTML = inner;
+    host.appendChild(row);
+  });
+}
+render();
+</script>
+</body>
+</html>
