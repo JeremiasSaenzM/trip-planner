@@ -240,3 +240,52 @@ describe("rollUpBudgetByScenario: a closed line counts at what it actually cost"
     expect(result.approximatePaid).toEqual([]);
   });
 });
+
+describe("rollUpBudgetByScenario: what each category's closed lines cost", () => {
+  const observed: FxRate[] = [{ currency: "EUR", rateKind: "observed", rateToUsd: 1.2, rateDate: "2026-10-01" }];
+
+  it("counts a category's lines, its closed lines, and what the closed ones cost", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates: [...rates, ...observed],
+      budgetLines: [
+        line({ id: "closed", category: "C", currency: "EUR", closedOn: "2026-10-04" }),
+        line({ category: "C", amountMin: 50, amountTarget: 70, amountConservative: 90 }),
+        line({ category: "E" }),
+      ],
+      payments: [{ budgetLineId: "closed", paidAmount: 50, currency: "EUR" }],
+    });
+    expect(result.closedByCategory.C).toEqual({ lines: 2, closedLines: 1, closedUsd: 60 });
+    expect(result.closedByCategory.E).toEqual({ lines: 1, closedLines: 0, closedUsd: 0 });
+    expect(result.closedByCategory.A).toEqual({ lines: 0, closedLines: 0, closedUsd: 0 });
+    // Already inside the category's totals, at every basis.
+    expect(result.byCategory.C).toEqual({ min: 110, target: 130, conservative: 150 });
+  });
+
+  it("never treats a line as closed because its payments are paid", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates,
+      budgetLines: [line({ id: "open" })],
+      payments: [{ budgetLineId: "open", paidAmount: 100, currency: "USD" }],
+    });
+    expect(result.closedByCategory.A).toEqual({ lines: 1, closedLines: 0, closedUsd: 0 });
+  });
+
+  it("counts a closed line whose cost has no rate as closed, but adds no cost for it, like the totals", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates,
+      budgetLines: [line({ id: "closed", currency: "QQQ", closedOn: "2026-10-04" })],
+      payments: [{ budgetLineId: "closed", paidAmount: 50, currency: "QQQ" }],
+    });
+    expect(result.closedByCategory.A).toEqual({ lines: 1, closedLines: 1, closedUsd: 0 });
+    expect(result.byCategory.A.target).toBe(0);
+  });
+});
