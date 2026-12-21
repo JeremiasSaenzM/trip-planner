@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview dashboard (reference mockup)</title>
+<style>
+body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.tile{background:#FFFFFF;border:1px solid #E4E4E7;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;box-sizing:border-box}
+.lab{font-size:10.5px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:#71717A}
+.big{font-size:36px;font-weight:680;color:#18181B;letter-spacing:-0.025em;line-height:1;font-variant-numeric:tabular-nums;margin-top:10px}
+.mid{font-size:25px;font-weight:660;color:#18181B;letter-spacing:-0.02em;line-height:1;font-variant-numeric:tabular-nums;margin-top:10px}
+.note{font-size:11.5px;color:#71717A;margin-top:7px;line-height:1.35}
+.track{height:7px;border-radius:4px;background:#F4F4F5;position:relative;overflow:hidden}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#0E7490}
+.catrow{display:grid;grid-template-columns:112px minmax(0,1fr) 60px;align-items:center;column-gap:10px;height:21px}
+.catnm{font-size:11.5px;color:#3F3F46}
+.catval{font-size:11.5px;color:#18181B;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:11px;border-radius:3px;background:#0E7490}
+.gaprow{display:flex;align-items:flex-start;gap:9px;padding:6px 0;border-top:1px solid #F4F4F5}
+.pill{font-size:10px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;border-radius:4px;padding:2px 6px;white-space:nowrap}
+.ax{font-size:11px;fill:#71717A;font-variant-numeric:tabular-nums}
+.keep{border:1px dashed #C4C4C8;border-radius:14px;padding:10px;position:relative;background:#FFFFFF}
+.keeptag{position:absolute;top:-9px;left:16px;background:#FAFAFA;padding:0 7px;font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#8A8A90}
+</style>
+</head>
+<body>
+
+<div style="width:1280px;height:1000px;box-sizing:border-box;padding:28px 32px;background:#FAFAFA;display:flex;flex-direction:column;gap:16px">
+
+  <div style="display:flex;align-items:flex-end;justify-content:space-between">
+    <div>
+      <div class="lab">Calmoor, June 2027</div>
+      <div style="font-size:25px;font-weight:660;color:#18181B;letter-spacing:-0.02em;margin-top:4px">Scenario B &middot; 7&ndash;12 June</div>
+    </div>
+    <div style="display:flex;gap:7px;align-items:center">
+      <span style="font-size:11.5px;color:#71717A;margin-right:2px">Basis</span>
+      <span style="font-size:11.5px;font-weight:600;color:#18181B;background:#FFFFFF;border:1px solid #D4D4D8;border-radius:7px;padding:5px 11px">Minimum</span>
+      <span style="font-size:11.5px;color:#71717A;background:#FFFFFF;border:1px solid #E4E4E7;border-radius:7px;padding:5px 11px">Target</span>
+      <span style="font-size:11.5px;color:#71717A;background:#FFFFFF;border:1px solid #E4E4E7;border-radius:7px;padding:5px 11px">Conservative</span>
+    </div>
+  </div>
+
+  <!-- KPI row -->
+  <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;height:142px">
+
+    <div class="tile" style="grid-column:span 4;border-color:#CBD5D8;background:linear-gradient(180deg,#FFFFFF,#F7FBFC)">
+      <div class="lab">Still to cover</div>
+      <div class="big" style="color:#0E5A6B">$1,380.00</div>
+      <div style="margin-top:auto">
+        <div class="track"><div class="fill" style="width:4.8%"></div></div>
+        <div class="note" style="margin-top:6px">$70.00 paid of $1,450.00 &middot; 5%</div>
+      </div>
+    </div>
+
+    <div class="tile" style="grid-column:span 3;border-color:#F3C9C2">
+      <div class="lab">Next deadline &mdash; 31 Jan</div>
+      <div class="mid" style="color:#9F1239">$320</div>
+      <div class="note" style="margin-top:auto">20 days away &middot; $450 set aside</div>
+    </div>
+
+    <div class="tile" style="grid-column:span 3">
+      <div class="lab">Set aside</div>
+      <div class="mid">$450.00</div>
+      <div style="margin-top:auto">
+        <div class="track"><div class="fill" style="width:31%"></div></div>
+        <div class="note" style="margin-top:6px">Recorded 2 Dec</div>
+      </div>
+    </div>
+
+    <div class="tile" style="grid-column:span 2">
+      <div class="lab">Until departure</div>
+      <div class="mid">61 <span style="font-size:15px;font-weight:600;color:#71717A">days</span></div>
+      <div class="note" style="margin-top:auto">10 Jun 2027</div>
+    </div>
+
+  </div>
+
+  <!-- EXISTING SECTION, UNCHANGED -->
+  <div class="keep" style="height:455px">
+    <div class="keeptag">Existing section &mdash; unchanged</div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px 0">
+      <div class="lab" style="font-size:12px;letter-spacing:0.06em">Saving over time</div>
+      <div style="display:flex;background:#F4F4F5;border-radius:999px;padding:3px">
+        <span style="font-size:12px;font-weight:650;color:#FFFFFF;background:#18181B;border-radius:999px;padding:5px 13px">By deadline</span>
+        <span style="font-size:12px;color:#3F3F46;padding:5px 13px">Running total</span>
+      </div>
+    </div>
+
+    <div style="border:1px solid #E4E4E7;border-radius:11px;margin-top:9px;padding:13px 15px">
+      <div class="lab">One pot per payment</div>
+
+      <svg viewBox="0 0 1180 272" style="width:100%;margin-top:6px">
+        <line x1="60" y1="20"  x2="1150" y2="20"  stroke="#E4E4E7" stroke-dasharray="4 4"/>
+        <line x1="60" y1="77.5" x2="1150" y2="77.5" stroke="#E4E4E7" stroke-dasharray="4 4"/>
+        <line x1="60" y1="135" x2="1150" y2="135" stroke="#E4E4E7" stroke-dasharray="4 4"/>
+        <line x1="60" y1="192.5" x2="1150" y2="192.5" stroke="#E4E4E7" stroke-dasharray="4 4"/>
+        <line x1="60" y1="250" x2="1150" y2="250" stroke="#D4D4D8"/>
+        <line x1="60" y1="20" x2="60" y2="250" stroke="#D4D4D8"/>
+        <line x1="349" y1="20" x2="349" y2="250" stroke="#E4E4E7" stroke-dasharray="4 4"/>
+        <line x1="639" y1="20" x2="639" y2="250" stroke="#E4E4E7" stroke-dasharray="4 4"/>
+        <line x1="929" y1="20" x2="929" y2="250" stroke="#E4E4E7" stroke-dasharray="4 4"/>
+
+        <text class="ax" x="50" y="24" text-anchor="end">$1,000</text>
+        <text class="ax" x="50" y="81.5" text-anchor="end">$750</text>
+        <text class="ax" x="50" y="139" text-anchor="end">$500</text>
+        <text class="ax" x="50" y="196.5" text-anchor="end">$250</text>
+        <text class="ax" x="50" y="254" text-anchor="end">$0</text>
+
+        <path d="M60,250 L385,90.4 L385,150 L1150,50.4 L1150,250"
+              fill="none" stroke="#0E7490" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="385" cy="90.4" r="5" fill="#0E7490"/>
+        <circle cx="1150" cy="50.4" r="5" fill="#0E7490"/>
+
+        <text class="ax" x="60" y="268" text-anchor="start">Dec 18</text>
+        <text class="ax" x="349" y="268" text-anchor="middle">Jan 20</text>
+        <text class="ax" x="639" y="268" text-anchor="middle">Feb 10</text>
+        <text class="ax" x="929" y="268" text-anchor="middle">Mar 15</text>
+        <text class="ax" x="1150" y="268" text-anchor="end">Apr 30</text>
+      </svg>
+
+      <div style="margin-top:8px">
+        <div style="font-size:14px;color:#18181B">Dec 18, 2026 &rarr; Apr 30, 2027 &middot; save <strong>$810/month</strong> (2 pots)</div>
+        <div style="font-size:12.5px;color:#3F3F46;margin-top:3px">Due Jan 31, 2027: <strong>$320</strong></div>
+        <div style="font-size:12.5px;color:#52525B;border-left:2px solid #E4E4E7;padding-left:9px;margin-top:3px">Hotel, 7-12 June &mdash; &euro;520.00, due May 20, 2027</div>
+        <div style="font-size:14px;color:#18181B;margin-top:7px">Jan 31, 2027 &rarr; Apr 30, 2027 &middot; save <strong>$355/month</strong> (1 pot)</div>
+        <div style="font-size:12.5px;color:#3F3F46;margin-top:3px">&#9656; Due Apr 30, 2027: <strong>$1,060</strong> &middot; 9 payments</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- supporting row -->
+  <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;height:218px">
+
+    <div class="tile" style="grid-column:span 4">
+      <div class="lab">What the trip could cost</div>
+      <div class="mid" style="margin-top:8px">$1,450.00</div>
+      <div class="note">Minimum &mdash; the figure observed</div>
+      <div style="margin-top:auto">
+        <div style="position:relative;height:17px">
+          <div style="position:absolute;left:0;right:0;top:4px;height:9px;border-radius:5px;background:linear-gradient(90deg,#0E7490,#99D3DE)"></div>
+          <div style="position:absolute;left:31.9%;top:0"><div style="width:3px;height:17px;border-radius:2px;background:#18181B"></div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:5px">
+          <div style="font-size:11px;color:#71717A">you are here</div>
+          <div style="font-size:11px;color:#71717A">$1,655.00 target &middot; $2,090.00 cons.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tile" style="grid-column:span 4">
+      <div class="lab">Where the money goes</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:8px;flex:1">
+
+        <svg viewBox="0 0 140 140" style="width:128px;height:128px;flex:0 0 128px">
+          <defs>
+            <pattern id="paidHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="#FFFFFF" stroke-width="2.6" stroke-opacity="0.9"/>
+            </pattern>
+          </defs>
+          <g transform="rotate(-90 70 70)" fill="none" stroke-width="20">
+            <circle cx="70" cy="70" r="52" stroke="#0072B2" stroke-dasharray="108.10 218.63" stroke-dashoffset="0"/>
+            <circle cx="70" cy="70" r="52" stroke="#E69F00" stroke-dasharray="82.20 244.53" stroke-dashoffset="-108.10"/>
+            <circle cx="70" cy="70" r="52" stroke="#009E73" stroke-dasharray="67.60 259.13" stroke-dashoffset="-190.30"/>
+            <circle cx="70" cy="70" r="52" stroke="#CC79A7" stroke-dasharray="29.70 297.03" stroke-dashoffset="-257.90"/>
+            <circle cx="70" cy="70" r="52" stroke="#D55E00" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
+            <circle cx="70" cy="70" r="52" stroke="url(#paidHatch)" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
+            <circle cx="70" cy="70" r="52" stroke="#56B4E9" stroke-dasharray="15.30 311.43" stroke-dashoffset="-311.20"/>
+          </g>
+          <text x="70" y="65" text-anchor="middle" style="font-size:8.5px;font-weight:600;letter-spacing:0.08em;fill:#71717A">TOTAL</text>
+          <text x="70" y="80" text-anchor="middle" style="font-size:14px;font-weight:680;fill:#18181B;letter-spacing:-0.02em">$1,450.00</text>
+        </svg>
+
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#0072B2"></span><span style="font-size:11.5px;color:#3F3F46">F &middot; Activities</span><span class="catval">$480.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#E69F00"></span><span style="font-size:11.5px;color:#3F3F46">E &middot; Food</span><span class="catval">$365.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#009E73"></span><span style="font-size:11.5px;color:#3F3F46">C &middot; Accommodation</span><span class="catval">$300.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#CC79A7"></span><span style="font-size:11.5px;color:#3F3F46">J &middot; Contingency</span><span class="catval">$132.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:repeating-linear-gradient(45deg,#D55E00 0 2px,#FFFFFF 2px 3.6px)"></span><span style="font-size:11.5px;color:#3F3F46">H &middot; Insurance <span style="font-size:9.5px;font-weight:700;letter-spacing:0.04em;color:#155E75;background:#CFFAFE;border-radius:3px;padding:1px 4px">PAID</span></span><span class="catval">$105.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#56B4E9"></span><span style="font-size:11.5px;color:#3F3F46">D &middot; Local transport</span><span class="catval">$68.00</span></div>
+        </div>
+
+      </div>
+      <div class="note" style="margin-top:0">Contingency computed &middot; insurance shown at what it cost</div>
+    </div>
+
+    <div class="tile" style="grid-column:span 4">
+      <div class="lab">What the plan still doesn't know</div>
+      <div style="margin-top:7px">
+        <div class="gaprow" style="border-top:none"><span class="pill" style="color:#9A3412;background:#FFEDD5">Gap</span><div><div style="font-size:12.5px;font-weight:600;color:#18181B">No travel recorded</div><div style="font-size:11px;color:#71717A;margin-top:2px">No flights or legs &mdash; 61 days out</div></div></div>
+        <div class="gaprow"><span class="pill" style="color:#9A3412;background:#FFEDD5">Gap</span><div><div style="font-size:12.5px;font-weight:600;color:#18181B">Savings behind schedule</div><div style="font-size:11px;color:#71717A;margin-top:2px">$450 set aside against $810 needed this month</div></div></div>
+        <div class="gaprow"><span class="pill" style="color:#3F3F46;background:#F4F4F5">Soft</span><div><div style="font-size:12.5px;font-weight:600;color:#18181B">Nine of twelve amounts are estimates</div><div style="font-size:11px;color:#71717A;margin-top:2px">2 confirmed &middot; 9 estimates &middot; 1 assumption</div></div></div>
+        <div class="gaprow"><span class="pill" style="color:#155E75;background:#CFFAFE">Done</span><div><div style="font-size:12.5px;font-weight:600;color:#18181B">Insurance settled and closed</div><div style="font-size:11px;color:#71717A;margin-top:2px">Paid 2 Dec</div></div></div>
+      </div>
+      <div class="note" style="margin-top:auto">5 nights as 1 stay &middot; 9 activities planned</div>
+    </div>
+
+  </div>
+
+</div>
+</body>
+</html>
