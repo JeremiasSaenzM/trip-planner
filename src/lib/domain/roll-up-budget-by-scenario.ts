@@ -44,11 +44,19 @@ export type RollUpBudgetByScenarioInput = {
 
 export type CategoryTotals = { min: number; target: number; conservative: number };
 
+/** How much of a category is finished: its lines, how many of them are
+ * closed (lineIsClosed() -- the traveller said so; never inferred from
+ * its payments being paid), and what those closed lines cost in USD.
+ * closedUsd is already inside byCategory, at all three bases, so it never
+ * exceeds the category's total at any basis. */
+export type CategoryClosedTotals = { lines: number; closedLines: number; closedUsd: number };
+
 export type MissingRate = { category: BudgetCategory; currency: string; rateKind: RateKind };
 
 export type RollUpBudgetByScenarioResult = {
   totals: CategoryTotals;
   byCategory: Record<BudgetCategory, CategoryTotals>;
+  closedByCategory: Record<BudgetCategory, CategoryClosedTotals>;
   statesPresent: Record<InfoState, number>;
   allConfirmed: boolean;
   /** Every line a rate couldn't be found for -- that line's contribution
@@ -80,6 +88,9 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
   const byCategory = Object.fromEntries(
     ALL_CATEGORIES.map((category) => [category, { min: 0, target: 0, conservative: 0 }]),
   ) as Record<BudgetCategory, CategoryTotals>;
+  const closedByCategory = Object.fromEntries(
+    ALL_CATEGORIES.map((category) => [category, { lines: 0, closedLines: 0, closedUsd: 0 }]),
+  ) as Record<BudgetCategory, CategoryClosedTotals>;
   const statesPresent = Object.fromEntries(ALL_INFO_STATES.map((state) => [state, 0])) as Record<
     InfoState,
     number
@@ -93,8 +104,10 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
 
   for (const line of includedLines) {
     statesPresent[line.informationState] += 1;
+    closedByCategory[line.category].lines += 1;
 
     if (lineIsClosed(line)) {
+      closedByCategory[line.category].closedLines += 1;
       let actualUsd = 0;
       let missing = false;
       for (const cost of calculateLineActualCost(line.id, input.payments)) {
@@ -126,6 +139,7 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
           totals[basis] += actualUsd;
           byCategory[line.category][basis] += actualUsd;
         }
+        closedByCategory[line.category].closedUsd += actualUsd;
       }
       continue;
     }
@@ -172,6 +186,7 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
   return {
     totals,
     byCategory,
+    closedByCategory,
     statesPresent,
     allConfirmed: includedLines.length > 0 && includedLines.every((line) => line.informationState === "confirmed"),
     missingRates,
