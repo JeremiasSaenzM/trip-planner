@@ -6,7 +6,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { dataSource } from "@/lib/data";
 
 import { AddEventForm, CreateScenarioForm, CreateTripForm } from "./bootstrap-forms";
-import { BudgetByCategoryChart, SavingsScheduleChart } from "./charts";
+import { buildDonut } from "./budget-donut";
+import { BudgetDonut } from "./budget-donut-ui";
+import { SavingsScheduleChart } from "./charts";
 import { DashboardControls, TripSwitcher } from "./dashboard-controls";
 import { dashboardHref } from "./dashboard-query";
 import { loadDashboardData } from "./dashboard-data";
@@ -302,8 +304,8 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
       </Card>
 
       <Card>
-        <CardLabel>Budget by category</CardLabel>
-        <BudgetByCategoryChart byCategory={rollup.byCategory} basis={data.basis} />
+        <CardLabel>Where the money goes</CardLabel>
+        <BudgetDonut donut={buildDonut(rollup, data.basis)} basis={data.basis} />
       </Card>
 
       {/* Phase 7a: one savings view at a time, each this scenario's own

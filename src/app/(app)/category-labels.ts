@@ -1,6 +1,6 @@
 import type { BudgetCategory } from "@/lib/domain/types";
 
-// Shared between charts.tsx (the "Budget by category" bars) and the
+// Shared between the Overview's donut (budget-donut.ts) and the
 // payment write forms (the category picker for a new budget line).
 export const CATEGORY_LABELS: Record<BudgetCategory, string> = {
   A: "Event fees",

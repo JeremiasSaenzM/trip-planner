@@ -245,7 +245,9 @@ export const budgetLines: BudgetLine[] = [
     quantity: null,
     quantityUnit: null,
     autoCreated: false,
-    closedOn: null,
+    // Finished: its only payment settled the same day. A category whose
+    // lines are all closed, so the Overview's donut shows one PAID.
+    closedOn: "2026-09-18",
     createdAt: "2026-09-20T00:00:00Z",
     updatedAt: "2026-09-20T00:00:00Z",
   },
@@ -448,6 +450,30 @@ export const budgetLines: BudgetLine[] = [
     createdAt: "2026-12-16T00:00:00Z",
     updatedAt: "2026-12-16T00:00:00Z",
   },
+  // Invented: a shared pre-trip line already finished, next to the open
+  // "Pre-trip gear and documents" -- so category I is partly paid on the
+  // Overview's donut. Closed on the day its payment settled, never before.
+  {
+    id: "70000000-0000-0000-0000-000000000012",
+    tripId: "20000000-0000-0000-0000-000000000001",
+    scenarioId: null,
+    category: "I",
+    description: "Passport renewal",
+    amountMin: 110,
+    amountTarget: 130,
+    amountConservative: 150,
+    currency: "USD",
+    informationState: "estimate",
+    sourceId: null,
+    notes: null,
+    confidence: null,
+    quantity: null,
+    quantityUnit: null,
+    autoCreated: false,
+    closedOn: "2026-11-04",
+    createdAt: "2026-10-20T00:00:00Z",
+    updatedAt: "2026-11-04T00:00:00Z",
+  },
 ];
 
 // Currency matches each payment's own budget line.
@@ -567,6 +593,31 @@ export const payments: Payment[] = [
     refundability: "refundable",
     createdAt: "2026-12-16T00:00:00Z",
     updatedAt: "2026-12-16T00:00:00Z",
+  },
+  {
+    id: "80000000-0000-0000-0000-000000000006",
+    budgetLineId: "70000000-0000-0000-0000-000000000012",
+    scenarioId: null,
+    description: "Passport renewal fee",
+    // Settled: fixed at what was paid, confirmed by its recording.
+    totalAmount: 125,
+    share: null,
+    paidAmount: 125,
+    // From elsewhere, so it doesn't touch money set aside.
+    paidFromSavings: 0,
+    paidOn: "2026-11-04",
+    currency: "USD",
+    dueDate: null,
+    cancellationDeadline: null,
+    datesState: "pending",
+    datesSourceId: null,
+    timingType: "paid_now",
+    status: "paid",
+    informationState: "confirmed",
+    sourceId: null,
+    refundability: "non_refundable",
+    createdAt: "2026-10-20T00:00:00Z",
+    updatedAt: "2026-11-04T00:00:00Z",
   },
 ];
 
