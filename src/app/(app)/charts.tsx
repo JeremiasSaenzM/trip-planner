@@ -2,8 +2,6 @@
 
 import { DateTime } from "luxon";
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
   Legend,
   Line,
@@ -19,10 +17,7 @@ import type { BuiltObligation } from "@/lib/domain/build-obligations";
 import { requiredMonthlyAt, type ScheduleEntry } from "@/lib/domain/calculate-required-savings";
 import { cumulativeRequiredSeries } from "@/lib/domain/cumulative-required-series";
 import { groupObligationsByDueDate } from "@/lib/domain/group-obligations-by-due-date";
-import type { CategoryTotals } from "@/lib/domain/roll-up-budget-by-scenario";
-import type { BudgetCategory } from "@/lib/domain/types";
 
-import { CATEGORY_LABELS, CATEGORY_ORDER } from "./category-labels";
 import type { Basis } from "./dashboard-data";
 import { formatUsd } from "./format";
 
@@ -45,44 +40,6 @@ const TOOLTIP_STYLE = {
   },
   labelStyle: { color: "var(--foreground)" },
 };
-
-// Target and conservative bars always; a minimum bar in front of them
-// only while minimum is the selected basis, so the default view is
-// unchanged and the observed floor is there when asked for.
-export function BudgetByCategoryChart({
-  byCategory,
-  basis,
-}: {
-  byCategory: Record<BudgetCategory, CategoryTotals>;
-  basis: Basis;
-}) {
-  const showMinimum = basis === "minimum";
-  const data = CATEGORY_ORDER.map((category) => ({
-    category: CATEGORY_LABELS[category],
-    minimum: Math.round(byCategory[category].min),
-    target: Math.round(byCategory[category].target),
-    conservative: Math.round(byCategory[category].conservative),
-  })).filter((row) => row.target > 0 || row.conservative > 0 || (showMinimum && row.minimum > 0));
-
-  if (data.length === 0) {
-    return <p className="text-sm text-zinc-500 dark:text-zinc-400">No budget lines yet.</p>;
-  }
-
-  return (
-    <ResponsiveContainer width="100%" height={240}>
-      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
-        <XAxis dataKey="category" tick={AXIS_TICK} stroke="var(--chart-grid)" />
-        <YAxis tick={AXIS_TICK} stroke="var(--chart-grid)" width={44} tickFormatter={formatUsdTick} />
-        <Tooltip formatter={(value) => formatUsdTick(Number(value))} {...TOOLTIP_STYLE} />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
-        {showMinimum && <Bar dataKey="minimum" name="Minimum" fill="var(--chart-minimum)" radius={[3, 3, 0, 0]} />}
-        <Bar dataKey="target" name="Target" fill="var(--chart-target)" radius={[3, 3, 0, 0]} />
-        <Bar dataKey="conservative" name="Conservative" fill="var(--chart-conservative)" radius={[3, 3, 0, 0]} />
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}
 
 // A YYYY-MM-DD value is a calendar date, not an instant -- always parse
 // and format it pinned to "utc" so the result never depends on the
