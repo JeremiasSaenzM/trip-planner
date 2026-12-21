@@ -36,6 +36,30 @@
      background. Tag text on its background: 5.18:1. */
   --prepay: #9a4a22;
   --prepay-soft: #f6e8dd;
+
+  /* Budget categories (CATEGORY_COLOR_VAR in category-labels.ts): one
+     fixed colour per letter, never by size, rank or which categories a
+     scenario happens to have -- A is the same blue on every page. From
+     the Okabe-Ito palette, plus wine, indigo and teal from Paul Tol's,
+     with J grey: the contingency is a computed reserve, not something
+     money is spent on. Ten hues is more than the eye reliably tells
+     apart, so blue/sky blue, orange/vermillion and green/teal separate
+     mainly by lightness; colour is identity, never the only carrier of
+     information (the legend names the letter, the name and the amount).
+     Paid is a texture (--paid-hatch), never a colour. */
+  --cat-a: #0072b2; /* blue */
+  --cat-b: #d55e00; /* vermillion */
+  --cat-c: #009e73; /* bluish green */
+  --cat-d: #cc79a7; /* reddish purple */
+  --cat-e: #e69f00; /* orange */
+  --cat-f: #56b4e9; /* sky blue */
+  --cat-g: #882255; /* wine */
+  --cat-h: #332288; /* indigo */
+  --cat-i: #44aa99; /* teal */
+  --cat-j: #999999; /* neutral grey */
+  /* The paid hatch's stripes: the page colour, so they read as gaps in
+     whatever hue they cross, in either mode. */
+  --paid-hatch: var(--background);
 }
 
 @theme inline {
@@ -48,6 +72,16 @@
   --color-chart-danger: var(--chart-danger);
   --color-prepay: var(--prepay);
   --color-prepay-soft: var(--prepay-soft);
+  --color-cat-a: var(--cat-a);
+  --color-cat-b: var(--cat-b);
+  --color-cat-c: var(--cat-c);
+  --color-cat-d: var(--cat-d);
+  --color-cat-e: var(--cat-e);
+  --color-cat-f: var(--cat-f);
+  --color-cat-g: var(--cat-g);
+  --color-cat-h: var(--cat-h);
+  --color-cat-i: var(--cat-i);
+  --color-cat-j: var(--cat-j);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -68,6 +102,12 @@
      zinc-900 card 8.34:1. */
   --prepay: #e8a27a;
   --prepay-soft: #3b2417;
+  /* Each at least 3:1 against the page (#0a0a0a), hue kept. Eight pass
+     unchanged; blue stays as it is rather than lightened, because
+     lightening it closes the gap to sky blue. Only wine and indigo,
+     dark by nature, are lifted. */
+  --cat-g: #a8457a; /* wine, lifted */
+  --cat-h: #7466e0; /* indigo, lifted */
 }
 
 body {
