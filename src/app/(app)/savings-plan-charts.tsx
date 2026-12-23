@@ -7,7 +7,6 @@ import type { DeadlinePot } from "@/lib/domain/build-deadline-pots";
 import type { BuildParallelSavingsPlanResult, ParallelSavingsPeriod } from "@/lib/domain/build-parallel-savings-plan";
 
 import { formatDate, formatUsd } from "./format";
-import { potItemText } from "./pot-item-text";
 import { ComparisonLegend } from "./scenario-comparison-chart";
 import type { ScenarioComparisonLine } from "./scenario-savings";
 
@@ -135,13 +134,11 @@ export function ParallelSavingsChart({
 }: {
   plan: BuildParallelSavingsPlanResult;
   /** buildDeadlinePots() on the same obligations and basis as plan --
-   * what the list under the chart names each deadline's payments from. */
+   * what the list under the chart takes each deadline's amount from. */
   pots: DeadlinePot[];
   availableUsd: number;
   asOfDate: string;
 }) {
-  const pastDue = plan.pots.filter((pot) => pot.isPastDue);
-
   if (plan.periods.length === 0) {
     return <p className="text-sm text-zinc-500 dark:text-zinc-400">No upcoming deadlines to plan a pot for yet.</p>;
   }
@@ -173,7 +170,7 @@ export function ParallelSavingsChart({
           />
         </LineChart>
       </ResponsiveContainer>
-      <ParallelSavingsList pastDue={pastDue} rows={buildPeriodRows(plan.periods, pots)} />
+      <ParallelSavingsList rows={buildPeriodRows(plan.periods, pots)} />
     </div>
   );
 }
@@ -319,70 +316,28 @@ export function ParallelSavingsComparisonChart({
   );
 }
 
-// A deadline with more payments than this folds them behind a
-// disclosure instead of a wall of lines -- never behind a bare count:
-// opening it names every one.
-const INLINE_ITEM_LIMIT = 3;
-
-// What a period's closing deadline holds: its amount, and every payment
-// in it by name, in potItemText()'s words -- the same lines "When money
-// is needed" uses, so the two lists can't describe a payment differently.
-function PotItems({ pot }: { pot: DeadlinePot }) {
-  const due = (
-    <>
-      Due {formatDate(pot.dueDate)}:{" "}
-      <span className="font-medium text-zinc-900 dark:text-zinc-100">{formatUsd(pot.amountUsd)}</span>
-    </>
-  );
-  const list = (
-    <ul className="mt-0.5 space-y-0.5 border-l border-zinc-200 pl-2 dark:border-zinc-700">
-      {pot.items.map((item, i) => (
-        <li key={i}>{potItemText(item)}</li>
-      ))}
-    </ul>
-  );
-  if (pot.items.length <= INLINE_ITEM_LIMIT) {
-    return (
-      <div className="mt-0.5 text-xs">
-        <p>{due}</p>
-        {list}
-      </div>
-    );
-  }
-  return (
-    <details className="mt-0.5 text-xs">
-      <summary className="cursor-pointer">
-        {due} · {pot.items.length} payments
-      </summary>
-      {list}
-    </details>
-  );
+// One line per saving stretch, ending with the deadline it saves for
+// and that deadline's amount. The payments inside each deadline, and
+// past deadlines, are listed once, in "When money is needed": this list
+// keeps only what that card doesn't say -- how much to save each month,
+// and over which dates.
+function periodSaving(period: ParallelSavingsPeriod): string {
+  const saving = period.monthsInPeriod === 0 ? "same date window" : `save ${formatUsd(period.totalMonthlySaving)}/month`;
+  return `${saving} (${period.openPotCount} pot${period.openPotCount === 1 ? "" : "s"})`;
 }
 
-function ParallelSavingsList({ pastDue, rows }: { pastDue: BuildParallelSavingsPlanResult["pots"]; rows: PeriodRow[] }) {
+function ParallelSavingsList({ rows }: { rows: PeriodRow[] }) {
   return (
-    <ul data-testid="saving-periods" className="mt-2 space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
-      {pastDue.map((pot, i) =>
-        pot.shortfallNow === null ? (
-          <li key={`past-${i}`}>
-            {formatDate(pot.dueDate)} · from money already set aside · {pot.description}
-          </li>
-        ) : (
-          <li key={`past-${i}`} className="text-red-700 dark:text-red-400">
-            Overdue since {formatDate(pot.dueDate)} · short {formatUsd(pot.shortfallNow)} now · {pot.description}
-          </li>
-        ),
-      )}
+    <ul data-testid="saving-periods" className="mt-2 space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
       {rows.map(({ period, pot }, i) => (
         <li key={i} data-testid="saving-period">
-          <p>
-            {formatDate(period.fromDate)} → {formatDate(period.toDate)} ·{" "}
-            {period.monthsInPeriod === 0
-              ? "same date window"
-              : `save ${formatUsd(period.totalMonthlySaving)}/month`}{" "}
-            ({period.openPotCount} pot{period.openPotCount === 1 ? "" : "s"})
-          </p>
-          {pot && <PotItems pot={pot} />}
+          {formatDate(period.fromDate)} → {formatDate(period.toDate)} · {periodSaving(period)}
+          {pot && (
+            <>
+              {" "}
+              · <span className="font-medium text-zinc-900 dark:text-zinc-100">{formatUsd(pot.amountUsd)}</span> due
+            </>
+          )}
         </li>
       ))}
     </ul>

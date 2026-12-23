@@ -168,11 +168,6 @@ describe("buildPeriodRows", () => {
     return { plan: built.parallelPlan, rows: buildPeriodRows(built.parallelPlan.periods, built.pots) };
   }
 
-  it("has a deadline with more than three payments in the fixtures, so the folded list is exercised", () => {
-    const counts = tripScenarios.flatMap((s) => rowsFor(s.id, "target")?.rows.map((row) => row.pot?.items.length ?? 0) ?? []);
-    expect(Math.max(...counts)).toBeGreaterThan(3);
-  });
-
   for (const basis of BASES) {
     it(`gives every period the deadline it ends at, with the chart's own drop as its amount (${basis})`, () => {
       let checked = 0;
@@ -185,7 +180,7 @@ describe("buildPeriodRows", () => {
           expect(row.pot).not.toBeNull();
           expect(row.pot!.dueDate).toBe(openPots[i].dueDate);
           expect(row.pot!.amountUsd).toBe(openPots[i].amountUsd);
-          // The payments named are the whole of that amount, nothing left out.
+          // Its payments (listed in "When money is needed") make up the whole amount.
           expect(row.pot!.items.reduce((sum, item) => sum + item.amountUsd, 0)).toBeCloseTo(row.pot!.amountUsd, 6);
           checked++;
         });
