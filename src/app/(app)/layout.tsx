@@ -31,8 +31,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Bottom padding keeps content clear of the mobile tab bar (3.5rem + safe area). */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-[calc(3.5rem+env(safe-area-inset-bottom)+1.5rem)] md:pb-10">
+      {/* Bottom padding keeps content clear of the mobile tab bar (3.5rem + safe area).
+          No width here: each page sets its own with <PageWidth> (page-width.tsx),
+          since a layout can't tell which page it's showing. The header's row
+          stays at 768px, the narrow pages' width. */}
+      <main className="w-full flex-1 px-4 pt-6 pb-[calc(3.5rem+env(safe-area-inset-bottom)+1.5rem)] md:pb-10">
         {children}
       </main>
 

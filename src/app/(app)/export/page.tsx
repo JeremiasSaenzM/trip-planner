@@ -5,17 +5,18 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 
 import { dashboardQuery } from "../dashboard-query";
+import { PageWidth } from "../page-width";
 
 export const metadata: Metadata = { title: "Export my data" };
 
 export default function ExportPage({ searchParams }: PageProps<"/export">) {
   return (
-    <div className="space-y-4">
+    <PageWidth width="narrow">
       <h1 className="text-2xl font-semibold tracking-tight">Export my data</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <ExportScreen searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 

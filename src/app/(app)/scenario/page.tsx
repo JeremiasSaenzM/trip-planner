@@ -45,6 +45,7 @@ import type { SavingsView } from "../savings-view";
 import { SavingsViewToggle } from "../savings-view-toggle";
 import { summarizeBudgetEvidence } from "../scenario-evidence";
 import { SOURCE_TIER_LABELS } from "../source-labels";
+import { PageWidth } from "../page-width";
 
 export const metadata: Metadata = { title: "Scenario overview" };
 
@@ -55,12 +56,12 @@ export const metadata: Metadata = { title: "Scenario overview" };
 // absence is information too.
 export default function ScenarioOverviewPage({ searchParams }: PageProps<"/scenario">) {
   return (
-    <div className="space-y-4">
+    <PageWidth width="narrow">
       <h1 className="text-2xl font-semibold tracking-tight">Scenario overview</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <ScenarioOverview searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 

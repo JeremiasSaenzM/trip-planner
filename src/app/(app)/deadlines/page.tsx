@@ -8,6 +8,7 @@ import { DashboardControls, TripSwitcher } from "../dashboard-controls";
 import { loadDashboardData } from "../dashboard-data";
 import { Card, EmptyState } from "../dashboard-ui";
 import { formatDate } from "../format";
+import { PageWidth } from "../page-width";
 
 export const metadata: Metadata = { title: "Deadlines" };
 
@@ -21,12 +22,12 @@ const CATEGORY_ORDER: OpenItemCategory[] = ["deadline", "task", "question"];
 
 export default function DeadlinesPage({ searchParams }: PageProps<"/deadlines">) {
   return (
-    <div className="space-y-4">
+    <PageWidth width="narrow">
       <h1 className="text-2xl font-semibold tracking-tight">Deadlines</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <DeadlinesScreen searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 

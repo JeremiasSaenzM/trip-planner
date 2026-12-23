@@ -24,19 +24,20 @@ import { ScenarioComparisonChart } from "./scenario-comparison-chart";
 import type { SavingsView } from "./savings-view";
 import { SavingsViewToggle } from "./savings-view-toggle";
 import { RecordSavingsEntryForm, SavingsEntryList } from "./savings-entries-ui";
+import { PageWidth } from "./page-width";
 
 export const metadata: Metadata = { title: "Overview" };
 
 export default function OverviewPage({ searchParams }: PageProps<"/">) {
   return (
-    <div className="space-y-4">
+    <PageWidth width="wide">
       <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
       <Suspense
         fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}
       >
         <Overview searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 
