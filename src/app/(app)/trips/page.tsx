@@ -12,6 +12,7 @@ import { formatDate } from "../format";
 import { TRIP_STATUS_LABELS } from "../trip-labels";
 import { TripRowActions } from "../trips-ui";
 import { sortTrips } from "../trip-order";
+import { PageWidth } from "../page-width";
 
 export const metadata: Metadata = { title: "Trips" };
 
@@ -21,12 +22,12 @@ export const metadata: Metadata = { title: "Trips" };
 // /scenarios one level down.
 export default function TripsPage() {
   return (
-    <div className="space-y-4">
+    <PageWidth width="narrow">
       <h1 className="text-2xl font-semibold tracking-tight">Trips</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <TripsScreen />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 

@@ -9,17 +9,18 @@ import { Card, EmptyState } from "../dashboard-ui";
 import { DashboardControls, TripSwitcher } from "../dashboard-controls";
 import { loadDashboardData } from "../dashboard-data";
 import { FxRatesSection } from "../fx-rate-write-ui";
+import { PageWidth } from "../page-width";
 
 export const metadata: Metadata = { title: "Budget lines" };
 
 export default function BudgetLinesPage({ searchParams }: PageProps<"/budget-lines">) {
   return (
-    <div className="space-y-4">
+    <PageWidth width="narrow">
       <h1 className="text-2xl font-semibold tracking-tight">Budget lines</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <BudgetLinesScreen searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 

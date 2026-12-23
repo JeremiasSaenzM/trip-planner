@@ -19,17 +19,18 @@ import { AddPaymentForm, PaymentRowActions } from "../payment-write-ui";
 import { REFUNDABILITY_LABELS, STATUS_LABELS, TIMING_LABELS } from "../payment-labels";
 import { settledAmountStateText } from "../settled-amount-state";
 import { groupPaymentsForPage } from "./group-payments";
+import { PageWidth } from "../page-width";
 
 export const metadata: Metadata = { title: "Payments" };
 
 export default function PaymentsPage({ searchParams }: PageProps<"/payments">) {
   return (
-    <div className="space-y-4">
+    <PageWidth width="narrow">
       <h1 className="text-2xl font-semibold tracking-tight">Payments</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <PaymentsScreen searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 

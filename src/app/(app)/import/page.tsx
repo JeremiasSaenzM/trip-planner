@@ -12,17 +12,18 @@ import { Card, Caveat, EmptyState } from "../dashboard-ui";
 import { PasteProposalsForm } from "../import-ui";
 import { parseSavingsView } from "../savings-view";
 import { sortTrips } from "../trip-order";
+import { PageWidth } from "../page-width";
 
 export const metadata: Metadata = { title: "Import research" };
 
 export default function ImportPage({ searchParams }: PageProps<"/import">) {
   return (
-    <div className="space-y-4">
+    <PageWidth width="narrow">
       <h1 className="text-2xl font-semibold tracking-tight">Import research</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <ImportScreen searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 

@@ -22,17 +22,18 @@ import {
   TravelWindowActions,
   type ScenarioCascadeCounts,
 } from "../scenarios-ui";
+import { PageWidth } from "../page-width";
 
 export const metadata: Metadata = { title: "Scenarios" };
 
 export default function ScenariosPage({ searchParams }: PageProps<"/scenarios">) {
   return (
-    <div className="space-y-4">
+    <PageWidth width="narrow">
       <h1 className="text-2xl font-semibold tracking-tight">Scenarios</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <ScenariosScreen searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 

@@ -10,17 +10,18 @@ import { reviewBatch, type FieldRow, type ItemReview, type ItemState, type Scena
 import { Card, Caveat } from "../../dashboard-ui";
 import { fieldLabel, formatProposalValue, OP_LABELS, referenceText } from "../../import-labels";
 import { ApproveAllReadyForm, CloseBatchForm, ProposalItemActions } from "../../import-ui";
+import { PageWidth } from "../../page-width";
 
 export const metadata: Metadata = { title: "Review proposals" };
 
 export default function BatchPage({ params }: PageProps<"/import/[batch]">) {
   return (
-    <div className="space-y-4">
+    <PageWidth width="narrow">
       <h1 className="text-2xl font-semibold tracking-tight">Review proposals</h1>
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
         <BatchScreen params={params} />
       </Suspense>
-    </div>
+    </PageWidth>
   );
 }
 
