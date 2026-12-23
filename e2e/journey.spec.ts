@@ -171,13 +171,13 @@ test("the full first-run journey, starting from a signed-out, empty account", as
   await test.step("create a scenario and reach the dashboard", async () => {
     await page.getByLabel("Name").fill("Thornmere 2029");
     await page.getByRole("button", { name: "Create scenario", exact: true }).click();
-    await expect(page.getByText("Required monthly saving")).toBeVisible();
+    await expect(page.getByText("Required each payday")).toBeVisible();
   });
 
   const availableBalance = page.getByTestId("available-balance");
   const requiredMonthlySaving = page.getByTestId("required-monthly-saving");
 
-  await test.step("add a payment and watch required monthly saving rise", async () => {
+  await test.step("add a payment and watch required each payday rise", async () => {
     await expect(requiredMonthlySaving).toHaveText("$0");
 
     await page.goto("/payments");
@@ -204,9 +204,22 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.goto("/");
     const required = parseUsd(await requiredMonthlySaving.innerText());
     expect(required).toBeGreaterThan(0);
+
+    // The tiles beside it: the $300 line plus the 10% contingency is
+    // all still to cover. Nothing set aside covers the first deadline
+    // (1 February is saved for by the 31 January payday), but paydays
+    // are still to come before it, so it's what's left to save, not red.
+    await expect(page.getByTestId("still-to-cover")).toHaveText("$330");
+    await expect(page.getByTestId("paid-of-trip-cost")).toHaveText("$0 paid of $330 · 0%");
+    await expect(page.getByTestId("kpi-set-aside")).toHaveText("$0 set aside");
+    await expect(page.getByTestId("still-to-cover-difference")).toHaveCount(0);
+    await expect(page.getByTestId("next-deadline-amount")).toHaveText("$300");
+    await expect(page.getByTestId("kpi-next-deadline")).toContainText("Jan 31, 2027");
+    await expect(page.getByTestId("next-deadline-cover")).toHaveText(/^\$300 to save before then, \d+ paydays? left$/);
+    await expect(page.getByTestId("kpi-next-deadline")).not.toHaveClass(/border-red/);
   });
 
-  await test.step("record a savings entry, and watch required monthly saving drop", async () => {
+  await test.step("record a savings entry, and watch required each payday drop", async () => {
     const requiredBefore = parseUsd(await requiredMonthlySaving.innerText());
 
     await expect(availableBalance).toHaveText("$0");
@@ -219,6 +232,8 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.getByLabel("Note (optional)").fill("First savings");
     await page.getByRole("button", { name: "Record", exact: true }).click();
     await expect(availableBalance).toHaveText("$100");
+    await expect(page.getByTestId("kpi-set-aside")).toHaveText("$100 set aside");
+    await expect(page.getByTestId("next-deadline-cover")).toHaveText(/^\$200 to save before then/);
 
     const requiredAfter = parseUsd(await requiredMonthlySaving.innerText());
     expect(requiredAfter).toBeLessThan(requiredBefore);
@@ -459,7 +474,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
 
     await page.getByRole("link", { name: "Minimum", exact: true }).click();
     await expect(page).toHaveURL(/[?&]basis=minimum/);
-    await expect(page.getByText("Required monthly saving (minimum)")).toBeVisible();
+    await expect(page.getByText("Required each payday (minimum)")).toBeVisible();
     await expect(page.getByTestId("minimum-basis-note")).toHaveText(/not a savings plan/);
     expect(await departurePotAmount()).toBeLessThan(targetDeparturePot);
     // The headline is the tightest deadline's rate, which here is the
@@ -1764,7 +1779,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     // its own, so going back resolves Thornmere 2029's first scenario,
     // not an error and not the new trip's (empty) one.
     await page.goto(`/?trip=${firstTripId}`);
-    await expect(page.getByText("Required monthly saving")).toBeVisible();
+    await expect(page.getByText("Required each payday")).toBeVisible();
   });
 
   await test.step("rename and confirm the second trip, with a reason", async () => {

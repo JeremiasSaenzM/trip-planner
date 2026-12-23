@@ -290,7 +290,7 @@ async function ScenarioOverview({ searchParams }: { searchParams: PageProps<"/sc
               missing-rate caveat above is. */}
           <ApproximateNote conversions={rollup.approximatePaid} />
           <div className="mt-4">
-            <CardLabel>Required monthly saving</CardLabel>
+            <CardLabel>Required each payday</CardLabel>
             {binding === null ? (
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                 {noDepartureReason(event)}, so there&apos;s no savings requirement to compute.
