@@ -124,12 +124,12 @@ export function BudgetDonut({ donut, basis }: { donut: Donut; basis: Basis }) {
                 {row.category} &middot; {row.label}
                 {row.paid === "all" && (
                   <span className="ml-1.5 rounded bg-cyan-100 px-1 py-px text-[0.625rem] font-bold tracking-wide text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300">
-                    PAID
+                    FINISHED
                   </span>
                 )}
                 {row.paid === "part" && (
                   <span className="block text-zinc-500 dark:text-zinc-400">
-                    {formatUsd(row.paidUsd)} of {formatUsd(row.amountUsd)} paid
+                    {formatUsd(row.paidUsd)} of {formatUsd(row.amountUsd)} finished
                   </span>
                 )}
               </span>
@@ -144,7 +144,7 @@ export function BudgetDonut({ donut, basis }: { donut: Donut; basis: Basis }) {
         <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
           {[
             hasContingency && `Contingency is computed: ${Math.round(CONTINGENCY_RATE * 100)}% of A to I.`,
-            anyPaid && "Paid lines count at what they actually cost.",
+            anyPaid && "Finished lines count at what they actually cost.",
           ]
             .filter(Boolean)
             .join(" ")}
