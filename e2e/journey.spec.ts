@@ -1089,6 +1089,10 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await optionA.getByLabel("New status", { exact: true }).selectOption("selected");
     await optionA.getByLabel("Reason for this change", { exact: true }).fill("Picking this one");
     await optionA.getByRole("button", { name: "Save", exact: true }).click();
+    // Wait for the form to close first: the refreshed badge can render one
+    // beat before onDone() unmounts the form, and while both exist the form's
+    // own <option>Selected</option> makes getByText("Selected") ambiguous.
+    await expect(optionA.getByLabel("New status", { exact: true })).toHaveCount(0);
     await expect(optionA.getByText("Selected", { exact: true })).toBeVisible();
 
     await optionB.getByRole("button", { name: "Edit", exact: true }).click();
