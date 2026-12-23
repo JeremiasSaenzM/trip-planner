@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { getCurrentUser } from "@/lib/auth";
+import { TRAVELLER_INCOME_CADENCE } from "@/lib/domain/income-cadence";
 import { dataSource } from "@/lib/data";
 
 import { AddEventForm, CreateScenarioForm, CreateTripForm } from "./bootstrap-forms";
@@ -15,6 +16,8 @@ import { loadDashboardData } from "./dashboard-data";
 import { ApproximateMark, ApproximateNote, Card, CardLabel, Caveat, noDepartureReason, RangeFigure } from "./dashboard-ui";
 import { DeadlinePotList } from "./deadline-pots-ui";
 import { formatUsd } from "./format";
+import { buildNextDeadline, buildStillToCover, buildUntilDeparture } from "./overview-kpis";
+import { OverviewKpis } from "./overview-kpis-ui";
 import { departureAnchorText } from "./pot-item-text";
 import { ParallelSavingsChart, ParallelSavingsComparisonChart } from "./savings-plan-charts";
 import { ScenarioComparisonChart } from "./scenario-comparison-chart";
@@ -201,40 +204,48 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
         </Caveat>
       )}
 
-      <Card>
-        <CardLabel>Required monthly saving ({data.basis})</CardLabel>
-        {noDepartureDate ? (
-          // Never $0 here: that would read as "nothing to save", when the
-          // truth is "can't say yet".
-          <p data-testid="no-savings-requirement" className="mt-1 text-base text-zinc-600 dark:text-zinc-400">
-            {noDepartureReason(event)}, so there&apos;s no savings requirement to compute.{" "}
-            <Link
-              href={dashboardHref("/scenarios", {
-                trip: data.trip.id,
-                scenario: data.scenario.id,
-                basis: data.basis,
-                savings: data.savingsView,
-              })}
-              className="underline"
-            >
-              Set the trip&apos;s travel window
-            </Link>
-          </p>
-        ) : (
-          <>
-            <p data-testid="required-monthly-saving" className="text-3xl font-semibold tracking-tight">
-              {formatUsd(binding ?? 0)}
-              <ApproximateMark conversions={data.approximatePaid} />
+      <OverviewKpis
+        stillToCover={buildStillToCover({
+          rollup,
+          obligations: noDepartureDate ? null : obligations,
+          payments: data.payments,
+          rates: data.fxRates,
+          asOfDate: data.asOfDate,
+          basis: data.basis,
+          availableUsd,
+        })}
+        basis={data.basis}
+        requiredUsd={binding}
+        noRequirement={
+          noDepartureDate ? (
+            // Never $0 here: that would read as "nothing to save", when the
+            // truth is "can't say yet".
+            <p data-testid="no-savings-requirement" className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+              {noDepartureReason(event)}, so there&apos;s no savings requirement to compute.{" "}
+              <Link
+                href={dashboardHref("/scenarios", {
+                  trip: data.trip.id,
+                  scenario: data.scenario.id,
+                  basis: data.basis,
+                  savings: data.savingsView,
+                })}
+                className="underline"
+              >
+                Set the trip&apos;s travel window
+              </Link>
             </p>
-            <ApproximateNote conversions={data.approximatePaid} />
-            {departure && (
-              <p data-testid="departure-anchor" className="text-xs text-zinc-500 dark:text-zinc-400">
-                {departureAnchorText(departure, data.departureSaveBy)}
-              </p>
-            )}
-          </>
-        )}
-      </Card>
+          ) : null
+        }
+        approximatePaid={data.approximatePaid}
+        nextDeadline={pots ? buildNextDeadline({ pots, availableUsd, asOfDate: data.asOfDate, incomeCadence: TRAVELLER_INCOME_CADENCE }) : null}
+        hasPlan={pots !== null}
+        untilDeparture={buildUntilDeparture(departure, data.asOfDate)}
+      />
+      {!noDepartureDate && departure && (
+        <p data-testid="departure-anchor" className="-mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+          {departureAnchorText(departure, data.departureSaveBy)}
+        </p>
+      )}
 
       {pots && departure && (
         <Card>
@@ -247,7 +258,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
 
       <Card>
         <CardLabel>Money set aside</CardLabel>
-        <p data-testid="available-balance" className="mt-1 text-3xl font-semibold tracking-tight">
+        <p data-testid="available-balance" className="mt-1 text-lg font-semibold tracking-tight">
           {formatUsd(availableUsd)}
           <ApproximateMark conversions={data.approximatePaid} />
         </p>
