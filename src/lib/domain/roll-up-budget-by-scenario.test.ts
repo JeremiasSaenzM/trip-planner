@@ -289,3 +289,59 @@ describe("rollUpBudgetByScenario: what each category's closed lines cost", () =>
     expect(result.byCategory.A.target).toBe(0);
   });
 });
+
+describe("rollUpBudgetByScenario: each line's own figures", () => {
+  const ratesWithObserved: FxRate[] = [
+    ...ratesMissingGbpConservative,
+    { currency: "EUR", rateKind: "observed", rateToUsd: 1.2, rateDate: "2026-10-01" },
+  ];
+
+  it("gives each line its figures at every basis, and null where it has no rate", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates: ratesWithObserved,
+      budgetLines: [
+        line({ id: "usd", category: "A", amountMin: 80, amountTarget: 100, amountConservative: 150 }),
+        line({ id: "gbp", category: "B", amountMin: 100, amountTarget: 100, amountConservative: 100, currency: "GBP" }),
+        line({ id: "closed", category: "C", amountTarget: 999, currency: "EUR", closedOn: "2026-10-04" }),
+      ],
+      payments: [{ budgetLineId: "closed", paidAmount: 50, currency: "EUR" }],
+    });
+    expect(result.lines).toEqual([
+      expect.objectContaining({ id: "usd", category: "A", closed: false, usd: { min: 80, target: 100, conservative: 150 } }),
+      expect.objectContaining({ id: "gbp", closed: false, usd: { min: 130, target: 130, conservative: null } }),
+      expect.objectContaining({ id: "closed", closed: true }),
+    ]);
+    const closed = result.lines.find((l) => l.id === "closed")!;
+    expect(closed.usd.min).toBeCloseTo(60, 6);
+    expect(closed.usd.target).toBeCloseTo(60, 6);
+    expect(closed.usd.conservative).toBeCloseTo(60, 6);
+  });
+
+  it("adds up to totals exactly, missing rates included", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      rates: ratesWithObserved,
+      budgetLines: [
+        line({ category: "A", amountMin: 80, amountTarget: 100, amountConservative: 150 }),
+        line({ category: "B", currency: "GBP" }),
+        line({ category: "C", currency: "EUR" }),
+        line({ id: "closed-eur", category: "D", currency: "EUR", closedOn: "2026-10-04" }),
+        line({ id: "closed-jpy", category: "E", currency: "JPY", closedOn: "2026-10-04" }),
+      ],
+      payments: [
+        { budgetLineId: "closed-eur", paidAmount: 40, currency: "EUR" },
+        { budgetLineId: "closed-jpy", paidAmount: 4000, currency: "JPY" },
+      ],
+    });
+    for (const basis of ["min", "target", "conservative"] as const) {
+      const sum = result.lines.reduce((total, l) => total + (l.usd[basis] ?? 0), 0);
+      expect(sum).toBeCloseTo(result.totals[basis], 9);
+    }
+    expect(result.lines.find((l) => l.id === "closed-jpy")!.usd.target).toBeNull();
+  });
+});

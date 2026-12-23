@@ -53,8 +53,21 @@ export type CategoryClosedTotals = { lines: number; closedLines: number; closedU
 
 export type MissingRate = { category: BudgetCategory; currency: string; rateKind: RateKind };
 
+/** One line's own share of totals, so a reader that needs a line's
+ * figure takes it from here instead of converting it a second time. A
+ * basis is null where the line has no rate there, and so isn't in
+ * totals at that basis either. totals is exactly the sum of these. */
+export type RolledUpLine = {
+  id: string;
+  description: string;
+  category: BudgetCategory;
+  closed: boolean;
+  usd: { min: number | null; target: number | null; conservative: number | null };
+};
+
 export type RollUpBudgetByScenarioResult = {
   totals: CategoryTotals;
+  lines: RolledUpLine[];
   byCategory: Record<BudgetCategory, CategoryTotals>;
   closedByCategory: Record<BudgetCategory, CategoryClosedTotals>;
   statesPresent: Record<InfoState, number>;
@@ -97,6 +110,7 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
   >;
   const missingRates: MissingRate[] = [];
   const approximatePaid: ApproximatePaidConversion[] = [];
+  const lines: RolledUpLine[] = [];
 
   const includedLines = input.budgetLines.filter(
     (line) => line.tripId === input.tripId && (line.scenarioId === input.scenarioId || line.scenarioId === null),
@@ -141,6 +155,14 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
         }
         closedByCategory[line.category].closedUsd += actualUsd;
       }
+      const closedUsd = missing ? null : actualUsd;
+      lines.push({
+        id: line.id,
+        description: line.description,
+        category: line.category,
+        closed: true,
+        usd: { min: closedUsd, target: closedUsd, conservative: closedUsd },
+      });
       continue;
     }
 
@@ -181,10 +203,24 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
       totals.conservative += conservativeUsd.amountUsd;
       byCategory[line.category].conservative += conservativeUsd.amountUsd;
     }
+
+    const planningMissing = minUsd === null || targetUsd === null;
+    lines.push({
+      id: line.id,
+      description: line.description,
+      category: line.category,
+      closed: false,
+      usd: {
+        min: planningMissing ? null : minUsd.amountUsd,
+        target: planningMissing ? null : targetUsd.amountUsd,
+        conservative: conservativeUsd?.amountUsd ?? null,
+      },
+    });
   }
 
   return {
     totals,
+    lines,
     byCategory,
     closedByCategory,
     statesPresent,
