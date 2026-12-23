@@ -25,7 +25,7 @@ body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
 </head>
 <body>
 
-<div style="width:1280px;height:1000px;box-sizing:border-box;padding:28px 32px;background:#FAFAFA;display:flex;flex-direction:column;gap:16px">
+<div style="width:1280px;box-sizing:border-box;padding:28px 32px;background:#FAFAFA;display:flex;flex-direction:column;gap:16px">
 
   <div style="display:flex;align-items:flex-end;justify-content:space-between">
     <div>
@@ -52,10 +52,10 @@ body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
       </div>
     </div>
 
-    <div class="tile" style="grid-column:span 3;border-color:#F3C9C2">
+    <div class="tile" style="grid-column:span 3">
       <div class="lab">Next deadline &mdash; 31 Jan</div>
-      <div class="mid" style="color:#9F1239">$320</div>
-      <div class="note" style="margin-top:auto">20 days away &middot; $450 set aside</div>
+      <div class="mid">$320</div>
+      <div class="note" style="margin-top:auto">20 days away &middot; covered by $450 set aside</div>
     </div>
 
     <div class="tile" style="grid-column:span 3">
@@ -130,9 +130,9 @@ body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   </div>
 
   <!-- supporting row -->
-  <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;height:218px">
+  <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px">
 
-    <div class="tile" style="grid-column:span 4">
+    <div class="tile" style="grid-column:span 6">
       <div class="lab">What the trip could cost</div>
       <div class="mid" style="margin-top:8px">$1,450.00</div>
       <div class="note">Minimum &mdash; the figure observed</div>
@@ -148,43 +148,7 @@ body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
       </div>
     </div>
 
-    <div class="tile" style="grid-column:span 4">
-      <div class="lab">Where the money goes</div>
-      <div style="display:flex;align-items:center;gap:14px;margin-top:8px;flex:1">
-
-        <svg viewBox="0 0 140 140" style="width:128px;height:128px;flex:0 0 128px">
-          <defs>
-            <pattern id="paidHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="6" stroke="#FFFFFF" stroke-width="2.6" stroke-opacity="0.9"/>
-            </pattern>
-          </defs>
-          <g transform="rotate(-90 70 70)" fill="none" stroke-width="20">
-            <circle cx="70" cy="70" r="52" stroke="#0072B2" stroke-dasharray="108.10 218.63" stroke-dashoffset="0"/>
-            <circle cx="70" cy="70" r="52" stroke="#E69F00" stroke-dasharray="82.20 244.53" stroke-dashoffset="-108.10"/>
-            <circle cx="70" cy="70" r="52" stroke="#009E73" stroke-dasharray="67.60 259.13" stroke-dashoffset="-190.30"/>
-            <circle cx="70" cy="70" r="52" stroke="#CC79A7" stroke-dasharray="29.70 297.03" stroke-dashoffset="-257.90"/>
-            <circle cx="70" cy="70" r="52" stroke="#D55E00" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
-            <circle cx="70" cy="70" r="52" stroke="url(#paidHatch)" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
-            <circle cx="70" cy="70" r="52" stroke="#56B4E9" stroke-dasharray="15.30 311.43" stroke-dashoffset="-311.20"/>
-          </g>
-          <text x="70" y="65" text-anchor="middle" style="font-size:8.5px;font-weight:600;letter-spacing:0.08em;fill:#71717A">TOTAL</text>
-          <text x="70" y="80" text-anchor="middle" style="font-size:14px;font-weight:680;fill:#18181B;letter-spacing:-0.02em">$1,450.00</text>
-        </svg>
-
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
-          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#0072B2"></span><span style="font-size:11.5px;color:#3F3F46">F &middot; Activities</span><span class="catval">$480.00</span></div>
-          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#E69F00"></span><span style="font-size:11.5px;color:#3F3F46">E &middot; Food</span><span class="catval">$365.00</span></div>
-          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#009E73"></span><span style="font-size:11.5px;color:#3F3F46">C &middot; Accommodation</span><span class="catval">$300.00</span></div>
-          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#CC79A7"></span><span style="font-size:11.5px;color:#3F3F46">J &middot; Contingency</span><span class="catval">$132.00</span></div>
-          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:repeating-linear-gradient(45deg,#D55E00 0 2px,#FFFFFF 2px 3.6px)"></span><span style="font-size:11.5px;color:#3F3F46">H &middot; Insurance <span style="font-size:9.5px;font-weight:700;letter-spacing:0.04em;color:#155E75;background:#CFFAFE;border-radius:3px;padding:1px 4px">PAID</span></span><span class="catval">$105.00</span></div>
-          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) 54px;align-items:center;column-gap:8px;height:19px"><span style="width:9px;height:9px;border-radius:2px;background:#56B4E9"></span><span style="font-size:11.5px;color:#3F3F46">D &middot; Local transport</span><span class="catval">$68.00</span></div>
-        </div>
-
-      </div>
-      <div class="note" style="margin-top:0">Contingency computed &middot; insurance shown at what it cost</div>
-    </div>
-
-    <div class="tile" style="grid-column:span 4">
+    <div class="tile" style="grid-column:span 6">
       <div class="lab">What the plan still doesn't know</div>
       <div style="margin-top:7px">
         <div class="gaprow" style="border-top:none"><span class="pill" style="color:#9A3412;background:#FFEDD5">Gap</span><div><div style="font-size:12.5px;font-weight:600;color:#18181B">No travel recorded</div><div style="font-size:11px;color:#71717A;margin-top:2px">No flights or legs &mdash; 61 days out</div></div></div>
@@ -195,6 +159,40 @@ body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
       <div class="note" style="margin-top:auto">5 nights as 1 stay &middot; 9 activities planned</div>
     </div>
 
+  </div>
+
+  <!-- donut: full width, ring first, legend underneath (same shape as the savings section) -->
+  <div class="tile">
+    <div class="lab">Where the money goes</div>
+    <div style="margin-top:12px">
+        <svg viewBox="0 0 140 140" style="width:256px;height:256px;display:block;margin:0 auto">
+          <defs>
+            <pattern id="paidHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="#FFFFFF" stroke-width="2.6" stroke-opacity="0.9"/>
+            </pattern>
+          </defs>
+          <g transform="rotate(-90 70 70)" fill="none" stroke-width="20">
+            <circle cx="70" cy="70" r="52" stroke="#56B4E9" stroke-dasharray="108.10 218.63" stroke-dashoffset="0"/>
+            <circle cx="70" cy="70" r="52" stroke="#E69F00" stroke-dasharray="82.20 244.53" stroke-dashoffset="-108.10"/>
+            <circle cx="70" cy="70" r="52" stroke="#009E73" stroke-dasharray="67.60 259.13" stroke-dashoffset="-190.30"/>
+            <circle cx="70" cy="70" r="52" stroke="#999999" stroke-dasharray="29.70 297.03" stroke-dashoffset="-257.90"/>
+            <circle cx="70" cy="70" r="52" stroke="#332288" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
+            <circle cx="70" cy="70" r="52" stroke="url(#paidHatch)" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
+            <circle cx="70" cy="70" r="52" stroke="#CC79A7" stroke-dasharray="15.30 311.43" stroke-dashoffset="-311.20"/>
+          </g>
+          <text x="70" y="65" text-anchor="middle" style="font-size:8.5px;font-weight:600;letter-spacing:0.08em;fill:#71717A">TOTAL</text>
+          <text x="70" y="80" text-anchor="middle" style="font-size:14px;font-weight:680;fill:#18181B;letter-spacing:-0.02em">$1,450.00</text>
+        </svg>
+    </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;row-gap:4px;border-top:1px solid #E4E4E7;margin-top:14px;padding-top:11px">
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#56B4E9"></span><span style="font-size:11.5px;color:#3F3F46">F &middot; Activities</span><span class="catval">$480.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#E69F00"></span><span style="font-size:11.5px;color:#3F3F46">E &middot; Food</span><span class="catval">$365.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#009E73"></span><span style="font-size:11.5px;color:#3F3F46">C &middot; Lodging</span><span class="catval">$300.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#999999"></span><span style="font-size:11.5px;color:#3F3F46">J &middot; Contingency</span><span class="catval">$132.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:repeating-linear-gradient(45deg,#332288 0 2px,#FFFFFF 2px 3.6px)"></span><span style="font-size:11.5px;color:#3F3F46">H &middot; Insurance <span style="font-size:9.5px;font-weight:700;letter-spacing:0.04em;color:#155E75;background:#CFFAFE;border-radius:3px;padding:1px 4px">PAID</span></span><span class="catval">$105.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#CC79A7"></span><span style="font-size:11.5px;color:#3F3F46">D &middot; Local transit</span><span class="catval">$68.00</span></div>
+        </div>
+    <div class="note" style="margin-top:10px">Contingency computed &middot; insurance shown at what it cost</div>
   </div>
 
 </div>
