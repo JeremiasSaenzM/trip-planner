@@ -21,7 +21,7 @@ body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
 </head>
 <body>
 
-<div style="width:390px;height:1420px;box-sizing:border-box;padding:18px 16px 24px;background:#FAFAFA;display:flex;flex-direction:column;gap:12px">
+<div style="width:390px;box-sizing:border-box;padding:18px 16px 24px;background:#FAFAFA;display:flex;flex-direction:column;gap:12px">
 
   <!-- header -->
   <div>
@@ -47,10 +47,10 @@ body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
 
   <!-- three small -->
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-    <div class="tile" style="border-color:#F3C9C2;padding:12px 13px">
+    <div class="tile" style="padding:12px 13px">
       <div class="lab">Next deadline</div>
-      <div style="font-size:21px;font-weight:660;color:#9F1239;letter-spacing:-0.02em;margin-top:7px;font-variant-numeric:tabular-nums">$320</div>
-      <div class="note" style="margin-top:5px">31 Jan &middot; in 20 days</div>
+      <div style="font-size:21px;font-weight:660;color:#18181B;letter-spacing:-0.02em;margin-top:7px;font-variant-numeric:tabular-nums">$320</div>
+      <div class="note" style="margin-top:5px">31 Jan &middot; in 20 days &middot; covered</div>
     </div>
     <div class="tile" style="padding:12px 13px">
       <div class="lab">Set aside</div>
@@ -110,34 +110,34 @@ body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   <!-- donut -->
   <div class="tile">
     <div class="lab">Where the money goes</div>
-    <div style="display:flex;align-items:center;gap:12px;margin-top:9px">
-      <svg viewBox="0 0 140 140" style="width:112px;height:112px;flex:0 0 112px">
-        <defs>
-          <pattern id="paidHatchP" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="6" stroke="#FFFFFF" stroke-width="2.6" stroke-opacity="0.9"/>
-          </pattern>
-        </defs>
-        <g transform="rotate(-90 70 70)" fill="none" stroke-width="20">
-          <circle cx="70" cy="70" r="52" stroke="#0072B2" stroke-dasharray="108.10 218.63" stroke-dashoffset="0"/>
-          <circle cx="70" cy="70" r="52" stroke="#E69F00" stroke-dasharray="82.20 244.53" stroke-dashoffset="-108.10"/>
-          <circle cx="70" cy="70" r="52" stroke="#009E73" stroke-dasharray="67.60 259.13" stroke-dashoffset="-190.30"/>
-          <circle cx="70" cy="70" r="52" stroke="#CC79A7" stroke-dasharray="29.70 297.03" stroke-dashoffset="-257.90"/>
-          <circle cx="70" cy="70" r="52" stroke="#D55E00" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
-          <circle cx="70" cy="70" r="52" stroke="url(#paidHatchP)" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
-          <circle cx="70" cy="70" r="52" stroke="#56B4E9" stroke-dasharray="15.30 311.43" stroke-dashoffset="-311.20"/>
-        </g>
-        <text x="70" y="65" text-anchor="middle" style="font-size:8.5px;font-weight:600;letter-spacing:0.08em;fill:#71717A">TOTAL</text>
-        <text x="70" y="80" text-anchor="middle" style="font-size:13.5px;font-weight:680;fill:#18181B;letter-spacing:-0.02em">$1,450.00</text>
-      </svg>
-      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
-        <div class="lg"><span style="width:9px;height:9px;border-radius:2px;background:#0072B2"></span><span style="font-size:11px;color:#3F3F46">F &middot; Activities</span><span class="catval">$480.00</span></div>
-        <div class="lg"><span style="width:9px;height:9px;border-radius:2px;background:#E69F00"></span><span style="font-size:11px;color:#3F3F46">E &middot; Food</span><span class="catval">$365.00</span></div>
-        <div class="lg"><span style="width:9px;height:9px;border-radius:2px;background:#009E73"></span><span style="font-size:11px;color:#3F3F46">C &middot; Accommodation</span><span class="catval">$300.00</span></div>
-        <div class="lg"><span style="width:9px;height:9px;border-radius:2px;background:#CC79A7"></span><span style="font-size:11px;color:#3F3F46">J &middot; Contingency</span><span class="catval">$132.00</span></div>
-        <div class="lg"><span style="width:9px;height:9px;border-radius:2px;background:repeating-linear-gradient(45deg,#D55E00 0 2px,#FFFFFF 2px 3.6px)"></span><span style="font-size:11px;color:#3F3F46">H &middot; Insurance</span><span class="catval">$105.00</span></div>
-        <div class="lg"><span style="width:9px;height:9px;border-radius:2px;background:#56B4E9"></span><span style="font-size:11px;color:#3F3F46">D &middot; Local transport</span><span class="catval">$68.00</span></div>
-      </div>
+    <div style="margin-top:11px">
+        <svg viewBox="0 0 140 140" style="width:224px;height:224px;display:block;margin:0 auto">
+          <defs>
+            <pattern id="paidHatchP" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="#FFFFFF" stroke-width="2.6" stroke-opacity="0.9"/>
+            </pattern>
+          </defs>
+          <g transform="rotate(-90 70 70)" fill="none" stroke-width="20">
+            <circle cx="70" cy="70" r="52" stroke="#56B4E9" stroke-dasharray="108.10 218.63" stroke-dashoffset="0"/>
+            <circle cx="70" cy="70" r="52" stroke="#E69F00" stroke-dasharray="82.20 244.53" stroke-dashoffset="-108.10"/>
+            <circle cx="70" cy="70" r="52" stroke="#009E73" stroke-dasharray="67.60 259.13" stroke-dashoffset="-190.30"/>
+            <circle cx="70" cy="70" r="52" stroke="#999999" stroke-dasharray="29.70 297.03" stroke-dashoffset="-257.90"/>
+            <circle cx="70" cy="70" r="52" stroke="#332288" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
+            <circle cx="70" cy="70" r="52" stroke="url(#paidHatchP)" stroke-dasharray="23.60 303.13" stroke-dashoffset="-287.60"/>
+            <circle cx="70" cy="70" r="52" stroke="#CC79A7" stroke-dasharray="15.30 311.43" stroke-dashoffset="-311.20"/>
+          </g>
+          <text x="70" y="65" text-anchor="middle" style="font-size:8.5px;font-weight:600;letter-spacing:0.08em;fill:#71717A">TOTAL</text>
+          <text x="70" y="80" text-anchor="middle" style="font-size:13.5px;font-weight:680;fill:#18181B;letter-spacing:-0.02em">$1,450.00</text>
+        </svg>
     </div>
+        <div style="display:grid;grid-template-columns:repeat(1,minmax(0,1fr));column-gap:24px;row-gap:4px;border-top:1px solid #E4E4E7;margin-top:14px;padding-top:11px">
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#56B4E9"></span><span style="font-size:11px;color:#3F3F46">F &middot; Activities</span><span class="catval">$480.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#E69F00"></span><span style="font-size:11px;color:#3F3F46">E &middot; Food</span><span class="catval">$365.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#009E73"></span><span style="font-size:11px;color:#3F3F46">C &middot; Lodging</span><span class="catval">$300.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#999999"></span><span style="font-size:11px;color:#3F3F46">J &middot; Contingency</span><span class="catval">$132.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:repeating-linear-gradient(45deg,#332288 0 2px,#FFFFFF 2px 3.6px)"></span><span style="font-size:11px;color:#3F3F46">H &middot; Insurance <span style="font-size:9.5px;font-weight:700;letter-spacing:0.04em;color:#155E75;background:#CFFAFE;border-radius:3px;padding:1px 4px">PAID</span></span><span class="catval">$105.00</span></div>
+          <div style="display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;column-gap:8px;height:20px"><span style="width:9px;height:9px;border-radius:2px;background:#CC79A7"></span><span style="font-size:11px;color:#3F3F46">D &middot; Local transit</span><span class="catval">$68.00</span></div>
+        </div>
     <div class="note">Hatched = already paid &middot; contingency computed</div>
   </div>
 
