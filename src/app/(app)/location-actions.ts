@@ -6,7 +6,7 @@ import { dataSource } from "@/lib/data";
 import { translatePostgresError } from "@/lib/data/error-messages";
 import { createLocationInput, updateLocationInput } from "@/lib/validation/locations";
 
-import { initialFormActionState, type FormActionState } from "./form-action-state";
+import type { FormActionState } from "./form-action-state";
 import { firstIssueMessage, optionalText } from "./server-action-helpers";
 
 // Shared by every write form that needs a locationId: LocationPicker
