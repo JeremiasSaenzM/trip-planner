@@ -160,7 +160,7 @@ describe("buildDonut on the demo fixtures", () => {
     for (const donut of donuts) expect(donut.paid, donut.name).toContain("part");
   });
 
-  it("has a fully paid category somewhere, so Preview shows a PAID", () => {
+  it("has a fully paid category somewhere, so Preview shows a FINISHED", () => {
     expect(donuts.some((donut) => donut.paid.includes("all"))).toBe(true);
   });
 });
