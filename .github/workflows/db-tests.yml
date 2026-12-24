@@ -22,6 +22,13 @@ concurrency:
 jobs:
   db-tests:
     runs-on: ubuntu-latest
+    # The Supabase CLI pulls its images from Amazon's public registry
+    # (public.ecr.aws) by default, anonymously, so the Docker Hub login
+    # below never applied to them and "Rate exceeded" came from ECR's
+    # anonymous limit. docker.io makes every `supabase` command in this
+    # job pull supabase/* from Docker Hub, with that login.
+    env:
+      SUPABASE_INTERNAL_IMAGE_REGISTRY: docker.io
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -35,9 +42,9 @@ jobs:
       # registry is explicit: a bare `docker login` stores credentials
       # under the index.docker.io key, which some Docker CLI versions
       # don't match against pulls resolved to registry-1.docker.io --
-      # pinning docker.io here is what makes supabase start's own pulls
-      # actually use this login instead of silently falling back to an
-      # anonymous one.
+      # pinning docker.io here keeps the login under the key Docker
+      # matches against Docker Hub pulls. On its own it never reached
+      # the Supabase CLI: see SUPABASE_INTERNAL_IMAGE_REGISTRY above.
       - name: Log in to Docker Hub
         uses: docker/login-action@v3.3.0
         with:
