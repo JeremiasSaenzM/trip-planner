@@ -248,78 +248,6 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
         </p>
       )}
 
-      {pots && departure && (
-        <Card>
-          <CardLabel>When money is needed</CardLabel>
-          <div className="mt-2">
-            <DeadlinePotList pots={pots} departure={departure} basis={data.basis} />
-          </div>
-        </Card>
-      )}
-
-      <Card>
-        <CardLabel>Money set aside</CardLabel>
-        <p data-testid="available-balance" className="mt-1 text-lg font-semibold tracking-tight">
-          {formatUsd(availableUsd)}
-          <ApproximateMark conversions={data.approximatePaid} />
-        </p>
-        <ApproximateNote conversions={data.approximatePaid} />
-        <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
-          Available, after what&apos;s been paid out of it. Payments made from elsewhere don&apos;t touch it.
-        </p>
-        {/* Never a negative balance: more paid from savings than the
-            savings on record means savings are missing from the record. */}
-        {data.paidFromSavingsBeyondRecordedUsd > 0 && (
-          <p
-            data-testid="paid-from-savings-beyond-recorded"
-            className="mb-3 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-          >
-            More paid from savings than recorded: {formatUsd(data.paidFromSavingsBeyondRecordedUsd)} paid from money
-            set aside isn&apos;t in the savings recorded below. Record the savings it came from.
-          </p>
-        )}
-        <RecordSavingsEntryForm tripId={data.trip.id} />
-        <div className="mt-4">
-          <SavingsEntryList entries={savingsEntries} />
-        </div>
-      </Card>
-
-      <Card>
-        <CardLabel>
-          Trip cost range
-          <ApproximateMark conversions={rollup.approximatePaid} />
-        </CardLabel>
-        <div className="mt-1 flex items-start gap-4">
-          <RangeFigure label="Min" value={rollup.totals.min} />
-          <RangeFigure label="Target" value={rollup.totals.target} emphasize testId="trip-cost-range-target" />
-          <RangeFigure label="Conservative" value={rollup.totals.conservative} />
-        </div>
-        {rollup.missingRates.length > 0 && (
-          <Caveat>
-            {rollup.missingRates.length} budget line{rollup.missingRates.length === 1 ? "" : "s"} missing an FX
-            rate, excluded from these totals.
-          </Caveat>
-        )}
-        <ApproximateNote conversions={rollup.approximatePaid} />
-      </Card>
-
-      <Card>
-        <CardLabel>
-          {rollup.allConfirmed ? "All budget lines confirmed" : "Budget still has estimates"}
-        </CardLabel>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {Object.entries(rollup.statesPresent)
-            .filter(([, count]) => count > 0)
-            .map(([state, count]) => `${count} ${state}`)
-            .join(", ") || "No budget lines yet."}
-        </p>
-      </Card>
-
-      <Card>
-        <CardLabel>Where the money goes</CardLabel>
-        <BudgetDonut donut={buildDonut(rollup, data.basis)} basis={data.basis} />
-      </Card>
-
       {/* Phase 7a: one savings view at a time, each this scenario's own
           chart and, with two or more scenarios, the same chart drawn for
           every scenario of the trip. A Record over every SavingsView, so a
@@ -340,6 +268,85 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
         </div>
         {savingsCharts[data.savingsView]}
       </section>
+
+      {/* From lg, two cards to a row. Money set aside comes straight after
+          the savings charts, beside the deadlines it's saved toward; on a
+          phone it reads first of the two. */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardLabel>Money set aside</CardLabel>
+          <p data-testid="available-balance" className="mt-1 text-lg font-semibold tracking-tight">
+            {formatUsd(availableUsd)}
+            <ApproximateMark conversions={data.approximatePaid} />
+          </p>
+          <ApproximateNote conversions={data.approximatePaid} />
+          <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
+            Available, after what&apos;s been paid out of it. Payments made from elsewhere don&apos;t touch it.
+          </p>
+          {/* Never a negative balance: more paid from savings than the
+              savings on record means savings are missing from the record. */}
+          {data.paidFromSavingsBeyondRecordedUsd > 0 && (
+            <p
+              data-testid="paid-from-savings-beyond-recorded"
+              className="mb-3 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+            >
+              More paid from savings than recorded: {formatUsd(data.paidFromSavingsBeyondRecordedUsd)} paid from money
+              set aside isn&apos;t in the savings recorded below. Record the savings it came from.
+            </p>
+          )}
+          <RecordSavingsEntryForm tripId={data.trip.id} />
+          <div className="mt-4">
+            <SavingsEntryList entries={savingsEntries} />
+          </div>
+        </Card>
+
+        {pots && departure && (
+          <Card>
+            <CardLabel>When money is needed</CardLabel>
+            <div className="mt-2">
+              <DeadlinePotList pots={pots} departure={departure} basis={data.basis} />
+            </div>
+          </Card>
+        )}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardLabel>
+            Trip cost range
+            <ApproximateMark conversions={rollup.approximatePaid} />
+          </CardLabel>
+          <div className="mt-1 flex items-start gap-4">
+            <RangeFigure label="Min" value={rollup.totals.min} />
+            <RangeFigure label="Target" value={rollup.totals.target} emphasize testId="trip-cost-range-target" />
+            <RangeFigure label="Conservative" value={rollup.totals.conservative} />
+          </div>
+          {rollup.missingRates.length > 0 && (
+            <Caveat>
+              {rollup.missingRates.length} budget line{rollup.missingRates.length === 1 ? "" : "s"} missing an FX
+              rate, excluded from these totals.
+            </Caveat>
+          )}
+          <ApproximateNote conversions={rollup.approximatePaid} />
+        </Card>
+
+        <Card>
+          <CardLabel>
+            {rollup.allConfirmed ? "All budget lines confirmed" : "Budget still has estimates"}
+          </CardLabel>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {Object.entries(rollup.statesPresent)
+              .filter(([, count]) => count > 0)
+              .map(([state, count]) => `${count} ${state}`)
+              .join(", ") || "No budget lines yet."}
+          </p>
+        </Card>
+      </div>
+
+      <Card>
+        <CardLabel>Where the money goes</CardLabel>
+        <BudgetDonut donut={buildDonut(rollup, data.basis)} basis={data.basis} />
+      </Card>
     </div>
   );
 }
