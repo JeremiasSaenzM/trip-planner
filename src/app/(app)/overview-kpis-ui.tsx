@@ -9,25 +9,24 @@ import type { NextDeadline, StillToCover, StillToCoverDifference, UntilDeparture
 
 // The top of the Overview: four tiles answering, in order, how far the
 // plan is from being paid for, what closing that costs each payday, what
-// comes due next, and how long is left. Tiles 1 and 2 sit side by side
-// from md up because they're two halves of one question.
+// comes due next, and how long is left. One column on a phone, two from
+// sm (tiles 1 and 2 side by side: two halves of one question), all four
+// in a row from lg.
 
 function Tile({
   label,
-  className = "",
   tone = "neutral",
   testId,
   children,
 }: {
   label: ReactNode;
-  className?: string;
   tone?: "neutral" | "danger";
   testId?: string;
   children: ReactNode;
 }) {
   const border = tone === "danger" ? "border-red-300 dark:border-red-900" : "border-zinc-200 dark:border-zinc-800";
   return (
-    <div data-testid={testId} className={`flex min-w-0 flex-col rounded-xl border p-4 ${border} ${className}`}>
+    <div data-testid={testId} className={`flex min-w-0 flex-col rounded-xl border p-4 ${border}`}>
       <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{label}</p>
       {children}
     </div>
@@ -53,7 +52,7 @@ function StillToCoverTile({ figure }: { figure: StillToCover }) {
   const gap = figure.paidUsd + (figure.stillToCoverUsd ?? 0) - figure.tripCostUsd;
   const sharePercent = figure.paidShare === null ? null : Math.round(figure.paidShare * 100);
   return (
-    <Tile label="Still to cover" className="col-span-2 md:col-span-4" testId="kpi-still-to-cover">
+    <Tile label="Still to cover" testId="kpi-still-to-cover">
       {figure.stillToCoverUsd === null ? (
         // Never $0: with no departure date there's no plan to fund yet,
         // which isn't the same as nothing left to fund.
@@ -110,7 +109,7 @@ function RequiredTile({
   approximatePaid: ApproximatePaidConversion[];
 }) {
   return (
-    <Tile label={`Required each payday (${basis})`} className="col-span-2 md:col-span-3" testId="kpi-required">
+    <Tile label={`Required each payday (${basis})`} testId="kpi-required">
       {noRequirement ?? (
         <>
           <p data-testid="required-monthly-saving" className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
@@ -140,7 +139,6 @@ function NextDeadlineTile({ next, hasPlan }: { next: NextDeadline | null; hasPla
   return (
     <Tile
       label="Next deadline"
-      className="col-span-1 md:col-span-3"
       tone={unmet ? "danger" : "neutral"}
       testId="kpi-next-deadline"
     >
@@ -177,7 +175,7 @@ function NextDeadlineTile({ next, hasPlan }: { next: NextDeadline | null; hasPla
 
 function UntilDepartureTile({ until }: { until: UntilDeparture | null }) {
   return (
-    <Tile label="Until departure" className="col-span-1 md:col-span-2" testId="kpi-until-departure">
+    <Tile label="Until departure" testId="kpi-until-departure">
       {until === null ? (
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">No date yet</p>
       ) : (
@@ -229,7 +227,7 @@ export function OverviewKpis({
   untilDeparture: UntilDeparture | null;
 }) {
   return (
-    <section aria-label="Where you stand" className="grid grid-cols-2 gap-3 md:grid-cols-12">
+    <section aria-label="Where you stand" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <StillToCoverTile figure={stillToCover} />
       <RequiredTile
         basis={basis}
