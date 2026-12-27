@@ -74,14 +74,16 @@ export function ApproximateNote({ conversions }: { conversions: ApproximatePaidC
   );
 }
 
+// Capped at the narrow page width (768px) so a caveat on a wide page is
+// still a line you can read in one go, not a sentence across the screen.
 export function Caveat({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "danger" }) {
   return (
     <p
       role={tone === "danger" ? "alert" : undefined}
       className={
         tone === "danger"
-          ? "rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
-          : "rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+          ? "max-w-3xl rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+          : "max-w-3xl rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300"
       }
     >
       {children}

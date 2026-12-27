@@ -165,7 +165,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
           reminder of what this view is. 07 §7: Target is the planning
           reference, Conservative the financial-safety test. */}
       {data.basis === "minimum" && (
-        <p data-testid="minimum-basis-note" className="text-xs text-zinc-600 dark:text-zinc-400">
+        <p data-testid="minimum-basis-note" className="max-w-3xl text-xs text-zinc-600 dark:text-zinc-400">
           Minimum is the floor of what&apos;s been observed, not a savings plan -- plan on Target, test against
           Conservative.
         </p>
@@ -243,7 +243,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
         untilDeparture={buildUntilDeparture(departure, data.asOfDate)}
       />
       {!noDepartureDate && departure && (
-        <p data-testid="departure-anchor" className="-mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+        <p data-testid="departure-anchor" className="-mt-3 max-w-3xl text-xs text-zinc-500 dark:text-zinc-400">
           {departureAnchorText(departure, data.departureSaveBy)}
         </p>
       )}
