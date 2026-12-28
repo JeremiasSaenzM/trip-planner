@@ -37,14 +37,14 @@ export function ThemeToggle() {
   }, [theme]);
 
   if (theme === null) {
-    return <div className="h-8 w-[88px]" aria-hidden />;
+    return <div className="h-8 w-[88px] shrink-0" aria-hidden />;
   }
 
   return (
     <div
       role="radiogroup"
       aria-label="Theme"
-      className="flex items-center gap-0.5 rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-800"
+      className="flex shrink-0 items-center gap-0.5 rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-800"
     >
       {OPTIONS.map(({ value, label, icon: Icon }) => (
         <button
