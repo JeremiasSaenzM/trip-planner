@@ -217,6 +217,12 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(page.getByTestId("kpi-next-deadline")).toContainText("Jan 31, 2027");
     await expect(page.getByTestId("next-deadline-cover")).toHaveText(/^\$300 to save before then, \d+ paydays? left$/);
     await expect(page.getByTestId("kpi-next-deadline")).not.toHaveClass(/border-red/);
+
+    // What the plan still doesn't know: no travel legs, no savings yet.
+    await expect(page.locator('[data-testid="plan-unknown"][data-id="no_movements"]')).toContainText(
+      "No travel legs recorded",
+    );
+    await expect(page.locator('[data-testid="plan-unknown"][data-id="no_savings"]')).toContainText("No savings recorded");
   });
 
   await test.step("record a savings entry, and watch required each payday drop", async () => {
@@ -234,6 +240,9 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(availableBalance).toHaveText("$100");
     await expect(page.getByTestId("kpi-set-aside")).toHaveText("$100 set aside");
     await expect(page.getByTestId("next-deadline-cover")).toHaveText(/^\$200 to save before then/);
+    // Recorded now, so it's no longer something the plan doesn't know.
+    await expect(page.locator('[data-testid="plan-unknown"][data-id="no_savings"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="plan-unknown"][data-id="no_movements"]')).toHaveCount(1);
 
     const requiredAfter = parseUsd(await requiredMonthlySaving.innerText());
     expect(requiredAfter).toBeLessThan(requiredBefore);
@@ -476,6 +485,11 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(page).toHaveURL(/[?&]basis=minimum/);
     await expect(page.getByText("Required each payday (minimum)")).toBeVisible();
     await expect(page.getByTestId("minimum-basis-note")).toHaveText(/not a savings plan/);
+    // The cost band marks where this basis sits: its left end. Target
+    // keeps its own labelled tick, without the marker.
+    await expect(page.getByTestId("cost-band-min")).toContainText("you are here");
+    await expect(page.getByTestId("cost-band-target")).not.toContainText("you are here");
+    await expect(page.getByTestId("cost-band-here")).toHaveCount(1);
     expect(await departurePotAmount()).toBeLessThan(targetDeparturePot);
     // The headline is the tightest deadline's rate, which here is the
     // 1 March payments (identical at every basis) -- so it may not
@@ -490,6 +504,9 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.getByRole("link", { name: "Target", exact: true }).click();
     await expect(page).toHaveURL(/[?&]basis=target/);
     await expect(page.getByTestId("minimum-basis-note")).toHaveCount(0);
+    // Target selected: one label on its tick, not two stacked there.
+    await expect(page.getByTestId("cost-band-target")).toContainText("you are here");
+    await expect(page.getByTestId("cost-band-here")).toHaveCount(1);
     expect(parseUsd(await requiredMonthlySaving.innerText())).toBe(targetSaving);
     expect(await departurePotAmount()).toBe(targetDeparturePot);
 
