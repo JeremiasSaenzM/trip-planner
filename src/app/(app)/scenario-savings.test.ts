@@ -28,6 +28,21 @@ const plans = fixtures.scenarios.map((scenario) => {
 });
 
 describe("buildScenarioSavings: the contingency reserve", () => {
+  // G-027, through the real pipeline: buildScenarioSavings() adds the
+  // reserve as a line, and the rollup it feeds must still count only the
+  // stored lines' states. Fails if the reserve's flag stops reaching it.
+  it.each(plans.map(({ scenario, plan }) => [scenario.name, scenario, plan] as const))(
+    "%s: the reserve isn't counted among the lines still to confirm",
+    (_name, scenario, plan) => {
+      const stored = fixtures.budgetLines.filter(
+        (line) => line.tripId === scenario.tripId && (line.scenarioId === scenario.id || line.scenarioId === null),
+      );
+      const counted = Object.values(plan.rollup.statesPresent).reduce((sum, count) => sum + count, 0);
+      expect(counted).toBe(stored.length);
+      expect(plan.rollup.statesPresent.decision).toBe(stored.filter((line) => line.informationState === "decision").length);
+    },
+  );
+
   it("has no stored J line to start from: the fixtures carry none", () => {
     expect(fixtures.budgetLines.filter((line) => line.category === "J")).toEqual([]);
   });

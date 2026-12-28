@@ -120,6 +120,49 @@ describe("rollUpBudgetByScenario", () => {
     expect(result.allConfirmed).toBe(false);
   });
 
+  // G-027: the reserve is the app's own rule, so it's never a figure
+  // still to confirm -- in every total, never in the state counts.
+  it("counts the contingency reserve in the totals but never in statesPresent or allConfirmed", () => {
+    const reserve = line({ category: "J", informationState: "decision", amountTarget: 10, isContingencyReserve: true });
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      payments: [],
+      rates,
+      budgetLines: [line({ informationState: "confirmed" }), reserve],
+    });
+    expect(result.totals.target).toBe(110);
+    expect(result.statesPresent.decision).toBe(0);
+    expect(result.statesPresent.confirmed).toBe(1);
+    expect(result.allConfirmed).toBe(true);
+  });
+
+  it("still counts a stored line in the decision state", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      payments: [],
+      rates,
+      budgetLines: [line({ informationState: "confirmed" }), line({ informationState: "decision" })],
+    });
+    expect(result.statesPresent.decision).toBe(1);
+    expect(result.allConfirmed).toBe(false);
+  });
+
+  it("isn't all confirmed when the reserve is the only line", () => {
+    const result = rollUpBudgetByScenario({
+      tripId: "trip-1",
+      scenarioId: "scenario-1",
+      asOfDate: "2026-10-05",
+      payments: [],
+      rates,
+      budgetLines: [line({ category: "J", informationState: "decision", isContingencyReserve: true })],
+    });
+    expect(result.allConfirmed).toBe(false);
+  });
+
   it("returns all-zero totals and allConfirmed:false for an empty set of budget lines", () => {
     const result = rollUpBudgetByScenario({
       tripId: "trip-1",
