@@ -19,17 +19,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             has no edge for a page's content to line up with -- pages are
             768px or 1152px wide (PageWidth), and the bar doesn't take a
             side. Each side clears its own safe area, for a phone held in
-            landscape. */}
+            landscape.
+
+            The left side never shrinks; the right side may (min-w-0), and
+            inside it only the email gives way. Without min-w-0 a flex item
+            can't get narrower than its contents, so once the nav appears at
+            md the right side ran past the window's edge (how far depended on
+            the email's length) and the page scrolled sideways. */}
         <div className="flex h-14 w-full items-center justify-between gap-4 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-4">
             <Link href="/" className="font-semibold tracking-tight">
               Trip Planner
             </Link>
             <Nav variant="top" />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <ThemeToggle />
-            <Suspense fallback={<div className="h-9 w-20" />}>
+            <Suspense fallback={<div className="h-9 w-20 shrink-0" />}>
               <UserMenu />
             </Suspense>
           </div>
