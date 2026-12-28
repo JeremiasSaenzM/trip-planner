@@ -8,12 +8,14 @@ import { dataSource } from "@/lib/data";
 
 import { AddEventForm, CreateScenarioForm, CreateTripForm } from "./bootstrap-forms";
 import { buildDonut } from "./budget-donut";
+import { buildCostBand } from "./cost-band";
+import { CostBandFigure } from "./cost-band-ui";
 import { BudgetDonut } from "./budget-donut-ui";
 import { SavingsScheduleChart } from "./charts";
 import { DashboardControls, TripSwitcher } from "./dashboard-controls";
 import { dashboardHref } from "./dashboard-query";
 import { loadDashboardData } from "./dashboard-data";
-import { ApproximateMark, ApproximateNote, Card, CardLabel, Caveat, noDepartureReason, RangeFigure } from "./dashboard-ui";
+import { ApproximateMark, ApproximateNote, Card, CardLabel, Caveat, noDepartureReason } from "./dashboard-ui";
 import { DeadlinePotList } from "./deadline-pots-ui";
 import { formatUsd } from "./format";
 import { buildNextDeadline, buildStillToCover, buildUntilDeparture } from "./overview-kpis";
@@ -313,14 +315,10 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardLabel>
-            Trip cost range
+            What the trip could cost
             <ApproximateMark conversions={rollup.approximatePaid} />
           </CardLabel>
-          <div className="mt-1 flex items-start gap-4">
-            <RangeFigure label="Min" value={rollup.totals.min} />
-            <RangeFigure label="Target" value={rollup.totals.target} emphasize testId="trip-cost-range-target" />
-            <RangeFigure label="Conservative" value={rollup.totals.conservative} />
-          </div>
+          <CostBandFigure band={buildCostBand(rollup.totals, data.basis)} />
           {rollup.missingRates.length > 0 && (
             <Caveat>
               {rollup.missingRates.length} budget line{rollup.missingRates.length === 1 ? "" : "s"} missing an FX
