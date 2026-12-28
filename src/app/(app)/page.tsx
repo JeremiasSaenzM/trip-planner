@@ -27,6 +27,8 @@ import type { SavingsView } from "./savings-view";
 import { SavingsViewToggle } from "./savings-view-toggle";
 import { RecordSavingsEntryForm, SavingsEntryList } from "./savings-entries-ui";
 import { PageWidth } from "./page-width";
+import { buildPlanUnknowns } from "./plan-unknowns";
+import { PlanUnknownList } from "./plan-unknowns-ui";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -329,15 +331,14 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
         </Card>
 
         <Card>
-          <CardLabel>
-            {rollup.allConfirmed ? "All budget lines confirmed" : "Budget still has estimates"}
-          </CardLabel>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {Object.entries(rollup.statesPresent)
-              .filter(([, count]) => count > 0)
-              .map(([state, count]) => `${count} ${state}`)
-              .join(", ") || "No budget lines yet."}
-          </p>
+          <CardLabel>What the plan still doesn&apos;t know</CardLabel>
+          <PlanUnknownList
+            rows={buildPlanUnknowns({
+              budgetLines: data.budgetLines,
+              movementCount: data.movements.length,
+              savingsEntryCount: savingsEntries.length,
+            })}
+          />
         </Card>
       </div>
 
