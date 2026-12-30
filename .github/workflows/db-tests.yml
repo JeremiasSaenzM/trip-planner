@@ -67,7 +67,24 @@ jobs:
             | grep -i ratelimit
 
       - name: Start the local Supabase stack
+        id: supabase-start
         run: supabase start
+
+      # Runs only when the step above fails. Once in a while (1 run in 12
+      # in December 2026) supabase start fails with "failed to bind host
+      # port 0.0.0.0:54322/tcp: address already in use", after every image
+      # pulled fine. What holds the port isn't known; this prints it, so
+      # the next failure's log names the cause. It changes nothing on a
+      # green run, and the job still fails.
+      - name: Show what holds the Supabase ports
+        if: failure() && steps.supabase-start.outcome == 'failure'
+        run: |
+          echo "== Listening on 5432x (Supabase's local ports)"
+          sudo ss -ltnp | grep -E ':5432[0-9]\b' || echo "nothing listening on 5432x now"
+          echo "== Containers, including stopped ones"
+          docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
+          echo "== Every listening TCP socket"
+          sudo ss -ltnp
 
       - name: Apply migrations and seed data
         run: supabase db reset
