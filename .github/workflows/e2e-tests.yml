@@ -77,9 +77,18 @@ jobs:
             "https://registry-1.docker.io/v2/library/alpine/manifests/latest" \
             | grep -i ratelimit
 
+      # Without the services the journey never touches, since every image
+      # pulled counts towards Docker Hub's 200 pulls an hour, and a few
+      # merges close together used them up (December 2026). What's left:
+      # Postgres, Auth (gotrue), the API (postgrest), the gateway in front
+      # of them (kong) and the inbox the login link arrives in (mailpit).
+      # If the app starts using one of these (file uploads would need
+      # storage-api), take it off the list.
       - name: Start the local Supabase stack
         id: supabase-start
-        run: supabase start
+        run: >-
+          supabase start --exclude
+          realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       # Runs only when the step above fails. Once in a while (1 run in 12
       # in December 2026) supabase start fails with "failed to bind host
