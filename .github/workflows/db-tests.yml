@@ -66,12 +66,16 @@ jobs:
             "https://registry-1.docker.io/v2/library/alpine/manifests/latest" \
             | grep -i ratelimit
 
-      - name: Start the local Supabase stack
+      # Only Postgres: pgTAP runs inside the database, so the API, Auth,
+      # Studio and the rest would never be used. The full `supabase start`
+      # pulled a dozen images here on every run, and a few merges close
+      # together used up Docker Hub's 200 pulls an hour (December 2026).
+      - name: Start the local Supabase database
         id: supabase-start
-        run: supabase start
+        run: supabase db start
 
       # Runs only when the step above fails. Once in a while (1 run in 12
-      # in December 2026) supabase start fails with "failed to bind host
+      # in December 2026) starting Supabase fails with "failed to bind host
       # port 0.0.0.0:54322/tcp: address already in use", after every image
       # pulled fine. What holds the port isn't known; this prints it, so
       # the next failure's log names the cause. It changes nothing on a
