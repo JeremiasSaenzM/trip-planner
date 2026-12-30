@@ -206,13 +206,13 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     expect(required).toBeGreaterThan(0);
 
     // The tiles beside it: the $300 line plus the 10% contingency is
-    // all still to cover. Nothing set aside covers the first deadline
+    // all still to pay. Nothing set aside covers the first deadline
     // (1 February is saved for by the 31 January payday), but paydays
     // are still to come before it, so it's what's left to save, not red.
-    await expect(page.getByTestId("still-to-cover")).toHaveText("$330");
+    await expect(page.getByTestId("still-to-pay")).toHaveText("$330");
     await expect(page.getByTestId("paid-of-trip-cost")).toHaveText("$0 paid of $330 · 0%");
     await expect(page.getByTestId("kpi-set-aside")).toHaveText("$0 set aside");
-    await expect(page.getByTestId("still-to-cover-difference")).toHaveCount(0);
+    await expect(page.getByTestId("still-to-pay-difference")).toHaveCount(0);
     await expect(page.getByTestId("next-deadline-amount")).toHaveText("$300");
     await expect(page.getByTestId("kpi-next-deadline")).toContainText("Jan 31, 2027");
     await expect(page.getByTestId("next-deadline-cover")).toHaveText(/^\$300 to save before then, \d+ paydays? left$/);
