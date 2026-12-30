@@ -28,6 +28,12 @@ export type BudgetLineForRollup = {
   informationState: InfoState;
   /** Null while open; a date once the traveller has closed it (lineIsClosed()). */
   closedOn: string | null;
+  /** True only for the computed contingency reserve. It's in every
+   * total, but never in statesPresent or allConfirmed: its state is the
+   * app's own 10% rule ("decision"), not a figure anyone can go and
+   * confirm, and a system applying a rule must not report its own rule
+   * as missing information (G-027). */
+  isContingencyReserve?: boolean;
 };
 
 export type RollUpBudgetByScenarioInput = {
@@ -116,8 +122,13 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
     (line) => line.tripId === input.tripId && (line.scenarioId === input.scenarioId || line.scenarioId === null),
   );
 
+  // The reserve is a rule applied to the other lines, not a figure to
+  // confirm (see isContingencyReserve): counting it would keep
+  // allConfirmed false forever.
+  const statedLines = includedLines.filter((line) => line.isContingencyReserve !== true);
+
   for (const line of includedLines) {
-    statesPresent[line.informationState] += 1;
+    if (line.isContingencyReserve !== true) statesPresent[line.informationState] += 1;
     closedByCategory[line.category].lines += 1;
 
     if (lineIsClosed(line)) {
@@ -224,7 +235,7 @@ export function rollUpBudgetByScenario(input: RollUpBudgetByScenarioInput): Roll
     byCategory,
     closedByCategory,
     statesPresent,
-    allConfirmed: includedLines.length > 0 && includedLines.every((line) => line.informationState === "confirmed"),
+    allConfirmed: statedLines.length > 0 && statedLines.every((line) => line.informationState === "confirmed"),
     missingRates,
     approximatePaid,
     complete: missingRates.length === 0,
