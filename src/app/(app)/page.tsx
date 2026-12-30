@@ -16,7 +16,7 @@ import { loadDashboardData } from "./dashboard-data";
 import { ApproximateMark, ApproximateNote, Card, CardLabel, Caveat, noDepartureReason, RangeFigure } from "./dashboard-ui";
 import { DeadlinePotList } from "./deadline-pots-ui";
 import { formatUsd } from "./format";
-import { buildNextDeadline, buildStillToCover, buildUntilDeparture } from "./overview-kpis";
+import { buildNextDeadline, buildStillToPay, buildUntilDeparture } from "./overview-kpis";
 import { OverviewKpis } from "./overview-kpis-ui";
 import { departureAnchorText } from "./pot-item-text";
 import { ParallelSavingsChart, ParallelSavingsComparisonChart } from "./savings-plan-charts";
@@ -206,7 +206,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/">["search
       )}
 
       <OverviewKpis
-        stillToCover={buildStillToCover({
+        stillToPay={buildStillToPay({
           rollup,
           obligations: noDepartureDate ? null : obligations,
           payments: data.payments,

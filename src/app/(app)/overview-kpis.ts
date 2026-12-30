@@ -26,7 +26,7 @@ export function daysFrom(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 }
 
-export type PaymentForStillToCover = {
+export type PaymentForStillToPay = {
   id: string;
   budgetLineId: string;
   description: string;
@@ -34,10 +34,10 @@ export type PaymentForStillToCover = {
   currency: string;
 };
 
-/** One budget line where paid plus still to cover isn't what the line
- * counts for in the trip cost. differenceUsd is paid + still to cover
+/** One budget line where paid plus still to pay isn't what the line
+ * counts for in the trip cost. differenceUsd is paid + still to pay
  * minus the line's own figure: positive when the two come to more. */
-export type StillToCoverDifference = {
+export type StillToPayDifference = {
   budgetLineId: string;
   description: string;
   differenceUsd: number;
@@ -46,25 +46,27 @@ export type StillToCoverDifference = {
   lineHasNoRate: boolean;
 };
 
-export type StillToCover = {
+export type StillToPay = {
   /** The rollup's total at the basis: the trip cost range's own figure. */
   tripCostUsd: number;
   /** Money that has actually left an account for this scenario's lines,
    * cancelled payments included (it left all the same): what a closed
    * line's actual cost is made of too. */
   paidUsd: number;
-  /** What the savings plan still has to fund: every obligation at the
-   * basis -- the same list the required saving and the pots are built
-   * from. null with no departure date: there are no obligations then. */
-  stillToCoverUsd: number | null;
+  /** The part of the trip cost not yet handed over: every obligation at
+   * the basis -- the same list the required saving and the pots are
+   * built from. Not the same as unfunded: money set aside may already
+   * cover some or all of it. null with no departure date: there are no
+   * obligations then. */
+  stillToPayUsd: number | null;
   /** paidUsd as a share of tripCostUsd; null when the trip costs $0. */
   paidShare: number | null;
   /** Money set aside, net of what was paid out of it. */
   setAsideUsd: number;
-  /** Lines where paid + still to cover isn't the line's figure, largest
+  /** Lines where paid + still to pay isn't the line's figure, largest
    * first. Together they account for the whole gap, to the cent:
-   * paidUsd + stillToCoverUsd - tripCostUsd. Empty when they agree. */
-  differences: StillToCoverDifference[];
+   * paidUsd + stillToPayUsd - tripCostUsd. Empty when they agree. */
+  differences: StillToPayDifference[];
   /** Paid at a planning rate, for want of an observed one. */
   approximatePaid: ApproximatePaidConversion[];
   /** Paid in a currency with no rate at all, so not in paidUsd. */
@@ -73,9 +75,10 @@ export type StillToCover = {
 
 /**
  * How far the plan is from being paid for: the trip cost at the basis,
- * what's been paid, and what the savings plan still has to fund.
+ * what's been paid, and what's still to pay -- not yet handed over,
+ * whether or not money set aside already covers it.
  *
- * Paid plus still to cover is usually the trip cost, but not by
+ * Paid plus still to pay is usually the trip cost, but not by
  * construction, so it's checked line by line and never forced. Closed
  * lines always agree (the rollup counts them at what was paid). An open
  * line can disagree when money paid on it is converted at the observed
@@ -83,17 +86,17 @@ export type StillToCover = {
  * add up to more than its own figure, or when a cancelled payment had
  * money paid on it. Each such line is named, with its difference.
  */
-export function buildStillToCover(input: {
+export function buildStillToPay(input: {
   rollup: Pick<RollUpBudgetByScenarioResult, "totals" | "lines">;
   /** null with no departure date. */
   obligations: BuiltObligation[] | null;
   /** Scenario-scoped: the payments on this scenario's lines. */
-  payments: PaymentForStillToCover[];
+  payments: PaymentForStillToPay[];
   rates: FxRate[];
   asOfDate: string;
   basis: Basis;
   availableUsd: number;
-}): StillToCover {
+}): StillToPay {
   const key = BASIS_KEY[input.basis];
   const tripCostUsd = input.rollup.totals[key];
 
@@ -132,7 +135,7 @@ export function buildStillToCover(input: {
     return {
       tripCostUsd,
       paidUsd,
-      stillToCoverUsd: null,
+      stillToPayUsd: null,
       paidShare,
       setAsideUsd,
       differences: [],
@@ -150,11 +153,11 @@ export function buildStillToCover(input: {
         : obligation.origin.budgetLineId;
     owedByLine.set(lineId, (owedByLine.get(lineId) ?? 0) + obligationAmount(obligation, input.basis));
   }
-  const stillToCoverUsd = [...owedByLine.values()].reduce((sum, usd) => sum + usd, 0);
+  const stillToPayUsd = [...owedByLine.values()].reduce((sum, usd) => sum + usd, 0);
 
   const lines = new Map(input.rollup.lines.map((line) => [line.id, line]));
   const lineIds = new Set([...lines.keys(), ...paidByLine.keys(), ...owedByLine.keys()]);
-  const differences: StillToCoverDifference[] = [];
+  const differences: StillToPayDifference[] = [];
   for (const lineId of lineIds) {
     const line = lines.get(lineId);
     const lineUsd = line?.usd[key] ?? null;
@@ -174,7 +177,7 @@ export function buildStillToCover(input: {
   return {
     tripCostUsd,
     paidUsd,
-    stillToCoverUsd,
+    stillToPayUsd,
     paidShare,
     setAsideUsd,
     differences,

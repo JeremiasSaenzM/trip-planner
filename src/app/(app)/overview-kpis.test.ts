@@ -7,7 +7,7 @@ import { TRAVELLER_INCOME_CADENCE } from "@/lib/domain/income-cadence";
 import { rollUpBudgetByScenario, type BudgetLineForRollup } from "@/lib/domain/roll-up-budget-by-scenario";
 import type { Basis } from "@/lib/domain/types";
 
-import { buildNextDeadline, buildStillToCover, buildUntilDeparture, daysFrom } from "./overview-kpis";
+import { buildNextDeadline, buildStillToPay, buildUntilDeparture, daysFrom } from "./overview-kpis";
 
 const AS_OF = "2026-12-23";
 const DEPARTURE = "2027-06-10";
@@ -54,7 +54,7 @@ function payment(lineId: string, overrides: Partial<PaymentForObligations> = {})
 }
 
 /** The tile from the same rollup and obligations the page builds. */
-function stillToCover(lines: BudgetLineForRollup[], payments: PaymentForObligations[], basis: Basis = "target") {
+function stillToPay(lines: BudgetLineForRollup[], payments: PaymentForObligations[], basis: Basis = "target") {
   const rollup = rollUpBudgetByScenario({
     tripId: "trip",
     scenarioId: "scenario",
@@ -75,7 +75,7 @@ function stillToCover(lines: BudgetLineForRollup[], payments: PaymentForObligati
     asOfDate: AS_OF,
   });
   if (built.status !== "ready") throw new Error("expected obligations");
-  return buildStillToCover({
+  return buildStillToPay({
     rollup,
     obligations: built.obligations,
     payments,
@@ -87,17 +87,17 @@ function stillToCover(lines: BudgetLineForRollup[], payments: PaymentForObligati
 }
 
 /** The invariant the tile states: the differences account for the whole gap. */
-function expectDifferencesAccountForGap(result: ReturnType<typeof buildStillToCover>) {
-  const gap = result.paidUsd + (result.stillToCoverUsd ?? 0) - result.tripCostUsd;
+function expectDifferencesAccountForGap(result: ReturnType<typeof buildStillToPay>) {
+  const gap = result.paidUsd + (result.stillToPayUsd ?? 0) - result.tripCostUsd;
   const named = result.differences.reduce((sum, d) => sum + d.differenceUsd, 0);
   expect(named).toBeCloseTo(gap, 9);
 }
 
-describe("buildStillToCover", () => {
-  it("adds up to the trip cost when every line agrees: paid plus still to cover", () => {
+describe("buildStillToPay", () => {
+  it("adds up to the trip cost when every line agrees: paid plus still to pay", () => {
     const hotel = line({ amountMin: 80, amountTarget: 100, amountConservative: 150 });
     const insurance = line({ category: "H", amountTarget: 105, closedOn: "2026-12-02" });
-    const result = stillToCover(
+    const result = stillToPay(
       [hotel, insurance],
       [
         payment(hotel.id, { totalAmount: 100, paidAmount: 30 }),
@@ -106,8 +106,8 @@ describe("buildStillToCover", () => {
     );
     expect(result.tripCostUsd).toBe(205);
     expect(result.paidUsd).toBe(135);
-    expect(result.stillToCoverUsd).toBe(70);
-    expect(result.paidUsd + result.stillToCoverUsd!).toBeCloseTo(result.tripCostUsd, 9);
+    expect(result.stillToPayUsd).toBe(70);
+    expect(result.paidUsd + result.stillToPayUsd!).toBeCloseTo(result.tripCostUsd, 9);
     expect(result.differences).toEqual([]);
     expect(result.paidShare).toBeCloseTo(135 / 205, 9);
     expect(result.setAsideUsd).toBe(450);
@@ -115,7 +115,7 @@ describe("buildStillToCover", () => {
 
   it("names an open line paid at the observed rate while planned at the planning rate", () => {
     const hotel = line({ description: "Hotel", amountTarget: 100, currency: "EUR" });
-    const result = stillToCover(
+    const result = stillToPay(
       [hotel],
       [payment(hotel.id, { totalAmount: 100, paidAmount: 50, currency: "EUR" })],
     );
@@ -130,11 +130,11 @@ describe("buildStillToCover", () => {
 
   it("names an open line whose payments come to more than the line", () => {
     const tours = line({ description: "Tours", category: "F", amountTarget: 100 });
-    const result = stillToCover(
+    const result = stillToPay(
       [tours],
       [payment(tours.id, { totalAmount: 80 }), payment(tours.id, { totalAmount: 50 })],
     );
-    expect(result.stillToCoverUsd).toBe(130);
+    expect(result.stillToPayUsd).toBe(130);
     expect(result.differences).toEqual([
       expect.objectContaining({ description: "Tours", differenceUsd: expect.closeTo(30, 9) }),
     ]);
@@ -143,13 +143,13 @@ describe("buildStillToCover", () => {
 
   it("names an open line with money paid on a cancelled payment", () => {
     const food = line({ description: "Food", category: "E", amountTarget: 100 });
-    const result = stillToCover(
+    const result = stillToPay(
       [food],
       [payment(food.id, { totalAmount: 20, paidAmount: 20, status: "cancelled" })],
     );
     // The line is still fully owed (a cancelled payment covers nothing),
     // and the 20 left an account all the same.
-    expect(result.stillToCoverUsd).toBe(100);
+    expect(result.stillToPayUsd).toBe(100);
     expect(result.paidUsd).toBe(20);
     expect(result.differences).toEqual([
       expect.objectContaining({ description: "Food", differenceUsd: expect.closeTo(20, 9) }),
@@ -160,7 +160,7 @@ describe("buildStillToCover", () => {
     const tours = line({ description: "Tours", amountTarget: 100 });
     const food = line({ description: "Food", amountTarget: 100 });
     const quiet = line({ description: "Quiet", amountTarget: 100 });
-    const result = stillToCover(
+    const result = stillToPay(
       [tours, food, quiet],
       [
         payment(tours.id, { totalAmount: 110 }),
@@ -174,13 +174,13 @@ describe("buildStillToCover", () => {
 
   it("uses the selected basis for the trip cost and what's still owed", () => {
     const hotel = line({ amountMin: 80, amountTarget: 100, amountConservative: 150 });
-    const result = stillToCover([hotel], [], "conservative");
+    const result = stillToPay([hotel], [], "conservative");
     expect(result.tripCostUsd).toBe(150);
-    expect(result.stillToCoverUsd).toBe(150);
+    expect(result.stillToPayUsd).toBe(150);
     expect(result.differences).toEqual([]);
   });
 
-  it("has no still-to-cover figure without obligations (no departure date), and still says what's paid", () => {
+  it("has no still-to-pay figure without obligations (no departure date), and still says what's paid", () => {
     const hotel = line();
     const payments = [payment(hotel.id, { totalAmount: 100, paidAmount: 40 })];
     const rollup = rollUpBudgetByScenario({
@@ -191,7 +191,7 @@ describe("buildStillToCover", () => {
       payments,
       rates,
     });
-    const result = buildStillToCover({
+    const result = buildStillToPay({
       rollup,
       obligations: null,
       payments,
@@ -200,14 +200,14 @@ describe("buildStillToCover", () => {
       basis: "target",
       availableUsd: 0,
     });
-    expect(result.stillToCoverUsd).toBeNull();
+    expect(result.stillToPayUsd).toBeNull();
     expect(result.paidUsd).toBe(40);
     expect(result.differences).toEqual([]);
   });
 
   it("flags paid money converted at a planning rate, and leaves out money with no rate at all", () => {
     const hotel = line({ currency: "GBP" });
-    const result = buildStillToCover({
+    const result = buildStillToPay({
       rollup: { totals: { min: 0, target: 0, conservative: 0 }, lines: [] },
       obligations: [],
       payments: [

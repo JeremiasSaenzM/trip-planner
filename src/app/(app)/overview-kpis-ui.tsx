@@ -5,7 +5,7 @@ import type { Basis } from "@/lib/domain/types";
 
 import { ApproximateMark, ApproximateNote } from "./dashboard-ui";
 import { formatDate, formatUsd } from "./format";
-import type { NextDeadline, StillToCover, StillToCoverDifference, UntilDeparture } from "./overview-kpis";
+import type { NextDeadline, StillToPay, StillToPayDifference, UntilDeparture } from "./overview-kpis";
 
 // The top of the Overview: four tiles answering, in order, how far the
 // plan is from being paid for, what closing that costs each payday, what
@@ -40,7 +40,7 @@ function signedUsd(amount: number): string {
 }
 
 /** The first two lines by name, then "and N more" -- enough to find them. */
-function differenceText(differences: StillToCoverDifference[]): string {
+function differenceText(differences: StillToPayDifference[]): string {
   const named = differences
     .slice(0, 2)
     .map((d) => `${d.description} (${signedUsd(d.differenceUsd)}${d.lineHasNoRate ? ", no exchange rate" : ""})`);
@@ -48,20 +48,20 @@ function differenceText(differences: StillToCoverDifference[]): string {
   return more > 0 ? `${named.join(", ")} and ${more} more` : named.join(" and ");
 }
 
-function StillToCoverTile({ figure }: { figure: StillToCover }) {
-  const gap = figure.paidUsd + (figure.stillToCoverUsd ?? 0) - figure.tripCostUsd;
+function StillToPayTile({ figure }: { figure: StillToPay }) {
+  const gap = figure.paidUsd + (figure.stillToPayUsd ?? 0) - figure.tripCostUsd;
   const sharePercent = figure.paidShare === null ? null : Math.round(figure.paidShare * 100);
   return (
-    <Tile label="Still to cover" testId="kpi-still-to-cover">
-      {figure.stillToCoverUsd === null ? (
+    <Tile label="Still to pay" testId="kpi-still-to-pay">
+      {figure.stillToPayUsd === null ? (
         // Never $0: with no departure date there's no plan to fund yet,
         // which isn't the same as nothing left to fund.
-        <p data-testid="still-to-cover-unknown" className="mt-2 text-base text-zinc-600 dark:text-zinc-400">
+        <p data-testid="still-to-pay-unknown" className="mt-2 text-base text-zinc-600 dark:text-zinc-400">
           Needs a departure date
         </p>
       ) : (
-        <p data-testid="still-to-cover" className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
-          {formatUsd(figure.stillToCoverUsd)}
+        <p data-testid="still-to-pay" className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
+          {formatUsd(figure.stillToPayUsd)}
         </p>
       )}
       <div className="mt-auto pt-3">
@@ -79,8 +79,8 @@ function StillToCoverTile({ figure }: { figure: StillToCover }) {
           {formatUsd(figure.setAsideUsd)} set aside
         </p>
         {figure.differences.length > 0 && (
-          <p data-testid="still-to-cover-difference" className={`mt-1.5 ${SUB}`}>
-            Paid and still to cover come to {formatUsd(Math.abs(gap))} {gap > 0 ? "more" : "less"} than the trip cost:{" "}
+          <p data-testid="still-to-pay-difference" className={`mt-1.5 ${SUB}`}>
+            Paid and still to pay come to {formatUsd(Math.abs(gap))} {gap > 0 ? "more" : "less"} than the trip cost:{" "}
             {differenceText(figure.differences)}.
           </p>
         )}
@@ -207,7 +207,7 @@ function UntilDepartureTile({ until }: { until: UntilDeparture | null }) {
 }
 
 export function OverviewKpis({
-  stillToCover,
+  stillToPay,
   basis,
   requiredUsd,
   noRequirement,
@@ -216,7 +216,7 @@ export function OverviewKpis({
   hasPlan,
   untilDeparture,
 }: {
-  stillToCover: StillToCover;
+  stillToPay: StillToPay;
   basis: Basis;
   requiredUsd: number | null;
   noRequirement: ReactNode | null;
@@ -228,7 +228,7 @@ export function OverviewKpis({
 }) {
   return (
     <section aria-label="Where you stand" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <StillToCoverTile figure={stillToCover} />
+      <StillToPayTile figure={stillToPay} />
       <RequiredTile
         basis={basis}
         requiredUsd={requiredUsd}
