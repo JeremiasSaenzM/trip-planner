@@ -7,7 +7,13 @@ import { TRAVELLER_INCOME_CADENCE } from "@/lib/domain/income-cadence";
 import { rollUpBudgetByScenario, type BudgetLineForRollup } from "@/lib/domain/roll-up-budget-by-scenario";
 import type { Basis } from "@/lib/domain/types";
 
-import { buildNextDeadline, buildStillToPay, buildUntilDeparture, daysFrom } from "./overview-kpis";
+import {
+  buildNextDeadline,
+  buildStillToPay,
+  buildUntilDeparture,
+  compareSetAsideToStillToPay,
+  daysFrom,
+} from "./overview-kpis";
 
 const AS_OF = "2026-12-23";
 const DEPARTURE = "2027-06-10";
@@ -252,6 +258,61 @@ function pots(availableUsd: number, asOfDate = AS_OF): DeadlinePot[] {
     availableUsd,
   });
 }
+
+describe("compareSetAsideToStillToPay", () => {
+  it("is covered, with what's spare, when set aside is more than what's still to pay", () => {
+    expect(compareSetAsideToStillToPay({ stillToPayUsd: 1036, setAsideUsd: 1058 })).toEqual({
+      kind: "covered",
+      spareUsd: 22,
+    });
+  });
+
+  it("is covered with nothing spare when the two are exactly equal", () => {
+    expect(compareSetAsideToStillToPay({ stillToPayUsd: 500, setAsideUsd: 500 })).toEqual({ kind: "covered", spareUsd: 0 });
+  });
+
+  it("treats a difference below half a cent as equal, not short", () => {
+    expect(compareSetAsideToStillToPay({ stillToPayUsd: 500.004, setAsideUsd: 500 })).toEqual({
+      kind: "covered",
+      spareUsd: 0,
+    });
+  });
+
+  it("is short by the difference when set aside is less", () => {
+    expect(compareSetAsideToStillToPay({ stillToPayUsd: 1193, setAsideUsd: 1058 })).toEqual({
+      kind: "short",
+      shortUsd: 135,
+    });
+  });
+
+  it("is short by all of it when nothing is set aside", () => {
+    expect(compareSetAsideToStillToPay({ stillToPayUsd: 330, setAsideUsd: 0 })).toEqual({ kind: "short", shortUsd: 330 });
+  });
+
+  it("says there's nothing left to pay, whatever is set aside", () => {
+    expect(compareSetAsideToStillToPay({ stillToPayUsd: 0, setAsideUsd: 0 })).toEqual({ kind: "nothing_to_pay" });
+    expect(compareSetAsideToStillToPay({ stillToPayUsd: 0, setAsideUsd: 250 })).toEqual({ kind: "nothing_to_pay" });
+  });
+
+  it("has nothing to compare without a still-to-pay figure (no departure date)", () => {
+    expect(compareSetAsideToStillToPay({ stillToPayUsd: null, setAsideUsd: 250 })).toBeNull();
+  });
+
+  // The set-aside figure is the one buildObligations() computes, passed
+  // through buildStillToPay() untouched -- not a second calculation.
+  it("compares against the money-set-aside figure buildStillToPay() was given", () => {
+    const result = buildStillToPay({
+      rollup: { totals: { min: 100, target: 100, conservative: 100 }, lines: [] },
+      obligations: [],
+      payments: [],
+      rates: [],
+      asOfDate: "2026-12-29",
+      basis: "target",
+      availableUsd: 42,
+    });
+    expect(result.setAsideUsd).toBe(42);
+  });
+});
 
 describe("buildNextDeadline", () => {
   const next = (availableUsd: number, asOfDate = AS_OF) =>

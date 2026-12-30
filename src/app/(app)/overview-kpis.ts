@@ -186,6 +186,34 @@ export function buildStillToPay(input: {
   };
 }
 
+/** Money set aside against what's still to pay, at one basis. */
+export type SetAsideAgainstStillToPay =
+  | { kind: "nothing_to_pay" }
+  | { kind: "covered"; spareUsd: number }
+  | { kind: "short"; shortUsd: number };
+
+/**
+ * One subtraction: money set aside minus what's still to pay, at the
+ * selected basis. It's a position, not a promise -- covered overall
+ * doesn't mean each deadline is covered in time (the savings plan
+ * answers that, pot by pot), so this checks nothing about timing and its
+ * wording must claim nothing about it either.
+ *
+ * setAsideUsd is the money-set-aside figure the app already computes
+ * (savings recorded minus what was paid from them, buildObligations()),
+ * passed through buildStillToPay() -- never recalculated here. null with
+ * no departure date, when there's no still-to-pay figure to compare.
+ */
+export function compareSetAsideToStillToPay(
+  figure: Pick<StillToPay, "stillToPayUsd" | "setAsideUsd">,
+): SetAsideAgainstStillToPay | null {
+  if (figure.stillToPayUsd === null) return null;
+  if (figure.stillToPayUsd < HALF_CENT_USD) return { kind: "nothing_to_pay" };
+  const differenceUsd = figure.setAsideUsd - figure.stillToPayUsd;
+  if (differenceUsd > -HALF_CENT_USD) return { kind: "covered", spareUsd: Math.max(0, differenceUsd) };
+  return { kind: "short", shortUsd: -differenceUsd };
+}
+
 export type NextDeadline = {
   /** YYYY-MM-DD, the pot's saving deadline. */
   dueDate: string;

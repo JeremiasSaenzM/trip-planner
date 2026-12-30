@@ -212,6 +212,9 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await expect(page.getByTestId("still-to-pay")).toHaveText("$330");
     await expect(page.getByTestId("paid-of-trip-cost")).toHaveText("$0 paid of $330 · 0%");
     await expect(page.getByTestId("kpi-set-aside")).toHaveText("$0 set aside");
+    // Nothing set aside yet: short by all of it -- a position, said in
+    // amber, never red.
+    await expect(page.getByTestId("still-to-pay-position")).toHaveText("$330 short");
     await expect(page.getByTestId("still-to-pay-difference")).toHaveCount(0);
     await expect(page.getByTestId("next-deadline-amount")).toHaveText("$300");
     await expect(page.getByTestId("kpi-next-deadline")).toContainText("Jan 31, 2027");
@@ -239,6 +242,7 @@ test("the full first-run journey, starting from a signed-out, empty account", as
     await page.getByRole("button", { name: "Record", exact: true }).click();
     await expect(availableBalance).toHaveText("$100");
     await expect(page.getByTestId("kpi-set-aside")).toHaveText("$100 set aside");
+    await expect(page.getByTestId("still-to-pay-position")).toHaveText("$230 short");
     await expect(page.getByTestId("next-deadline-cover")).toHaveText(/^\$200 to save before then/);
     // Recorded now, so it's no longer something the plan doesn't know.
     await expect(page.locator('[data-testid="plan-unknown"][data-id="no_savings"]')).toHaveCount(0);
