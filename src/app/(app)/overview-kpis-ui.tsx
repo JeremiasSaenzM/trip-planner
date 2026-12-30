@@ -5,7 +5,14 @@ import type { Basis } from "@/lib/domain/types";
 
 import { ApproximateMark, ApproximateNote } from "./dashboard-ui";
 import { formatDate, formatUsd } from "./format";
-import type { NextDeadline, StillToPay, StillToPayDifference, UntilDeparture } from "./overview-kpis";
+import {
+  compareSetAsideToStillToPay,
+  type NextDeadline,
+  type SetAsideAgainstStillToPay,
+  type StillToPay,
+  type StillToPayDifference,
+  type UntilDeparture,
+} from "./overview-kpis";
 
 // The top of the Overview: four tiles answering, in order, how far the
 // plan is from being paid for, what closing that costs each payday, what
@@ -48,7 +55,22 @@ function differenceText(differences: StillToPayDifference[]): string {
   return more > 0 ? `${named.join(", ")} and ${more} more` : named.join(" and ");
 }
 
+// Set aside against still to pay, in words that claim no more than the
+// one subtraction checks: nothing about whether each deadline is met in
+// time -- the savings section answers that, pot by pot. Short is a
+// planning gap, not a failure (at the conservative basis it nearly always
+// is), so it's amber text, never the red the deadline tile keeps for a
+// deadline nothing more can meet.
+function positionText(position: SetAsideAgainstStillToPay): string {
+  if (position.kind === "nothing_to_pay") return "Nothing left to pay";
+  if (position.kind === "covered") {
+    return formatUsd(position.spareUsd) === "$0" ? "Covered, nothing spare" : `Covered, ${formatUsd(position.spareUsd)} spare`;
+  }
+  return formatUsd(position.shortUsd) === "$0" ? "Less than $1 short" : `${formatUsd(position.shortUsd)} short`;
+}
+
 function StillToPayTile({ figure }: { figure: StillToPay }) {
+  const position = compareSetAsideToStillToPay(figure);
   const gap = figure.paidUsd + (figure.stillToPayUsd ?? 0) - figure.tripCostUsd;
   const sharePercent = figure.paidShare === null ? null : Math.round(figure.paidShare * 100);
   return (
@@ -78,6 +100,17 @@ function StillToPayTile({ figure }: { figure: StillToPay }) {
         <p data-testid="kpi-set-aside" className={`tabular-nums ${SUB}`}>
           {formatUsd(figure.setAsideUsd)} set aside
         </p>
+        {position && (
+          <p
+            data-testid="still-to-pay-position"
+            data-kind={position.kind}
+            className={`mt-1 text-xs font-medium tabular-nums ${
+              position.kind === "short" ? "text-amber-700 dark:text-amber-400" : "text-zinc-700 dark:text-zinc-300"
+            }`}
+          >
+            {positionText(position)}
+          </p>
+        )}
         {figure.differences.length > 0 && (
           <p data-testid="still-to-pay-difference" className={`mt-1.5 ${SUB}`}>
             Paid and still to pay come to {formatUsd(Math.abs(gap))} {gap > 0 ? "more" : "less"} than the trip cost:{" "}
